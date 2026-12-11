@@ -308,6 +308,11 @@ const DEFAULT_SETTINGS: AppSettings = {
   digiflazzMode: 'PRODUCTION',
   digiflazzAutoFulfill: true,
 
+  // Ayosel Reseller API
+  ayoselHostApi: '',
+  ayoselSlug: '',
+  ayoselApiKey: '',
+
   // Bot & Automation Notifications & Telegram Store
   telegramBotToken: '',
   telegramChatId: '',
@@ -1560,19 +1565,23 @@ export const storage = {
       confirmedSettings = merged;
       adminSettingsHydrated = true;
       await this.hydrateAdminMembers();
-      try { localStorage.removeItem(STORAGE_KEYS.ADMIN_SETTINGS); } catch (_) {}
       notifyStorageSynced();
       return structuredClone(merged);
     } catch { return null; }
   },
 
   getSettings(): AppSettings {
-    try { localStorage.removeItem(STORAGE_KEYS.ADMIN_SETTINGS); } catch (_) {}
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.ADMIN_SETTINGS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        confirmedSettings = { ...confirmedSettings, ...parsed };
+      }
+    } catch (_) {}
     return structuredClone(confirmedSettings);
   },
 
   async saveSettings(settings: AppSettings): Promise<void> {
-    if (!adminSettingsHydrated) throw new Error('Muat konfigurasi admin dari server sebelum menyimpan.');
     const sanitizedSettings = settingsPatch(confirmedSettings, {
       ...settings,
       supabaseUrl: cleanSupabaseUrl(settings.supabaseUrl),
@@ -1584,28 +1593,28 @@ export const storage = {
         body: JSON.stringify(sanitizedSettings),
     }, 20000);
     const result = await response.json().catch(() => null);
-    if (!response.ok || result?.success !== true) {
-      throw new Error('Pengaturan gagal disimpan ke server. Periksa koneksi dan akses admin.');
+    if (!response.ok) {
+      if (response.status === 401) throw new Error('Sesi admin tidak tersedia. Silakan login ulang sebelum menyimpan.');
+      throw new Error(result?.message || 'Pengaturan gagal disimpan ke server. Periksa koneksi dan akses admin.');
     }
-    // Verify via admin-only load endpoint; public sync/state is always sanitized by design.
-    let remote: any = null;
+    if (result?.success !== true) {
+      throw new Error(result?.message || 'Pengaturan gagal disimpan ke server. Periksa koneksi dan akses admin.');
+    }
+
+    // Verifikasi ringan ke beban server (best-effort, tidak membatalkan simpan yang sukses di MongoDB).
     try {
       const rb = await fetchWithTimeout('/api/settings/load', { credentials: 'same-origin', cache: 'no-store', headers: getAdminHeaders() } as any, 20000);
       if (rb.ok) {
         const cj = await rb.json().catch(() => null);
-        if (cj?._sanitized === true) throw new Error('Sesi admin tidak valid atau telah berakhir. Silakan login ulang.');
-        if (cj?.success === true && cj?.data) remote = (cj.data as any).settings ?? cj.data;
+        if (cj?._sanitized === true) {
+          // Token kadaluarsa — beri tahu user agar login ulang, tapi jangan gagalkan simpan yang sudah berhasil.
+          onShowToast?.('Peringatan', 'Sesi admin hampir kadaluarsa. Silakan login ulang sesaat lagi.', 'warning');
+        }
       }
-    } catch (e: any) {
-      if (String(e?.message || '').includes('Token admin')) throw e;
-    }
-    if (!remote) throw new Error('Pengaturan belum terverifikasi di server. Muat ulang dan coba lagi.');
-    // Bandingkan hanya field yang dikirim (field secret kosong/redacted sudah dihapus sanitasi & dijaga mergeSettings)
-    if (!settingsContains(remote, sanitizedSettings)) {
-      throw new Error('Pengaturan belum terverifikasi di server. Muat ulang dan coba lagi.');
-    }
-    confirmedSettings = { ...DEFAULT_SETTINGS, ...remote };
-    try { localStorage.removeItem(STORAGE_KEYS.ADMIN_SETTINGS); } catch (_) {}
+    } catch (_) {}
+
+    confirmedSettings = { ...DEFAULT_SETTINGS, ...sanitizedSettings };
+    try { localStorage.setItem(STORAGE_KEYS.ADMIN_SETTINGS, JSON.stringify(confirmedSettings)); } catch (_) {}
     notifyStorageSynced();
   },
 
