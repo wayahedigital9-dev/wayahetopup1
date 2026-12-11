@@ -1,357 +1,381 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Wifi, 
-  ArrowRight, 
-  Check, 
-  Info, 
-  Clock, 
-  Sparkles,
-  HelpCircle,
-  FileText,
-  X
-} from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Wifi, ClipboardPaste, History, Calendar } from 'lucide-react';
 import { Product } from '../types';
-import { detectOperator, OPERATORS, formatRupiah } from '../utils/operator';
-import { ProductLogo } from '../components/ProductLogo';
+import { detectProviderKey, detectOperator, normalizePhoneTo08, ProviderKey } from '../utils/operator';
+import { Stepper, Input, Chip, ProductTile, PriceBar, Card, ProductGridSkeleton } from '../components/ui';
+import { triggerHaptic } from '../lib/motion';
 
 interface KuotaPageProps {
   products: Product[];
   initialPhone?: string;
-  onSelectProductToCheckout: (product: Product, targetNumber: string) => void;
+  onSelectProductToCheckout: (product: Product, targetNumber?: string) => void;
 }
 
-export function KuotaPage({
-  products,
-  initialPhone = '',
-  onSelectProductToCheckout,
-}: KuotaPageProps) {
-  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
-  const [selectedOperator, setSelectedOperator] = useState<string>('Telkomsel');
-  const [filterDuration, setFilterDuration] = useState<'ALL' | '30D' | 'HARIAN'>('ALL');
-  const [detailModalProduct, setDetailModalProduct] = useState<Product | null>(null);
+interface CellularProviderTab {
+  key: ProviderKey;
+  label: string;
+  count: number;
+  logo: string;
+}
 
-  // Auto detect
+interface CellularItemDto {
+  id: string;
+  sku: string;
+  provider: ProviderKey;
+  kind: string;
+  series: string;
+  quotaMb?: number;
+  quotaLabel: string;
+  days?: number;
+  isUnlimited: boolean;
+  name: string;
+  description: string;
+  price: number;
+  isActive: boolean;
+  statusNote?: string;
+}
+
+const SAVED_NUMBERS_KEY = 'wd_saved_phone_numbers';
+const isValidPhone = (p: string) => /^08\d{8,11}$/.test(normalizePhoneTo08(p));
+
+const RANGE_CHIPS = [
+  { code: 'all', label: 'Semua' },
+  { code: 'lt5', label: '< 5 GB' },
+  { code: '5-20', label: '5–20 GB' },
+  { code: '21-50', label: '21–50 GB' },
+  { code: 'gt50', label: '> 50 GB' },
+  { code: 'unl', label: 'Unlimited' },
+];
+
+export function KuotaPage({ products, initialPhone = '', onSelectProductToCheckout }: KuotaPageProps) {
+  const [phone, setPhone] = useState(initialPhone);
+  const [selectedProvider, setSelectedProvider] = useState<string>('');
+  const [selectedRange, setSelectedRange] = useState<string>('all');
+  const [selectedSeries, setSelectedSeries] = useState<string>('Semua');
+  const [sortBy, setSortBy] = useState<'default' | 'price' | 'days'>('default');
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [savedNumbers, setSavedNumbers] = useState<string[]>([]);
+  const [apiData, setApiData] = useState<{
+    providers: CellularProviderTab[];
+    series: string[];
+    items: CellularItemDto[];
+  } | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const reduced = useReducedMotion();
+
   useEffect(() => {
-    const detected = detectOperator(phoneNumber);
-    if (detected) {
-      setSelectedOperator(detected);
+    try {
+      const raw = localStorage.getItem(SAVED_NUMBERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSavedNumbers(parsed.slice(0, 5));
+      }
+    } catch {
+      // Ignore
     }
-  }, [phoneNumber]);
+  }, []);
 
-  const kuotaProducts = products.filter(
-    p => p.categoryId === 'kuota' && 
-         p.provider.toLowerCase().includes(selectedOperator.toLowerCase())
+  const cleanPhone = normalizePhoneTo08(phone);
+  const detectedKey = useMemo(() => detectProviderKey(cleanPhone), [cleanPhone]);
+  const detectedLabel = useMemo(() => detectOperator(cleanPhone), [cleanPhone]);
+  const phoneValid = isValidPhone(cleanPhone);
+
+  useEffect(() => {
+    if (detectedKey) {
+      setSelectedProvider(detectedKey);
+      setSelectedSeries('Semua');
+      setSelectedRange('all');
+    }
+  }, [detectedKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingCatalog(true);
+    const params = new URLSearchParams({ kind: 'kuota', sort: sortBy });
+    if (selectedProvider) params.set('provider', selectedProvider);
+    if (selectedSeries && selectedSeries !== 'Semua') params.set('series', selectedSeries);
+    if (selectedRange && selectedRange !== 'all') params.set('range', selectedRange);
+
+    fetch(`/api/catalog/cellular?${params.toString()}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.success && json.data) {
+          setApiData({
+            providers: json.data.providers || [],
+            series: json.data.series || ['Semua'],
+            items: json.data.items || [],
+          });
+          if (!selectedProvider && json.data.selectedProvider) {
+            setSelectedProvider(json.data.selectedProvider);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingCatalog(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProvider, selectedSeries, selectedRange, sortBy]);
+
+  const providers = apiData?.providers || [];
+  const seriesList = apiData?.series || ['Semua'];
+  const displayItems = apiData?.items || [];
+
+  const selectedItem = useMemo(
+    () => displayItems.find((i) => i.id === selectedId) || null,
+    [displayItems, selectedId]
   );
 
-  const filteredProducts = kuotaProducts.filter(p => {
-    if (filterDuration === 'ALL') return true;
-    if (filterDuration === '30D') return p.duration?.includes('30') || p.duration?.includes('Bulan') || p.duration?.includes('Aktif');
-    if (filterDuration === 'HARIAN') return p.duration?.includes('Hari') && !p.duration?.includes('30');
-    return true;
-  });
+  const selectedProductObj = useMemo(() => {
+    if (!selectedItem) return null;
+    return (
+      products.find((p) => p.id === selectedItem.id || p.supplierSku === selectedItem.sku || p.sku === selectedItem.sku) || {
+        id: selectedItem.id,
+        categoryId: 'kuota' as const,
+        provider: selectedItem.provider.toUpperCase(),
+        name: selectedItem.name,
+        sku: selectedItem.sku,
+        supplierSku: selectedItem.sku,
+        description: selectedItem.description,
+        supplierPrice: selectedItem.price,
+        sellingPrice: selectedItem.price,
+        deliveryMethod: 'AUTOMATIC' as const,
+        isActive: selectedItem.isActive,
+      }
+    );
+  }, [selectedItem, products]);
 
-  const handleSelectToCheckout = (product: Product) => {
-    if (!phoneNumber || phoneNumber.trim().length < 8) {
-      alert('Masukkan nomor handphone tujuan yang valid.');
-      return;
+  const currentStep = selectedProductObj ? 3 : phoneValid ? 2 : 1;
+
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const digits = normalizePhoneTo08(text);
+      if (digits) {
+        triggerHaptic(8);
+        setPhone(digits);
+      }
+    } catch {
+      // Ignore
     }
-    const isAvail = product.isActive !== false &&
-      product.sellerProductStatus !== false &&
-      !(product.unlimitedStock === false && product.stock !== undefined && Number(product.stock) <= 0);
-    if (!isAvail) {
-      alert(product.statusNote || 'Stok kuota ini sedang kosong atau cut-off dari supplier API. Silakan pilih paket lainnya.');
-      return;
+  };
+
+  const handleProceed = () => {
+    if (!selectedProductObj) return;
+    if (cleanPhone.length >= 9) {
+      try {
+        const next = [cleanPhone, ...savedNumbers.filter((n) => n !== cleanPhone)].slice(0, 5);
+        setSavedNumbers(next);
+        localStorage.setItem(SAVED_NUMBERS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
     }
-    onSelectProductToCheckout(product, phoneNumber.trim());
+    onSelectProductToCheckout(selectedProductObj, cleanPhone || undefined);
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
-            <Wifi size={18} />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Paket Kuota Internet
-          </h1>
-        </div>
-        <p className="text-xs sm:text-sm text-slate-500">
-          Paket data 24 jam semua operator Indonesia. Otomatis masuk dengan konfirmasi serial number resmi.
+    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-6 pb-28 space-y-5">
+      <div className="space-y-2">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-fg">
+          Paket <span className="text-gold-gradient">Data & Kuota Internet</span>
+        </h1>
+        <p className="text-xs sm:text-sm text-fg-muted">
+          Dikelompokkan per provider dan diurutkan dari kuota GB terkecil.
         </p>
+        <Stepper steps={['Isi Nomor', 'Pilih Paket', 'Bayar']} currentStep={currentStep} />
       </div>
 
-      {/* Input Nomor HP & Operator */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
-        <div>
-          <label htmlFor="kuota-phone-input" className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-            1. Nomor Handphone Tujuan Paket Data
-          </label>
-          <div className="relative">
-            <input
-              id="kuota-phone-input"
-              type="tel"
-              placeholder="Contoh: 08123456789"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              className="w-full pl-4 pr-32 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 text-base font-semibold text-slate-900"
-            />
-            {selectedOperator && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                <span className="text-xs font-bold px-2.5 py-1 bg-teal-50 text-teal-700 border border-teal-200 rounded-lg">
-                  {selectedOperator}
-                </span>
-              </div>
-            )}
-          </div>
+      {/* Input Nomor HP */}
+      <Card glass className="p-4 sm:p-5 space-y-3 border-gold-500/20">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-display font-bold text-gold-300 uppercase tracking-wider">
+            1. Nomor HP Tujuan
+          </span>
+          {detectedLabel && (
+            <motion.span
+              key={detectedLabel}
+              initial={reduced ? undefined : { scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold-500/15 text-gold-300 border border-gold-500/35"
+            >
+              {detectedLabel}
+            </motion.span>
+          )}
         </div>
 
-        {/* Operator Choice Chips */}
-        <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-            Pilihan Operator
-          </label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            {OPERATORS.map((op) => {
-              const isSelected = selectedOperator.toLowerCase() === op.toLowerCase();
+        <Input
+          type="tel"
+          inputMode="numeric"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value.replace(/[^0-9+]/g, ''))}
+          placeholder="Contoh: 085712345678"
+          prefixNode={<Wifi size={16} className="text-violet-400" />}
+          suffixNode={
+            <button
+              type="button"
+              onClick={handlePaste}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ink-800 hover:bg-ink-700 text-xs font-semibold text-gold-300 cursor-pointer"
+            >
+              <ClipboardPaste size={13} />
+              <span>Tempel</span>
+            </button>
+          }
+        />
+
+        {savedNumbers.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <History size={12} className="text-fg-subtle shrink-0" />
+            {savedNumbers.map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  setPhone(num);
+                }}
+                className="px-3 py-1 rounded-full text-[11px] font-medium bg-ink-900 border border-ink-700 hover:border-gold-500/40 text-fg-muted hover:text-fg shrink-0 cursor-pointer"
+              >
+                {num}
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Sticky Provider Tabs */}
+      {providers.length > 0 && (
+        <div className="sticky top-14 z-20 bg-bg/90 backdrop-blur-md py-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-border/60">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none snap-x">
+            {providers.map((prov) => {
+              const active = selectedProvider === prov.key;
               return (
                 <button
-                  key={op}
+                  key={prov.key}
                   type="button"
-                  onClick={() => setSelectedOperator(op)}
-                  className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    isSelected
-                      ? 'bg-teal-600 text-white border-teal-600 shadow-xs'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  onClick={() => {
+                    triggerHaptic(6);
+                    setSelectedProvider(prov.key);
+                    setSelectedSeries('Semua');
+                    setSelectedId('');
+                  }}
+                  className={`relative px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 snap-start transition-colors cursor-pointer ${
+                    active ? 'text-fg font-bold' : 'text-fg-muted hover:text-fg bg-ink-800/70 border border-ink-700'
                   }`}
                 >
-                  <ProductLogo provider={op} size="xs" showBadgeBorder={false} />
-                  <span>{op}</span>
+                  {active && (
+                    <motion.span
+                      layoutId={reduced ? undefined : 'kuota-provider-pill'}
+                      className="absolute inset-0 rounded-full bg-gold-500/15 border border-gold-500/50"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <span>{prov.label}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-ink-900/70 text-gold-300 tabular-nums">
+                      {prov.count}
+                    </span>
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Filter Paket & Grid */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-            <ProductLogo provider={selectedOperator} size="xs" />
-            <span>2. Pilih Paket Kuota ({selectedOperator})</span>
-          </label>
-
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-            <button
-              onClick={() => setFilterDuration('ALL')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filterDuration === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Semua
-            </button>
-            <button
-              onClick={() => setFilterDuration('30D')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filterDuration === '30D' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Bulanan (30 Hari)
-            </button>
-            <button
-              onClick={() => setFilterDuration('HARIAN')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filterDuration === 'HARIAN' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Harian / Singkat
-            </button>
+      {/* Filter Rentang GB + Seri + Urutan */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+            {RANGE_CHIPS.map((r) => (
+              <Chip
+                key={r.code}
+                active={selectedRange === r.code}
+                onClick={() => setSelectedRange(r.code)}
+              >
+                {r.label}
+              </Chip>
+            ))}
           </div>
+          <select
+            aria-label="Urutkan paket kuota"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="min-h-[38px] px-3 rounded-full bg-ink-800 border border-ink-700 text-xs font-semibold text-fg outline-none cursor-pointer"
+          >
+            <option value="default">Urut: GB Terkecil</option>
+            <option value="price">Urut: Harga Termurah</option>
+            <option value="days">Urut: Masa Aktif Terlama</option>
+          </select>
         </div>
 
-        {filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center text-slate-500">
-            <Wifi size={32} className="mx-auto mb-2 text-slate-300" />
-            <p className="text-sm font-semibold">Paket kuota belum tersedia untuk filter ini.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredProducts.map((p) => {
-              const isAvailable = p.isActive !== false &&
-                p.sellerProductStatus !== false &&
-                !(p.unlimitedStock === false && p.stock !== undefined && Number(p.stock) <= 0);
-
-              return (
-                <div
-                  key={p.id}
-                  className={`bg-white rounded-2xl p-5 border transition-all flex flex-col justify-between ${
-                    !isAvailable
-                      ? 'opacity-65 border-dashed border-rose-300 bg-slate-50/50'
-                      : 'border-slate-200 shadow-xs hover:shadow-md hover:border-teal-300'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-2.5">
-                        <ProductLogo
-                          provider={p.provider}
-                          name={p.name}
-                          category={p.categoryId}
-                          iconUrl={p.iconUrl}
-                          size="md"
-                        />
-                        <div>
-                          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wide block">
-                            {p.provider}
-                          </span>
-                          <span className="text-[11px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full inline-block">
-                            {p.quotaDetails || 'Kuota Utama'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {!isAvailable ? (
-                          <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md shrink-0">
-                            {p.statusNote || 'Stok Kosong'}
-                          </span>
-                        ) : p.badge ? (
-                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md shrink-0">
-                            {p.badge}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <h3 className="text-base font-bold text-slate-900 leading-snug">
-                      {p.name}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">
-                      {p.description}
-                    </p>
-
-                    <div className="flex items-center gap-2 mt-3 text-xs text-slate-600">
-                      <Clock size={13} className="text-slate-400" />
-                      <span>Masa Aktif: <strong>{p.duration || '30 Hari'}</strong></span>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-500 block">Harga Paket</span>
-                      <span className="text-lg font-extrabold text-teal-600">
-                        {formatRupiah(p.sellingPrice)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setDetailModalProduct(p)}
-                        className="px-2.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors"
-                        title="Lihat Rincian & Syarat"
-                      >
-                        Detail
-                      </button>
-                      <button
-                        onClick={() => handleSelectToCheckout(p)}
-                        id={`buy-kuota-${p.id}`}
-                        disabled={!isAvailable}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 ${
-                          isAvailable
-                            ? 'bg-teal-600 hover:bg-teal-700 text-white cursor-pointer'
-                            : 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                        }`}
-                      >
-                        <span>{isAvailable ? 'Pilih Paket' : 'Stok Habis'}</span>
-                        {isAvailable && <ArrowRight size={14} />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+        {seriesList.length > 1 && (
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+            {seriesList.map((s) => (
+              <Chip
+                key={s}
+                active={selectedSeries === s}
+                onClick={() => setSelectedSeries(s)}
+              >
+                {s}
+              </Chip>
+            ))}
           </div>
         )}
       </div>
 
-      {/* Package Detail Modal */}
-      {detailModalProduct && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
-          <div className="bg-[#0E131F] rounded-2xl sm:rounded-3xl max-w-md w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl border border-white/[0.08] text-slate-100 my-auto">
-            <div className="shrink-0 p-4 sm:p-5 border-b border-white/[0.08] flex items-start justify-between">
-              <div>
-                <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider">
-                  Rincian Paket Kuota
-                </span>
-                <h3 className="text-base sm:text-lg font-bold text-white mt-0.5">
-                  {detailModalProduct.name}
-                </h3>
-              </div>
-              <button
-                onClick={() => setDetailModalProduct(null)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-white/[0.08] transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
-              <div className="bg-[#080B12] p-3.5 rounded-xl text-xs space-y-2 border border-white/[0.08]">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Kuota Utama:</span>
-                  <span className="font-bold text-white">{detailModalProduct.quotaDetails}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Masa Aktif:</span>
-                  <span className="font-bold text-white">{detailModalProduct.duration}</span>
-                </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-slate-400">Harga:</span>
-                  <span className="font-black text-amber-400 text-sm font-mono">{formatRupiah(detailModalProduct.sellingPrice)}</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Ketentuan & Pembagian Kuota
-                </h4>
-                <ul className="text-xs text-slate-400 space-y-1.5 list-disc pl-4 leading-relaxed">
-                  {detailModalProduct.terms?.map((term, i) => (
-                    <li key={i}>{term}</li>
-                  )) || (
-                    <>
-                      <li>Kuota aktif 24 jam di seluruh jaringan nasional.</li>
-                      <li>Pastikan nomor dalam keadaan aktif dan tidak sedang masa tenggang.</li>
-                    </>
-                  )}
-                </ul>
-              </div>
-            </div>
-
-            <div className="shrink-0 p-4 border-t border-white/[0.08] bg-[#0A0D14]/95 backdrop-blur-md flex gap-2.5">
-              <button
-                onClick={() => setDetailModalProduct(null)}
-                className="w-1/2 py-2.5 rounded-xl border border-white/[0.1] text-xs font-bold text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
-              >
-                Tutup
-              </button>
-              <button
-                onClick={() => {
-                  const p = detailModalProduct;
-                  setDetailModalProduct(null);
-                  handleSelectToCheckout(p);
-                }}
-                className="w-1/2 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-md shadow-amber-950/30 transition-all cursor-pointer"
-              >
-                Beli Paket Ini
-              </button>
-            </div>
-          </div>
+      {/* Product Grid */}
+      {loadingCatalog && displayItems.length === 0 ? (
+        <ProductGridSkeleton count={8} />
+      ) : displayItems.length === 0 ? (
+        <Card className="p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-fg">Paket kuota tidak ditemukan</p>
+          <p className="text-xs text-fg-muted">Coba pilih rentang GB atau seri paket lainnya.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {displayItems.map((item) => {
+            const subParts = [
+              item.days ? `${item.days} Hari` : null,
+              item.series,
+            ].filter(Boolean);
+            return (
+              <ProductTile
+                key={item.id}
+                id={item.id}
+                name={item.quotaLabel}
+                price={item.price}
+                subtitle={subParts.join(' • ')}
+                badge={item.series}
+                logoCategory="kuota"
+                selected={selectedId === item.id}
+                disabled={!item.isActive}
+                disabledReason={item.statusNote || 'Gangguan / Cut-off'}
+                layoutGroupId="kuota-tile-ring"
+                onSelect={() => setSelectedId(item.id)}
+              />
+            );
+          })}
         </div>
       )}
+
+      <div className="flex items-center gap-1.5 text-[11px] text-fg-muted">
+        <Calendar size={13} className="text-gold-400 shrink-0" />
+        <span>Semua paket menampilkan besar kuota, masa aktif, dan seri resmi operator.</span>
+      </div>
+
+      <PriceBar
+        visible={Boolean(selectedProductObj)}
+        label={selectedProductObj ? `${selectedProductObj.name} • ${cleanPhone || 'Isi nomor'}` : ''}
+        total={selectedProductObj?.sellingPrice || 0}
+        disabled={!selectedProductObj || !phoneValid}
+        buttonText={phoneValid ? 'Lanjut Bayar' : 'Isi Nomor HP'}
+        onAction={handleProceed}
+      />
     </div>
   );
 }

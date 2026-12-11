@@ -149,18 +149,6 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Default config dari environment variables
 const _defaultConfig = {
   activeGateway: 'QIOSPAY',
-  pakasir: {
-    slug: process.env.PAKASIR_SLUG || 'waroengdigital',
-    apiKey: process.env.PAKASIR_API_KEY || 'cvraC3U3lYVMCwoy4E9eLWapC7Xt9lZ5',
-    webhookSecret: process.env.PAKASIR_WEBHOOK_SECRET || 'f7e9369fa52a6c86657c55bbe30dccde',
-    baseUrl: process.env.PAKASIR_BASE_URL || 'https://app.pakasir.com',
-    paymentMethod: process.env.PAKASIR_PAYMENT_METHOD || 'qris',
-    merchantName: process.env.PAKASIR_MERCHANT_NAME || 'WAYAHE DIGITAL',
-    nmid: process.env.PAKASIR_NMID || '',
-    qrString: process.env.PAKASIR_QR_STRING || '',
-    isSandbox: process.env.PAKASIR_IS_SANDBOX === 'true' || true,
-    webhookUrl: 'https://wayahetopup.my.id/api/payment/pakasir/webhook',
-  },
   qiospay: {
     merchantCode: process.env.QIOSPAY_MERCHANT_CODE || 'QP048797',
     apiKey: process.env.QIOSPAY_API_KEY || '1f35027cdf888c74c36063efcb93f69fc15f119419adf772e58629336c5228cf',
@@ -195,7 +183,6 @@ const _savedConfig = loadServerConfig();
 const serverConfig = {
   ..._defaultConfig,
   activeGateway: _savedConfig.activeGateway || _defaultConfig.activeGateway,
-  pakasir: { ..._defaultConfig.pakasir, ...(_savedConfig.pakasir || {}) },
   qiospay: { ..._defaultConfig.qiospay, ...(_savedConfig.qiospay || {}) },
   digiflazz: { ..._defaultConfig.digiflazz, ...(_savedConfig.digiflazz || {}) },
   supabase: { ..._defaultConfig.supabase, ...(_savedConfig.supabase || {}) },
@@ -324,7 +311,6 @@ app.get(['/health', '/api/health'], (req, res) => {
     runtime: 'vercel-serverless',
     gateways: {
       active: serverConfig.activeGateway,
-      pakasir: { configured: Boolean(serverConfig.pakasir.slug && serverConfig.pakasir.apiKey), isSandbox: serverConfig.pakasir.isSandbox },
       qiospay: { configured: Boolean(serverConfig.qiospay.merchantCode && serverConfig.qiospay.apiKey) }
     }
   });
@@ -335,19 +321,6 @@ app.get(['/api/settings/gateway-info', '/settings/gateway-info'], (req, res) => 
   res.json({
     success: true,
     activeGateway: serverConfig.activeGateway,
-    pakasir: {
-      configured: Boolean(serverConfig.pakasir.slug && serverConfig.pakasir.apiKey),
-      isSandbox: serverConfig.pakasir.isSandbox,
-      baseUrl: serverConfig.pakasir.baseUrl,
-      slug: serverConfig.pakasir.slug,
-      hasApiKey: Boolean(serverConfig.pakasir.apiKey),
-      hasWebhookSecret: Boolean(serverConfig.pakasir.webhookSecret),
-      paymentMethod: serverConfig.pakasir.paymentMethod,
-      merchantName: serverConfig.pakasir.merchantName,
-      nmid: serverConfig.pakasir.nmid,
-      qrString: serverConfig.pakasir.qrString,
-      webhookUrl: serverConfig.pakasir.webhookUrl,
-    },
     qiospay: {
       configured: Boolean(serverConfig.qiospay.merchantCode && serverConfig.qiospay.apiKey),
       merchantCode: serverConfig.qiospay.merchantCode,
@@ -375,16 +348,12 @@ app.get(['/api/settings/load', '/settings/load'], (req, res) => {
       data: {
         activeGateway: serverConfig.activeGateway,
         paymentGatewayProvider: serverConfig.activeGateway,
-        pakasirApiKey: '', hasPakasirApiKey: Boolean(serverConfig.pakasir.apiKey),
-        pakasirWebhookSecret: '', hasPakasirWebhookSecret: Boolean(serverConfig.pakasir.webhookSecret),
         qiospayApiKey: '', hasQiospayApiKey: Boolean(serverConfig.qiospay.apiKey),
         qiospaySecretKey: '', hasQiospaySecretKey: Boolean(serverConfig.qiospay.secretKey),
         digiflazzProductionKey: '', hasDigiflazzProductionKey: Boolean(serverConfig.digiflazz.apiKey),
         digiflazzApiKey: '', hasDigiflazzApiKey: Boolean(serverConfig.digiflazz.apiKey),
         digiflazzSecretCode: '', hasDigiflazzSecretCode: Boolean(serverConfig.digiflazz.webhookSecret),
         digiflazzWebhookSecret: '', hasDigiflazzWebhookSecret: Boolean(serverConfig.digiflazz.webhookSecret),
-        pakasirSlug: serverConfig.pakasir.slug,
-        pakasirBaseUrl: serverConfig.pakasir.baseUrl,
         qiospayMerchantCode: serverConfig.qiospay.merchantCode,
         qiospayNmid: serverConfig.qiospay.nmid,
       }
@@ -395,16 +364,6 @@ app.get(['/api/settings/load', '/settings/load'], (req, res) => {
     data: {
       activeGateway: serverConfig.activeGateway,
       paymentGatewayProvider: serverConfig.activeGateway,
-      // Pakasir
-      pakasirSlug: serverConfig.pakasir.slug,
-      pakasirApiKey: isAdmin ? serverConfig.pakasir.apiKey : mask(serverConfig.pakasir.apiKey),
-      pakasirWebhookSecret: isAdmin ? serverConfig.pakasir.webhookSecret : mask(serverConfig.pakasir.webhookSecret),
-      pakasirBaseUrl: serverConfig.pakasir.baseUrl,
-      pakasirPaymentMethod: serverConfig.pakasir.paymentMethod,
-      pakasirMerchantName: serverConfig.pakasir.merchantName,
-      pakasirNmid: serverConfig.pakasir.nmid,
-      pakasirQrString: serverConfig.pakasir.qrString,
-      pakasirIsSandbox: serverConfig.pakasir.isSandbox,
       // Qiospay
       qiospayMerchantCode: serverConfig.qiospay.merchantCode,
       qiospayApiKey: isAdmin ? serverConfig.qiospay.apiKey : mask(serverConfig.qiospay.apiKey),
@@ -485,7 +444,7 @@ app.post(['/api/admin/logout', '/admin/logout'], (_req, res) => {
   res.json({ success: true });
 });
 
-// ── Save Settings Endpoint (Memisahkan Pakasir & Qiospay) ──
+// ── Save Settings Endpoint (Qiospay QRIS) ──
 // Disabled until the alternate API has server-verified authorization. Never
 // accept the browser's static token or fall back to unauthenticated disk writes.
 app.post(['/api/settings/save', '/settings/save', '/api/sync/entity', '/sync/entity', '/api/sync/state', '/sync/state'], (_req, res) => {
@@ -493,15 +452,6 @@ app.post(['/api/settings/save', '/settings/save', '/api/sync/entity', '/sync/ent
 });
 
 // ── Test Koneksi Gateway Masing-Masing ──
-app.post(['/api/payment/pakasir/test', '/payment/pakasir/test'], (req, res) => {
-  const isConfigured = Boolean(serverConfig.pakasir.slug && serverConfig.pakasir.apiKey);
-  res.json({
-    success: isConfigured,
-    message: isConfigured
-      ? `Pakasir API v2 Terhubung (Slug: ${serverConfig.pakasir.slug}, Mode: ${serverConfig.pakasir.isSandbox ? 'Sandbox' : 'Real'})`
-      : 'Kredensial Pakasir belum lengkap. Harap isi Slug dan API Key.',
-  });
-});
 
 app.post(['/api/qiospay/test', '/qiospay/test'], (req, res) => {
   const isConfigured = Boolean(serverConfig.qiospay.merchantCode && serverConfig.qiospay.apiKey);
@@ -595,100 +545,7 @@ app.post(['/api/orders', '/orders'], async (req, res) => {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // 1. JALUR PAKASIR API v2 (MURNI, TANPA DATA QIOSPAY)
-    // ════════════════════════════════════════════════════════════════
-    if (targetGateway === 'PAKASIR') {
-      const slug = serverConfig.pakasir.slug || 'waroengdigital';
-      const fallbackPaymentLink = `https://app.pakasir.com/pay/${encodeURIComponent(slug)}/${finalAmount}?order_id=${encodeURIComponent(orderId || invoiceNumber)}&qris_only=1`;
 
-      // Coba panggil upstream Pakasir API v2
-      if (serverConfig.pakasir.apiKey) {
-        try {
-          const upstreamUrl = `${serverConfig.pakasir.baseUrl || 'https://app.pakasir.com'}/api/v2/transaction/create`;
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-          const upRes = await fetch(upstreamUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-api-key': serverConfig.pakasir.apiKey,
-            },
-            body: JSON.stringify({
-              order_id: orderId || invoiceNumber,
-              amount: finalAmount,
-              method: serverConfig.pakasir.paymentMethod || 'qris',
-              customer_name: customerName || 'Pelanggan Wayahe',
-              customer_email: customerEmail || 'customer@wayahedigital.id',
-              customer_phone: customerPhone || '081234567890',
-            }),
-            signal: controller.signal,
-          });
-          clearTimeout(timeoutId);
-
-          if (upRes.ok) {
-            const data = await upRes.json();
-            if (data?.payment || data?.data) {
-              const p = data.payment || data.data;
-              return res.json({
-                success: true,
-                snapToken,
-                gateway: 'PAKASIR',
-                paymentGatewayProvider: 'PAKASIR',
-                merchantName: serverConfig.pakasir.merchantName,
-                payment: {
-                  txn_id: p.txn_id || p.id || orderId,
-                  qr_string: p.qr_string || p.qrString,
-                  payment_link: p.payment_link || fallbackPaymentLink,
-                  fee: p.fee || 0,
-                  total_payment: p.total_payment || finalAmount,
-                  is_sandbox: p.is_sandbox ?? serverConfig.pakasir.isSandbox,
-                },
-                qrString: p.qr_string || p.qrString,
-                paymentLink: p.payment_link || fallbackPaymentLink,
-                isDynamic: true,
-                isSandbox: serverConfig.pakasir.isSandbox,
-              });
-            }
-          }
-        } catch (e) {
-          console.warn('[Vercel API] Pakasir upstream note:', e.message);
-        }
-      }
-
-      // Pakasir QRIS Mandiri (Hanya menggunakan config Pakasir)
-      let dynamicPakasirQR = '';
-      if (serverConfig.pakasir.qrString && serverConfig.pakasir.qrString.startsWith('000201')) {
-        dynamicPakasirQR = convertStaticToDynamic(
-          serverConfig.pakasir.qrString,
-          finalAmount,
-          invoiceNumber,
-          serverConfig.pakasir.merchantName
-        );
-      }
-
-      return res.json({
-        success: true,
-        snapToken,
-        gateway: 'PAKASIR',
-        paymentGatewayProvider: 'PAKASIR',
-        merchantName: serverConfig.pakasir.merchantName,
-        payment: {
-          txn_id: `PKS-${(orderId || invoiceNumber || Date.now()).toString().replace(/[^a-zA-Z0-9]/g, '')}`,
-          qr_string: dynamicPakasirQR,
-          payment_link: fallbackPaymentLink,
-          fee: 0,
-          total_payment: finalAmount,
-          is_sandbox: serverConfig.pakasir.isSandbox,
-        },
-        qrString: dynamicPakasirQR,
-        paymentLink: fallbackPaymentLink,
-        isDynamic: true,
-        isSandbox: serverConfig.pakasir.isSandbox,
-      });
-    }
-
-    // ════════════════════════════════════════════════════════════════
     // 2. JALUR QIOSPAY QRIS (MURNI, DENGAN EMVCo NOBU BANK QIOSPAY)
     // ════════════════════════════════════════════════════════════════
     const rawStatic = serverConfig.qiospay.qrString;
@@ -720,24 +577,6 @@ app.post(['/api/orders', '/orders'], async (req, res) => {
   }
 });
 
-// ── Status Transaksi Pakasir (Polling oleh Frontend) ──
-app.get(['/api/payment/pakasir/status/:orderId', '/payment/pakasir/status/:orderId'], (req, res) => {
-  const { orderId } = req.params;
-  const isPaid = paidOrders.has(orderId);
-  const paidInfo = paidOrders.get(orderId);
-
-  res.json({
-    success: true,
-    orderId,
-    status: isPaid ? 'PAID' : 'PENDING',
-    order: {
-      payment_status: isPaid ? 'PAID' : 'PENDING',
-      fulfillment_status: isPaid ? 'COMPLETED' : 'PENDING',
-      paid_at: paidInfo?.time || null,
-    },
-    message: isPaid ? 'Pembayaran Pakasir terkonfirmasi lunas via Webhook' : 'Menunggu pembayaran Pakasir',
-  });
-});
 
 // ── Status Transaksi Umum (Dipanggil oleh apiAdapter.checkPaymentStatus) ──
 app.get(['/api/orders/:orderId/payment-status', '/orders/:orderId/payment-status'], async (req, res) => {
@@ -1815,74 +1654,6 @@ app.get(['/api/webhooks/digiflazz', '/api/digiflazz/webhook', '/webhook/digiflaz
   res.json({ status: 'ready', message: 'Digiflazz multi-webhook endpoint active' });
 });
 
-// ── Pakasir Sandbox Toggle & Simulate ──
-app.post(['/api/payment/pakasir/toggle-sandbox', '/payment/pakasir/toggle-sandbox'], (req, res) => {
-  const { isSandbox } = req.body || {};
-  serverConfig.pakasir.isSandbox = Boolean(isSandbox);
-  res.json({
-    success: true,
-    isSandbox: serverConfig.pakasir.isSandbox,
-    message: serverConfig.pakasir.isSandbox
-      ? 'Mode Sandbox (Uji Coba) Pakasir Aktif'
-      : 'Mode Real (Live Production) Pakasir Aktif',
-  });
-});
-
-app.post(['/api/payment/pakasir/simulate', '/payment/pakasir/simulate'], (req, res) => {
-  const { orderId, amount } = req.body || {};
-  if (orderId) {
-    paidOrders.set(orderId, {
-      status: 'PAID',
-      gateway: 'PAKASIR_SANDBOX',
-      amount: amount || 0,
-      time: new Date().toISOString(),
-    });
-  }
-  res.json({
-    success: true,
-    message: `Simulasi pembayaran sandbox Pakasir berhasil untuk order ${orderId} senilai Rp ${(amount || 0).toLocaleString('id-ID')}`,
-    orderId,
-    status: 'PAID',
-    gateway: 'PAKASIR_SANDBOX',
-  });
-});
-
-// ════════════════════════════════════════════════════════════════
-// ── WEBHOOK RESMI PAKASIR (POST /api/payment/pakasir/webhook) ──
-// ════════════════════════════════════════════════════════════════
-app.post(['/api/payment/pakasir/webhook', '/payment/pakasir/webhook', '/api/payment/pakasir/callback'], (req, res) => {
-  try {
-    const receivedSecret = (req.headers['x-secret'] || req.headers['x-webhook-secret'] || req.query.secret || req.body?.secret || '').toString().trim();
-    const expectedSecret = (serverConfig.pakasir.webhookSecret || '').trim();
-
-    // Verifikasi secret key jika sudah diset
-    if (expectedSecret && receivedSecret && receivedSecret !== expectedSecret) {
-      console.warn('[Webhook Pakasir] Secret tidak cocok:', { received: receivedSecret, expected: expectedSecret });
-      return res.status(401).json({ success: false, message: 'Invalid webhook secret' });
-    }
-
-    const { order_id, id, txn_id, amount, status, event } = req.body || {};
-    const cleanId = order_id || id || txn_id;
-
-    console.log('[Webhook Pakasir Diterima]', { order_id: cleanId, amount, status, event });
-
-    if (cleanId) {
-      paidOrders.set(cleanId, {
-        status: 'PAID',
-        gateway: 'PAKASIR',
-        amount: Number(amount || 0),
-        txn_id: txn_id || cleanId,
-        time: new Date().toISOString(),
-      });
-    }
-
-    res.json({ success: true, message: 'Pakasir webhook processed successfully', orderId: cleanId });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ════════════════════════════════════════════════════════════════
 // ── WEBHOOK RESMI QIOSPAY (POST /api/callback/accept/:key)    ──
 // ════════════════════════════════════════════════════════════════
 app.all(['/api/callback/accept/:key', '/api/callback/accept', '/callback/accept/:key', '/callback/accept'], (req, res) => {

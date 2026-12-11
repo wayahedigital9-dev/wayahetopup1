@@ -5,6 +5,7 @@ import { createQris, inspect, crc16, parse, generateDynamicQRIS } from '../utils
 import { supabaseService } from './supabaseService.js';
 import { mongoDbService } from './mongodbService.js';
 import { pushNotificationService } from './pushNotificationService.js';
+import { emitOrderEvent } from './orderEvents.js';
 
 export const QIOSPAY_FIELDS = [
   'name',
@@ -471,10 +472,33 @@ export class QiospayPaymentService {
       }
 
       // SINKRONISASI KE SUPABASE CLOUD & MONGODB (PARTIAL UPDATE AMAN)
+      // PENTING: targetOrder bisa berasal dari mirror Prisma/fallback yang TIDAK punya
+      // productId/sku/items (atau items: []). Menyimpan objek itu utuh ke MongoDB
+      // menimpa data produk di order kanonis sehingga Digiflazz tidak tahu SKU-nya.
+      // Karena itu hanya field pembayaran yang ditulis ke MongoDB, lalu order kanonis
+      // dibaca ulang untuk proses fulfillment.
+      const paymentPatch = {
+        id: updatedOrder.id,
+        invoiceNumber: updatedOrder.invoiceNumber,
+        paymentStatus: 'PAID',
+        paidAt: updatedOrder.paidAt,
+        paymentMethod: updatedOrder.paymentMethod,
+        qiospayRefid: event.refid,
+        qiospayNmid: event.nmid,
+        qiospayIssuer: event.issuer || 'QRIS',
+        qiospayPaidAt: updatedOrder.qiospayPaidAt,
+        updatedAt: updatedOrder.updatedAt,
+      };
       try {
+        await mongoDbService.saveOrder(paymentPatch);
+        try {
+          const canonicalState = await mongoDbService.getAllState();
+          const canonical = (canonicalState.orders || []).find((o: any) => o.id === updatedOrder.id || o.invoiceNumber === updatedOrder.invoiceNumber);
+          if (canonical) updatedOrder = { ...updatedOrder, ...canonical, ...paymentPatch };
+        } catch (_) {}
         await supabaseService.saveOrder(updatedOrder);
-        await mongoDbService.saveOrder(updatedOrder);
         console.log(`✅ [QIOSPAY_PAYMENT_PAID] Order ${updatedOrder.invoiceNumber} synced to Supabase & MongoDB as PAID`);
+        emitOrderEvent('PAYMENT_PAID', updatedOrder.id).catch(() => {});
       } catch (syncErr: any) {
         console.warn('⚠️ [Qiospay Sync] Cloud sync notice:', syncErr.message);
       }
@@ -493,7 +517,7 @@ export class QiospayPaymentService {
       } catch (_) {}
 
       // Auto fulfillment jika fulfillmentService tersedia
-      if (updatedOrder && updatedOrder.paymentStatus === 'PAID' && updatedOrder.fulfillmentStatus === 'NOT_STARTED') {
+      if (updatedOrder && updatedOrder.paymentStatus === 'PAID' && ['NOT_STARTED', 'QUEUED', undefined, null, ''].includes(updatedOrder.fulfillmentStatus)) {
         if (fulfillmentService && typeof fulfillmentService.fulfillOrder === 'function') {
           try {
             await fulfillmentService.fulfillOrder(updatedOrder.id);

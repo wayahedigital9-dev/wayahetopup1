@@ -31,13 +31,6 @@ test('Supabase save handler never displays success after backend rejection', asy
   assert.deepEqual(toasts, ['error']);
 });
 
-test('Pakasir mode change never shows success or calls provider after rejected settings save', async () => {
-  const toasts: string[] = []; let providerCalls = 0;
-  const context: any = { settings: {}, setPakasirIsSandbox() {}, setSettings() {}, storage: { saveSettings: async () => { throw new Error('fixture rejection'); } }, persistSettings: async () => { toasts.push('error'); return false; }, apiAdapter: { togglePakasirSandbox: async () => { providerCalls++; } }, onShowToast: (_a: string, _b: string, type: string) => toasts.push(type) };
-  await vm.runInNewContext(dashboardFunction('handleTogglePakasirMode'), context)(true);
-  assert.deepEqual(toasts, ['error']); assert.equal(providerCalls, 0);
-});
-
 // Import backend only after moving away from the live cwd/.env/data.
 const sandbox = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'settings-regression-'));
 process.chdir(sandbox);
@@ -45,13 +38,13 @@ const { MongoDbService } = await import('../backend/src/services/mongodbService.
 const { SupabaseService } = await import('../backend/src/services/supabaseService.ts');
 const { storage } = await import('../src/services/storage.ts');
 const dbFile = path.join(sandbox, 'data/db.json');
-const fixture = { supabaseSecretKey: 'fixture-server-key', digiflazzProductionKey: 'fixture-df-key', pakasirApiKey: 'fixture-payment-key', siteName: 'Before' };
+const fixture = { supabaseSecretKey: 'fixture-server-key', digiflazzProductionKey: 'fixture-df-key', qiospayApiKey: 'fixture-payment-key', siteName: 'Before' };
 
  test('Mongo unavailable rejects settings patch without updating disk fallback', async () => {
   fs.writeFileSync(dbFile, JSON.stringify({ settings: fixture }));
   const service = new MongoDbService();
   service.getClient = async () => null;
-  await service.syncEntity('settings', { siteName: 'After', supabaseSecretKey: '', digiflazzProductionKey: '********', pakasirApiKey: null });
+  await service.syncEntity('settings', { siteName: 'After', supabaseSecretKey: '', digiflazzProductionKey: '********', qiospayApiKey: null });
   const reloaded = new MongoDbService();
   reloaded.getClient = async () => null;
   assert.deepEqual((await reloaded.getAllState()).settings, fixture);

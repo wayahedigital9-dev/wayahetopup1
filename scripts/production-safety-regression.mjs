@@ -19,14 +19,11 @@ for (const [marker, nextMarker] of [
   ["app.all('/api/digiflazz/balance'", '// Transaksi Digiflazz'],
   ["app.post('/api/digiflazz/transaction'", '// Sinkronisasi Katalog'],
   ["app.post(['/api/orders/:id/fulfill'", '// 4c. SYSTEM GATEWAY'],
-  ["app.post('/api/payment/pakasir/simulate'", '// 3. Admin Events Inspector'],
   ["app.get('/api/tunnel/status'", '// 12. SUPABASE'],
 ]) {
   assert.match(routeBlock(marker, nextMarker), /requireAdmin/, `${marker} must require admin authorization`);
 }
 
-const simulate = routeBlock("app.post('/api/payment/pakasir/simulate'", '// 3. Admin Events Inspector');
-assert.match(simulate, /CONSOLE_CONFIG\.isProduction/, 'Pakasir simulation must be disabled in production');
 assert.doesNotMatch(qiospay, /callback_scret|312d3971811869d9f3a6c740b944f9bf841369d17479bdcaaa9080d1658ba4cb/, 'Qiospay callback must not accept placeholder or fallback secrets');
 assert.doesNotMatch(config, /wayahe_admin_secret_token_1234|\|\| 'mysecret'/, 'configuration must not include known fallback secrets');
 assert.doesNotMatch(paymentRouter, /generateDynamicQRIS\(|convertStaticToDynamicQRIS\(/, 'production router must not fabricate a payment QR when gateway creation fails');
@@ -52,7 +49,7 @@ for (const route of ['/api/digiflazz/balance', '/api/tunnel/status']) {
   const response = await request(route);
   assert.equal(response.status, 401, `${route} must reject anonymous callers`);
 }
-for (const route of ['/api/payment/pakasir/simulate', '/api/orders/test/fulfill']) {
+for (const route of ['/api/orders/test/fulfill']) {
   const response = await request(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: {} });
   assert.equal(response.status, 401, `${route} must reject anonymous callers`);
 }

@@ -27,17 +27,18 @@ import { ProductLogo } from '../components/ProductLogo';
 import { getPremiumProductStock } from '../utils/premiumStock';
 import { storage } from '../services/storage';
 import { apiAdapter } from '../services/apiAdapter';
+import { playSound } from '../lib/sound';
+import { detectProviderKey, normalizePhoneTo08, ProviderKey } from '../utils/operator';
+import QRCode from 'qrcode';
 
 interface TelegramStorePageProps {
   products: Product[];
   onShowToast?: (title: string, message: string, type: 'success' | 'error' | 'info' | 'warning') => void;
-  onNavigateHome?: () => void;
 }
 
 export function TelegramStorePage({
   products,
   onShowToast = () => {},
-  onNavigateHome,
 }: TelegramStorePageProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -51,10 +52,35 @@ export function TelegramStorePage({
     qrImageUrl: string;
   } | null>(null);
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
+  const [forceJoinGate, setForceJoinGate] = useState<{ blocked: boolean; channelUrl?: string }>({ blocked: false });
+  const [verifiedTgUser, setVerifiedTgUser] = useState<any>(null);
+  const [cellPhone, setCellPhone] = useState('');
+  const [cellProvider, setCellProvider] = useState<string>('');
+  const [cellRange, setCellRange] = useState<string>('all');
+  const [cellSeries, setCellSeries] = useState<string>('Semua');
+  const [cellData, setCellData] = useState<{ providers: Array<{ key: ProviderKey; label: string; count: number }>; series: string[]; items: any[] } | null>(null);
 
   // Deteksi Telegram WebApp SDK
   const tg = typeof window !== 'undefined' ? (window as any).Telegram?.WebApp : null;
-  const tgUser = tg?.initDataUnsafe?.user || null;
+  const tgUser = verifiedTgUser || tg?.initDataUnsafe?.user || null;
+
+  const verifyTelegramSession = async () => {
+    if (!tg?.initData) return;
+    try {
+      const res = await fetch('/api/telegram/webapp/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ initData: tg.initData }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.success) {
+        if (json.user) setVerifiedTgUser(json.user);
+        setForceJoinGate({ blocked: json.joined === false, channelUrl: json.channelUrl });
+      }
+    } catch {
+      // Ignore outside Telegram
+    }
+  };
 
   useEffect(() => {
     if (tg) {
@@ -62,12 +88,35 @@ export function TelegramStorePage({
         tg.ready();
         tg.expand();
         tg.enableClosingConfirmation();
-        if (tg.setHeaderColor) {
-          tg.setHeaderColor('#0A0E17');
-        }
+        const scheme = tg.colorScheme === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = scheme;
+        if (scheme === 'dark') document.documentElement.classList.add('dark');
+        else document.documentElement.classList.remove('dark');
+        if (tg.setHeaderColor) tg.setHeaderColor(scheme === 'dark' ? '#07080D' : '#FAF8F3');
+        if (tg.setBackgroundColor) tg.setBackgroundColor(scheme === 'dark' ? '#07080D' : '#FAF8F3');
       } catch (_) {}
+      void verifyTelegramSession();
     }
   }, [tg]);
+
+  // Native Telegram BackButton & MainButton sync
+  useEffect(() => {
+    if (!tg?.BackButton) return;
+    if (selectedProduct || activeInvoice) {
+      tg.BackButton.show();
+      const onBack = () => {
+        if (activeInvoice) setActiveInvoice(null);
+        else setSelectedProduct(null);
+      };
+      tg.BackButton.onClick(onBack);
+      return () => {
+        tg.BackButton.offClick?.(onBack);
+        tg.BackButton.hide();
+      };
+    } else {
+      tg.BackButton.hide();
+    }
+  }, [tg, selectedProduct, activeInvoice]);
 
   // Haptic feedback helper
   const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
@@ -81,12 +130,52 @@ export function TelegramStorePage({
   // Filter kategori
   const categories = [
     { id: 'all', label: 'Semua', icon: ShoppingBag },
+    { id: 'pulsa', label: '📱 Pulsa', icon: Smartphone },
+    { id: 'kuota', label: '📶 Kuota', icon: Wifi },
     { id: 'game', label: '🎮 Game', icon: Gamepad2 },
-    { id: 'pulsa', label: '📱 Pulsa & Data', icon: Smartphone },
-    { id: 'premium', label: '👑 Akun Premium', icon: Crown },
-    { id: 'pln', label: '⚡ PLN Listrik', icon: Zap },
-    { id: 'wifi', label: '📶 WiFi Voucher', icon: Wifi },
+    { id: 'premium', label: '👑 Premium', icon: Crown },
+    { id: 'pln', label: '⚡ PLN', icon: Zap },
+    { id: 'wifi', label: '📡 WiFi', icon: Wifi },
   ];
+
+  const isCellularView = selectedCategory === 'pulsa' || selectedCategory === 'kuota';
+
+  useEffect(() => {
+    const detected = detectProviderKey(normalizePhoneTo08(cellPhone));
+    if (detected) {
+      setCellProvider(detected);
+      setCellSeries('Semua');
+      if (tg?.HapticFeedback?.selectionChanged) tg.HapticFeedback.selectionChanged();
+    }
+  }, [cellPhone, tg]);
+
+  useEffect(() => {
+    if (!isCellularView) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ kind: selectedCategory });
+    if (cellProvider) params.set('provider', cellProvider);
+    if (selectedCategory === 'kuota') {
+      if (cellRange !== 'all') params.set('range', cellRange);
+      if (cellSeries !== 'Semua') params.set('series', cellSeries);
+    }
+    fetch(`/api/catalog/cellular?${params.toString()}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.success && json.data) {
+          setCellData({
+            providers: json.data.providers || [],
+            series: json.data.series || ['Semua'],
+            items: json.data.items || [],
+          });
+          if (!cellProvider && json.data.selectedProvider) setCellProvider(json.data.selectedProvider);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isCellularView, selectedCategory, cellProvider, cellRange, cellSeries]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -158,9 +247,9 @@ export function TelegramStorePage({
         paymentMethod: 'qris',
       });
 
-      // Dapatkan data QRIS
+      // Dapatkan data QRIS lokal (tanpa api.qrserver.com)
       const qrStr = order?.qrString || gatewayRefId || (order as any)?.qrisString || '';
-      const qrImg = qrStr ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(qrStr)}` : '';
+      const qrImg = qrStr ? await QRCode.toDataURL(qrStr, { width: 320, margin: 2 }).catch(() => '') : '';
 
       setActiveInvoice({
         order,
@@ -169,9 +258,11 @@ export function TelegramStorePage({
       });
 
       triggerHaptic('heavy');
+      playSound('qrReady');
       onShowToast('Invoice Diterbitkan', `Silakan scan QRIS untuk menyelesaikan pembayaran`, 'success');
     } catch (err: any) {
       triggerHaptic('heavy');
+      playSound('error');
       onShowToast('Gagal Membuat Pesanan', err.message || 'Terjadi kesalahan sistem', 'error');
     } finally {
       setIsSubmitting(false);
@@ -187,6 +278,7 @@ export function TelegramStorePage({
       const checkResult = await apiAdapter.checkOrderStatus(activeInvoice.order.invoiceNumber || activeInvoice.order.id);
       if (checkResult.paymentStatus === 'PAID' || checkResult.fulfillmentStatus === 'SUCCESS') {
         triggerHaptic('heavy');
+        playSound(checkResult.fulfillmentStatus === 'SUCCESS' ? 'success' : 'paid');
         onShowToast('Pembayaran Berhasil! 🎉', 'Pesanan Anda telah lunas dan sedang diproses otomatis.', 'success');
         if (checkResult.order) {
           setActiveInvoice(prev => prev ? { ...prev, order: checkResult.order! } : null);
@@ -202,8 +294,42 @@ export function TelegramStorePage({
     }
   };
 
+  if (forceJoinGate.blocked) {
+    return (
+      <div className="min-h-screen bg-bg text-fg flex items-center justify-center p-6 pb-safe">
+        <div className="max-w-sm w-full glass rounded-[var(--radius-sheet)] p-6 border border-gold-500/35 text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-full bg-gold-500/15 border border-gold-500/35 flex items-center justify-center text-gold-300">
+            <Bot size={28} />
+          </div>
+          <h2 className="font-display font-bold text-lg text-fg">Gabung Channel Terlebih Dahulu</h2>
+          <p className="text-xs text-fg-muted leading-relaxed">
+            Untuk mengakses Mini App & promo eksklusif, silakan gabung channel resmi kami lalu tekan tombol cek ulang.
+          </p>
+          <div className="space-y-2.5 pt-1">
+            {forceJoinGate.channelUrl && (
+              <button
+                type="button"
+                onClick={() => tg?.openTelegramLink ? tg.openTelegramLink(forceJoinGate.channelUrl) : window.open(forceJoinGate.channelUrl, '_blank')}
+                className="w-full min-h-[46px] rounded-[14px] bg-gradient-to-r from-gold-400 to-gold-500 text-ink-950 font-display font-bold text-xs cursor-pointer"
+              >
+                📢 Gabung Channel Resmi
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void verifyTelegramSession()}
+              className="w-full min-h-[44px] rounded-[14px] bg-ink-800 border border-ink-700 text-fg font-semibold text-xs cursor-pointer"
+            >
+              ✅ Saya Sudah Gabung — Cek Lagi
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#070A12] text-slate-100 font-sans pb-24 selection:bg-amber-500 selection:text-slate-950">
+    <div className="min-h-screen bg-bg text-fg font-sans pb-24 pb-safe selection:bg-gold-500 selection:text-ink-950">
       {/* 1. TOP HEADER BRANDING */}
       <header className="sticky top-0 z-30 bg-[#0A0F1D]/90 backdrop-blur-md border-b border-white/[0.08] px-4 py-3 sm:px-6">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
@@ -227,15 +353,10 @@ export function TelegramStorePage({
             </div>
           </div>
 
-          {onNavigateHome && (
-            <button
-              type="button"
-              onClick={onNavigateHome}
-              className="text-xs font-bold text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08] transition-colors"
-            >
-              Ke Web Utama →
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 text-[10px] font-bold text-gold-300 bg-gold-500/15 border border-gold-500/30 px-2.5 py-1 rounded-full">
+            <Sparkles size={11} />
+            <span>Mini App</span>
+          </div>
         </div>
       </header>
 
@@ -314,7 +435,140 @@ export function TelegramStorePage({
       </div>
 
       {/* 5. PRODUCT GRID */}
-      <main className="max-w-4xl mx-auto px-4 pt-4 sm:px-6">
+      <main className="max-w-4xl mx-auto px-4 pt-4 sm:px-6 space-y-3">
+        {isCellularView ? (
+          <div className="space-y-3">
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={cellPhone}
+              onChange={(e) => setCellPhone(e.target.value.replace(/[^0-9+]/g, ''))}
+              placeholder="Ketik nomor HP (08xx) untuk deteksi provider…"
+              className="w-full min-h-[44px] px-4 rounded-xl bg-ink-800 border border-ink-700 focus:border-gold-500 text-xs text-fg placeholder:text-fg-subtle outline-none"
+            />
+
+            {cellData?.providers && cellData.providers.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
+                {cellData.providers.map((prov) => (
+                  <button
+                    key={prov.key}
+                    type="button"
+                    onClick={() => {
+                      tg?.HapticFeedback?.selectionChanged?.();
+                      setCellProvider(prov.key);
+                      setCellSeries('Semua');
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer border ${
+                      cellProvider === prov.key
+                        ? 'bg-gold-500 text-ink-950 border-gold-500'
+                        : 'bg-ink-800 text-fg-muted border-ink-700'
+                    }`}
+                  >
+                    {prov.label} ({prov.count})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {selectedCategory === 'kuota' && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                  {[
+                    { code: 'all', label: 'Semua' },
+                    { code: 'lt5', label: '< 5 GB' },
+                    { code: '5-20', label: '5–20 GB' },
+                    { code: '21-50', label: '21–50 GB' },
+                    { code: 'gt50', label: '> 50 GB' },
+                    { code: 'unl', label: 'Unlimited' },
+                  ].map((r) => (
+                    <button
+                      key={r.code}
+                      type="button"
+                      onClick={() => {
+                        tg?.HapticFeedback?.selectionChanged?.();
+                        setCellRange(r.code);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
+                        cellRange === r.code
+                          ? 'bg-violet-500 text-white border-violet-500'
+                          : 'bg-ink-800 text-fg-muted border-ink-700'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                {cellData?.series && cellData.series.length > 1 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                    {cellData.series.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => {
+                          tg?.HapticFeedback?.selectionChanged?.();
+                          setCellSeries(s);
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
+                          cellSeries === s
+                            ? 'bg-gold-500/20 text-gold-300 border-gold-500/50'
+                            : 'bg-ink-800 text-fg-muted border-ink-700'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 1-Column Cellular List */}
+            <div className="space-y-2">
+              {(cellData?.items || []).map((item: any) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={!item.isActive}
+                  onClick={() => {
+                    const matchedProd = products.find((p) => p.id === item.id || p.supplierSku === item.sku || p.sku === item.sku) || {
+                      id: item.id,
+                      categoryId: selectedCategory as any,
+                      provider: item.provider.toUpperCase(),
+                      name: item.name,
+                      sku: item.sku,
+                      supplierSku: item.sku,
+                      description: item.description,
+                      supplierPrice: item.price,
+                      sellingPrice: item.price,
+                      deliveryMethod: 'AUTOMATIC' as const,
+                      isActive: item.isActive,
+                    };
+                    handleOpenProduct(matchedProd);
+                    if (cellPhone) setDestinationTarget(normalizePhoneTo08(cellPhone));
+                  }}
+                  className={`w-full text-left p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    item.isActive
+                      ? 'bg-ink-800 border-ink-700 hover:border-gold-500/50'
+                      : 'bg-ink-900 border-ink-700/50 opacity-50 grayscale cursor-not-allowed'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <p className="font-display font-bold text-sm text-fg truncate">
+                      {item.quotaLabel} {item.days ? `• ${item.days} Hari` : ''}
+                    </p>
+                    <p className="text-[11px] text-fg-muted truncate">
+                      {item.series} {!item.isActive ? `• ${item.statusNote || 'Gangguan'}` : ''}
+                    </p>
+                  </div>
+                  <span className="font-display font-bold text-sm text-gold-300 tabular-nums shrink-0">
+                    {formatRupiah(item.price)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+        <>
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
             {filteredProducts.length} Produk Tersedia
@@ -397,6 +651,8 @@ export function TelegramStorePage({
               );
             })}
           </div>
+        )}
+        </>
         )}
       </main>
 

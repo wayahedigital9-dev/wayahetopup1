@@ -128,9 +128,7 @@ model Order {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  // Pakasir API v2 Fields
-  pakasirTxnId      String?           @unique
-  paymentLink       String?
+    paymentLink       String?
   qrString          String?
   fee               Int?              @default(0)
   totalPayment      Int?
@@ -156,8 +154,7 @@ model Order {
   @@index([targetDestination])
   @@index([customerPhone])
   @@index([paymentStatus, fulfillmentStatus])
-  @@index([pakasirTxnId])
-}
+  @@index([}
 
 model OrderItem {
   id                    String         @id @default(uuid())

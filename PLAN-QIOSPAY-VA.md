@@ -2,7 +2,6 @@
 
 Target repo: /home/ubuntu/wayahetopup1 (WayaheTopup, wayahetopup.my.id)
 Keputusan Mas Ulum:
-- Gateway: QIOSPAY QRIS + VA + PAKASIR (+ pilihan VA dari Pakasir)
 - VA H2H Qiospay: BELUM aktif -> kode dibuat siap-pakai, channel VA otomatis muncul saat kredensial+aktivasi ada
 - Bank VA: BRI, BNI, Mandiri, BSI
 
@@ -25,7 +24,6 @@ MongoDB + backend/data/db.json. Postgres/Prisma = sekunder (tetap dijaga, jangan
     partner_reff unik,customer_*,url_callback); baca additionalfee dari respons (jangan hardcode)
 11. services/qiospay.ts: proses callback VA (match partner_reff -> order, durable PAID, dispatch fulfillment)
 12. index.ts: POST /api/webhook/qiospay-va (+alias) + GET readiness
-13. paymentRouter.ts: dukung method qris | va:<bank> untuk QIOSPAY & PAKASIR
 14. index.ts /api/orders: terima paymentMethod, buat VA bila diminta, simpan vaNumber/bankCode/bankName
 15. index.ts gateway-status & gateway-info: laporkan kesiapan VA (jujur: belum aktif = false)
 16. index.ts: GET /api/payment/methods -> daftar channel + fee/minAmount dari server

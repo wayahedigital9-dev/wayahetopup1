@@ -4,8 +4,6 @@ import { test } from 'node:test';
 import ts from 'typescript';
 
 const protectedPostRoutes = [
-  '/api/payment/pakasir/test',
-  '/api/payment/pakasir/toggle-sandbox',
   '/api/tunnel/start',
   '/api/tunnel/stop',
   '/api/supabase/test',

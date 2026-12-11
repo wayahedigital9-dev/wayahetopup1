@@ -74,6 +74,36 @@ export function resolveDigiflazzCallbackUrl(callbackUrl?: string): string | unde
 }
 
 /**
+ * Penjelasan Response Code (rc) Digiflazz yang paling sering membuat order
+ * "tidak masuk" ke riwayat transaksi Digiflazz. Dipakai untuk errorReason
+ * agar admin langsung tahu apa yang harus dibetulkan di dashboard Digiflazz.
+ */
+const DIGIFLAZZ_RC_HINTS: Record<string, string> = {
+  '40': 'Payload error (parameter request tidak lengkap/salah).',
+  '41': 'Signature tidak valid. Pastikan Username & API Key sesuai mode (Production/Development).',
+  '42': 'Gagal memproses API Buyer. Cek apakah koneksi API Buyer sudah aktif di dashboard Digiflazz.',
+  '43': 'SKU tidak ditemukan atau non-aktif di akun Digiflazz Anda. Cek kode produk di menu Atur Produk.',
+  '44': 'Saldo deposit Digiflazz tidak cukup. Silakan isi deposit.',
+  '45': 'IP server tidak dikenali Digiflazz. Daftarkan IP publik VPS di menu Atur Koneksi > API > Whitelist IP.',
+  '47': 'Transaksi sudah terjadi di buyer lain.',
+  '49': 'Ref ID tidak unik (sudah pernah dipakai).',
+  '53': 'Produk seller sedang tidak tersedia.',
+  '55': 'Produk sedang gangguan.',
+  '58': 'Produk sedang cut-off.',
+  '62': 'Seller sedang gangguan.',
+  '68': 'Stok produk seller habis.',
+  '69': 'Harga seller lebih tinggi dari Harga Maksimal yang Anda atur. Buka member.digiflazz.com > Atur Produk, lalu naikkan/kosongkan Harga Maksimal untuk SKU ini atau pilih seller lain.',
+};
+
+export function describeDigiflazzRc(rc?: string | null, message?: string | null): string {
+  const code = String(rc ?? '').trim();
+  const base = String(message || '').trim() || 'Transaksi ditolak oleh Digiflazz.';
+  const hint = DIGIFLAZZ_RC_HINTS[code];
+  if (!code) return base;
+  return hint ? `[RC ${code}] ${base} — ${hint}` : `[RC ${code}] ${base}`;
+}
+
+/**
  * Hitung Signature Transaksi Digiflazz: MD5(username + apiKey + ref_id)
  */
 export function generateDigiflazzTransactionSign(username: string, apiKey: string, refId: string): string {
@@ -182,6 +212,10 @@ export async function createDigiflazzTransaction(
     payload.allow_dot = params.allowDot;
   }
 
+  if (isTesting) {
+    console.warn('⚠️ [DIGIFLAZZ] Transaksi dikirim dengan testing=true (mode DEVELOPMENT). Transaksi testing TIDAK muncul sebagai transaksi nyata di riwayat Digiflazz. Ubah mode ke PRODUCTION untuk transaksi live.');
+  }
+
   // Logging aman (JANGAN log API key atau secret)
   console.log('[DIGIFLAZZ REQUEST]', {
     ref_id: params.refId,
@@ -265,6 +299,48 @@ export class DigiflazzService {
    */
   async topupTransaction(params: CreateDigiflazzTransactionParams): Promise<DigiflazzTransactionResponse> {
     return createDigiflazzTransaction(params);
+  }
+
+  /**
+   * Cek Nama Pelanggan PLN Prabayar (Inquiry PLN) sebelum membuat QRIS
+   */
+  async inquiryPlnSubscriber(customerNo: string): Promise<{
+    success: boolean;
+    customerName?: string;
+    segmentPower?: string;
+    subscriberId?: string;
+    message?: string;
+  }> {
+    const cleanNo = String(customerNo || '').replace(/[^0-9]/g, '');
+    if (cleanNo.length < 11 || cleanNo.length > 13) {
+      return { success: false, message: 'Nomor meter / ID pelanggan PLN harus 11–12 digit angka.' };
+    }
+    try {
+      const { username, apiKey, baseUrl } = this.config;
+      if (!username || !apiKey) {
+        return { success: false, message: 'Kredensial Digiflazz belum dikonfigurasi.' };
+      }
+      const sign = crypto.createHash('md5').update(`${username}${apiKey}${cleanNo}`).digest('hex');
+      const client = outboundIpService.getHttpClient(undefined, 15000);
+      const response = await client.post(`${baseUrl}/inquiry-pln`, {
+        commands: 'pln-subscribe',
+        customer_no: cleanNo,
+        username,
+        sign,
+      });
+      const data = response.data?.data || response.data;
+      if (data && (data.name || data.customer_no)) {
+        return {
+          success: true,
+          customerName: String(data.name || '').trim() || 'Pelanggan PLN',
+          segmentPower: String(data.segment_power || '').trim(),
+          subscriberId: String(data.subscriber_id || cleanNo).trim(),
+        };
+      }
+      return { success: false, message: String(data?.message || 'ID Pelanggan PLN tidak ditemukan.') };
+    } catch (err: any) {
+      return { success: false, message: err?.response?.data?.data?.message || err?.message || 'Gagal cek ID PLN.' };
+    }
   }
 
   /**

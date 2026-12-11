@@ -29,10 +29,12 @@ import { supabaseService, sanitizeSupabaseUrl } from './services/supabaseService
 import { mergeSettings } from './services/settingsMerge.js';
 import { createPaymentSession, detectActiveGateway, logGatewayStatus, listPaymentChannels } from './services/paymentRouter.js';
 import { pushNotificationService } from './services/pushNotificationService.js';
-import { pakasirService } from './services/pakasir.js';
 import { outboundIpService } from './services/outboundIpService.js';
 import { loadXavieraConfig, xavieraProducts, xavieraSmmServices, xavieraGames } from './services/xavieraClient.js';
 import { telegramBotService } from './services/telegramBot.js';
+import { orderEvents, emitOrderEvent } from './services/orderEvents.js';
+import { renderInvoiceImage } from './services/invoiceImage.js';
+import { buildCellularResponse, invalidateCellularCache, detectCellularOperator, normalizeProvider } from './services/cellularCatalog.js';
 
 // ── Config terpisah: Console (terminal) vs API Keys ──────────
 import { CONSOLE_CONFIG } from './config/console.js';
@@ -40,7 +42,6 @@ import {
   validateApiKeys,
   DIGIFLAZZ_CONFIG,
   QIOSPAY_CONFIG,
-  PAKASIR_CONFIG,
   NGROK_CONFIG,
   BOT_CONFIG,
 } from './config/apikeys.js';
@@ -259,6 +260,32 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       product.sellingPrice = dynamicPriceFromReq;
     }
 
+    // Validasi tujuan per jenis produk di backend
+    const rawCatVal = String(product?.categoryId || req.body.category || '').toUpperCase();
+    const zoneIdInput = String(req.body.zoneId || '').trim();
+    const combinedTarget = zoneIdInput && !String(targetDestination).includes(zoneIdInput)
+      ? `${String(targetDestination).trim()}${zoneIdInput}`
+      : String(targetDestination).trim();
+
+    if (['PULSA', 'KUOTA', 'DATA'].includes(rawCatVal)) {
+      let cleanHp = combinedTarget.replace(/[^0-9]/g, '');
+      if (cleanHp.startsWith('62')) cleanHp = '0' + cleanHp.slice(2);
+      if (!/^08\d{8,11}$/.test(cleanHp)) {
+        return res.status(400).json({ success: false, message: 'Nomor HP harus 10–13 digit dengan awalan 08 atau 628.' });
+      }
+      const detected = detectCellularOperator(cleanHp);
+      const prodProvider = normalizeProvider(String(product?.provider || product?.brand || ''));
+      const isTelkomselByuPair = (detected === 'telkomsel' && prodProvider === 'byu') || (detected === 'byu' && prodProvider === 'telkomsel');
+      if (detected && prodProvider && detected !== prodProvider && !isTelkomselByuPair) {
+        return res.status(400).json({ success: false, message: `Nomor ${cleanHp} (${detected.toUpperCase()}) tidak cocok dengan produk ${product.provider}.` });
+      }
+    } else if (rawCatVal === 'PLN' || String(product?.digiflazzCategory || '').toUpperCase() === 'PLN') {
+      const cleanPln = combinedTarget.replace(/[^0-9]/g, '');
+      if (cleanPln.length < 11 || cleanPln.length > 13) {
+        return res.status(400).json({ success: false, message: 'Nomor meter / ID pelanggan PLN harus 11–12 digit angka.' });
+      }
+    }
+
     // Hitung nominal transaksi dinamis
     let discount = 0;
     if (promoCode) {
@@ -382,7 +409,7 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       deliveryMethod: product.deliveryMethod || 'INSTANT_ROUTER_INJECTION',
       paymentMethod: paymentResult.vaNumber
         ? `VA ${paymentResult.vaBankName || paymentResult.vaBankCode || ''}`.trim()
-        : (paymentResult.gateway === 'PAKASIR' ? 'QRIS (Pakasir)' : 'QRIS'),
+        : 'QRIS',
       gatewayRefId: paymentResult.token,
       qrString: paymentResult.qrString,
       paymentLink: paymentResult.redirectUrl,
@@ -390,10 +417,9 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       vaBankCode: paymentResult.vaBankCode,
       vaBankName: paymentResult.vaBankName,
       vaPartnerReff: paymentResult.partnerReff,
-      pakasirTxnId: paymentResult.gateway === 'PAKASIR' ? paymentResult.token : undefined,
       fee: paymentResult.fee || 0,
       totalPayment: paymentResult.totalPayment || totalAmount,
-      expiredAt: paymentResult.expiredAt,
+      expiredAt: paymentResult.expiredAt || new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       isDynamic: paymentResult.isDynamic,
       isSandbox: paymentResult.isSandbox,
       createdAt: new Date().toISOString(),
@@ -421,7 +447,8 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       },
     });
 
-    // 4. Trigger Web Push Notification ke HP/Browser Admin
+    // 4. Trigger Web Push Notification & Centralized Order Event
+    emitOrderEvent('ORDER_CREATED', formattedOrder.id).catch(() => {});
     try {
       pushNotificationService.sendNewOrderNotification({
         id: formattedOrder.id,
@@ -448,7 +475,7 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       vaPartnerReff: paymentResult.partnerReff,
       fee: paymentResult.fee || 0,
       totalPayment: paymentResult.totalPayment || totalAmount,
-      expiredAt: paymentResult.expiredAt,
+      expiredAt: paymentResult.expiredAt || new Date(Date.now() + 15 * 60 * 1000).toISOString(),
       isDynamic: paymentResult.isDynamic,
       isSandbox: paymentResult.isSandbox,
     });
@@ -520,14 +547,6 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
       return res.json({ success: true, paymentStatus: 'PAID', fulfillmentStatus: order.fulfillmentStatus, order, diagnosticCode: 'VERIFIED' });
     }
     const settings = await mongoDbService.getSettingsFromDatabase();
-    const gateway = String(order.paymentGatewayProvider || settings.paymentGatewayProvider || 'QIOSPAY').toUpperCase();
-    if (gateway === 'PAKASIR') {
-      const result = await pakasirService.getOrderStatus(order.invoiceNumber || order.id, prisma, fulfillmentService);
-      if (!result.success) return res.status(502).json({ success: false, message: result.message || 'Gateway belum dapat dihubungi.' });
-      const freshState = await mongoDbService.getAllState();
-      const fresh = (freshState.orders || []).find((o: any) => o.id === order.id) || order;
-      return res.json({ success: true, paymentStatus: fresh.paymentStatus, fulfillmentStatus: fresh.fulfillmentStatus, order: fresh });
-    }
     if (!settings.qiospayMerchantCode || !settings.qiospayApiKey) {
       return res.status(503).json({ success: false, message: 'Konfigurasi gateway di dashboard admin belum lengkap.' });
     }
@@ -816,6 +835,7 @@ export async function syncDigiflazzCatalog(category?: 'game'): Promise<{ success
       } catch (_) {}
     }
 
+    invalidateCellularCache();
     console.log(`✅ [DIGIFLAZZ SYNC] Berhasil menyinkronkan ${transformedDigiflazz.length} produk resmi Digiflazz`);
     return {
       success: true,
@@ -998,11 +1018,14 @@ app.post(['/api/orders/:id/fulfill', '/api/fulfillment/fulfill'], requireAdmin, 
     const targetId = orderId || req.body.order?.id;
     console.log(`⚡ [FULFILL API] Memproses pemenuhan pesanan ${targetId}...`);
     
-    // Jalankan fulfillment
-    await fulfillmentService.fulfillOrder(targetId, req.body.callbackUrl || req.body.cb_url);
+    // Jalankan fulfillment. force=true: admin secara eksplisit mengulang order
+    // yang sebelumnya FAILED/MANUAL_REVIEW (dikirim ulang dengan ref_id baru).
+    await fulfillmentService.fulfillOrder(targetId, req.body.callbackUrl || req.body.cb_url, { force: true });
 
-    // Ambil order terbaru dari database
-    const updated = await prisma.order.findUnique({ where: { id: targetId } }).catch(() => null);
+    // Ambil order terbaru dari database kanonis (MongoDB/local), fallback ke Prisma mirror
+    const latestState = await mongoDbService.getAllState().catch(() => null as any);
+    const updated = (latestState?.orders || []).find((o: any) => o.id === targetId)
+      || await prisma.order.findUnique({ where: { id: targetId } }).catch(() => null);
     return res.json({
       success: true,
       message: 'Pemenuhan pesanan berhasil diproses.',
@@ -1023,12 +1046,6 @@ app.get('/api/system/gateway-status', (req: Request, res: Response) => {
       qiospay: {
         configured: Boolean(QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY),
         merchantCode: QIOSPAY_CONFIG.MERCHANT_CODE,
-      },
-      pakasir: {
-        configured: pakasirService.isConfigured(),
-        isSandbox: PAKASIR_CONFIG.IS_SANDBOX,
-        slug: PAKASIR_CONFIG.SLUG ? `${PAKASIR_CONFIG.SLUG.substring(0, 4)}***` : '',
-        hasApiKey: Boolean(PAKASIR_CONFIG.API_KEY),
       },
       digiflazz: {
         configured: Boolean(DIGIFLAZZ_CONFIG.USERNAME && DIGIFLAZZ_CONFIG.API_KEY),
@@ -1056,18 +1073,6 @@ app.get('/api/settings/gateway-info', (req: Request, res: Response) => {
   res.json({
     success: true, _sanitized: !isAdmin,
     activeGateway: detectActiveGateway(),
-    pakasir: {
-      configured: pakasirService.isConfigured(),
-      isSandbox: PAKASIR_CONFIG.IS_SANDBOX,
-      baseUrl: PAKASIR_CONFIG.BASE_URL,
-      slug: PAKASIR_CONFIG.SLUG ? (isAdmin ? PAKASIR_CONFIG.SLUG : `${PAKASIR_CONFIG.SLUG.substring(0, 4)}***`) : '',
-      hasApiKey: Boolean(PAKASIR_CONFIG.API_KEY),
-      hasWebhookSecret: Boolean(PAKASIR_CONFIG.WEBHOOK_SECRET),
-      paymentMethod: PAKASIR_CONFIG.PAYMENT_METHOD || 'qris',
-      merchantName: PAKASIR_CONFIG.MERCHANT_NAME || 'WAYAHE DIGITAL',
-      nmid: PAKASIR_CONFIG.NMID || '',
-      qrString: isAdmin ? (PAKASIR_CONFIG.QR_STRING || '') : maskQr(PAKASIR_CONFIG.QR_STRING || ''),
-    },
     qiospay: {
       configured: Boolean(QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY),
       merchantCode: QIOSPAY_CONFIG.MERCHANT_CODE || '',
@@ -1191,11 +1196,6 @@ app.get('/api/system/metrics', requireAdmin, async (req: Request, res: Response)
           qiospay: {
             status: QIOSPAY_CONFIG.MERCHANT_CODE ? 'ACTIVE' : 'STANDBY',
             merchant: QIOSPAY_CONFIG.MERCHANT_NAME || 'Qiospay QRIS',
-          },
-          pakasir: {
-            status: (PAKASIR_CONFIG.SLUG && PAKASIR_CONFIG.API_KEY) ? 'ACTIVE' : 'STANDBY',
-            slug: PAKASIR_CONFIG.SLUG || '',
-            configured: Boolean(PAKASIR_CONFIG.SLUG && PAKASIR_CONFIG.API_KEY),
           },
           digiflazz: {
             status: (DIGIFLAZZ_CONFIG.USERNAME && DIGIFLAZZ_CONFIG.API_KEY) ? 'ACTIVE' : 'STANDBY',
@@ -1634,17 +1634,272 @@ app.post('/webhook/callback_secret/digiflazz', handleDigiflazzWebhook);
 app.post('/webhook/:secret/digiflazz', handleDigiflazzWebhook);
 
 // ══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// ── SSE LIVE EVENTS, CANCEL, PLN INQUIRY & FAVORITES ──────────
+// ══════════════════════════════════════════════════════════════
+
+app.get('/api/catalog/cellular', async (req: Request, res: Response) => {
+  try {
+    const state = await mongoDbService.getAllState();
+    const products = Array.isArray(state?.products) ? state.products : [];
+    const data = buildCellularResponse(products, {
+      kind: String(req.query.kind || 'kuota'),
+      provider: req.query.provider ? String(req.query.provider) : undefined,
+      series: req.query.series ? String(req.query.series) : undefined,
+      range: req.query.range ? String(req.query.range) : undefined,
+      sort: req.query.sort ? String(req.query.sort) : undefined,
+    });
+    return res.json({ success: true, data });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/orders/:id/events', async (req: Request, res: Response) => {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    const state = await mongoDbService.getAllState();
+    const orders = Array.isArray(state?.orders) ? state.orders : [];
+    const order = orders.find((o: any) => o.id === cleanId || o.invoiceNumber === cleanId);
+    if (!order) return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    if (!await canReadOrder(req, order)) return res.status(403).json({ success: false, message: 'Akses ditolak.' });
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const sendEvent = (payload: any) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+    sendEvent({ type: 'SNAPSHOT', order });
+
+    const listener = (evt: any) => sendEvent(evt);
+    orderEvents.on(`order:${order.id}`, listener);
+
+    const heartbeat = setInterval(() => res.write(': ping\n\n'), 20000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      orderEvents.off(`order:${order.id}`, listener);
+    });
+  } catch (err: any) {
+    res.status(500).end();
+  }
+});
+
+app.post('/api/orders/:id/cancel', async (req: Request, res: Response) => {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    const state = await mongoDbService.getAllState();
+    const orders = Array.isArray(state?.orders) ? state.orders : [];
+    const order = orders.find((o: any) => o.id === cleanId || o.invoiceNumber === cleanId);
+    if (!order) return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    if (!await canReadOrder(req, order)) return res.status(403).json({ success: false, message: 'Akses ditolak.' });
+    if (!['PENDING', 'UNPAID'].includes(String(order.paymentStatus || '').toUpperCase())) {
+      return res.status(400).json({ success: false, message: 'Hanya pesanan berstatus PENDING yang dapat dibatalkan.' });
+    }
+    const patch = {
+      id: order.id,
+      paymentStatus: 'EXPIRED',
+      fulfillmentStatus: 'CANCELED',
+      updatedAt: new Date().toISOString(),
+    };
+    await mongoDbService.saveOrder(patch);
+    await prisma.order.update({ where: { id: order.id }, data: { paymentStatus: 'EXPIRED', fulfillmentStatus: 'CANCELED' } }).catch(() => {});
+    emitOrderEvent('PAYMENT_EXPIRED', order.id).catch(() => {});
+    return res.json({ success: true, message: 'Pesanan berhasil dibatalkan.', data: { ...order, ...patch } });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/orders/:id/invoice-image', async (req: Request, res: Response) => {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    const state = await mongoDbService.getAllState();
+    const orders = Array.isArray(state?.orders) ? state.orders : [];
+    const order = orders.find((o: any) => o.id === cleanId || o.invoiceNumber === cleanId);
+    if (!order) return res.status(404).json({ success: false, message: 'Pesanan tidak ditemukan.' });
+    if (!await canReadOrder(req, order)) return res.status(403).json({ success: false, message: 'Akses ditolak.' });
+
+    const variant =
+      order.fulfillmentStatus === 'SUCCESS'
+        ? 'success'
+        : order.paymentStatus === 'PAID'
+          ? 'paid'
+          : 'qris';
+    const settings: any = await mongoDbService.getSettingsFromDatabase().catch(() => ({}));
+    const buf = await renderInvoiceImage(order, {
+      variant,
+      audience: 'buyer',
+      botUsername: settings?.telegramBotUsername,
+      siteName: settings?.siteName,
+      qrString: order.qrString,
+    });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Disposition', `attachment; filename="Invoice-${(order.invoiceNumber || order.id).replace(/[^a-zA-Z0-9_-]/g, '_')}.png"`);
+    return res.send(buf);
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/digiflazz/pln-inquiry', async (req: Request, res: Response) => {
+  try {
+    const { customerNo } = req.body || {};
+    const result = await digiflazzService.inquiryPlnSubscriber(String(customerNo || ''));
+    return res.status(result.success ? 200 : 400).json(result);
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/favorites', async (req: Request, res: Response) => {
+  try {
+    const member = await memberAuth.getMember(req);
+    if (!member) return res.status(401).json({ success: false, message: 'Login member diperlukan.' });
+    const state = await mongoDbService.getAllState();
+    const favs = Array.isArray((state as any)?.favorites) ? (state as any).favorites : [];
+    return res.json({ success: true, data: favs.filter((f: any) => f.userId === member.id) });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/favorites', async (req: Request, res: Response) => {
+  try {
+    const member = await memberAuth.getMember(req);
+    if (!member) return res.status(401).json({ success: false, message: 'Login member diperlukan.' });
+    const { label, targetDestination, category, productId } = req.body || {};
+    if (!targetDestination) return res.status(400).json({ success: false, message: 'Tujuan favorit wajib diisi.' });
+    const state = await mongoDbService.getAllState();
+    const favs = Array.isArray((state as any)?.favorites) ? (state as any).favorites : [];
+    const entry = {
+      id: `fav-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: member.id,
+      label: String(label || targetDestination).trim(),
+      targetDestination: String(targetDestination).trim(),
+      category: String(category || 'PULSA').toUpperCase(),
+      productId: productId || undefined,
+      createdAt: new Date().toISOString(),
+    };
+    favs.unshift(entry);
+    await mongoDbService.syncEntity('favorites', favs);
+    return res.json({ success: true, data: entry });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/favorites/:id', async (req: Request, res: Response) => {
+  try {
+    const member = await memberAuth.getMember(req);
+    if (!member) return res.status(401).json({ success: false, message: 'Login member diperlukan.' });
+    const state = await mongoDbService.getAllState();
+    const favs = Array.isArray((state as any)?.favorites) ? (state as any).favorites : [];
+    const next = favs.filter((f: any) => !(f.id === req.params.id && f.userId === member.id));
+    await mongoDbService.syncEntity('favorites', next);
+    return res.json({ success: true });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ── TELEGRAM BOT STORE & INTEGRATION ENDPOINTS ────────────────
 // ══════════════════════════════════════════════════════════════
 
 // 1. Webhook endpoint (POST /api/telegram/webhook & /webhook/telegram)
 app.post(['/api/telegram/webhook', '/webhook/telegram', '/api/telegram/bot'], async (req: Request, res: Response) => {
   try {
+    const secretHeader = String(req.headers['x-telegram-bot-api-secret-token'] || '');
+    if (!telegramBotService.verifyWebhookSecret(secretHeader)) {
+      return res.status(401).json({ ok: false, error: 'Invalid Telegram webhook secret token' });
+    }
     await telegramBotService.handleUpdate(req.body);
     res.status(200).json({ ok: true });
   } catch (err: any) {
     console.error('[Telegram Webhook Error]:', err.message);
     res.status(200).json({ ok: false, error: err.message });
+  }
+});
+
+// 1b. Mini App initData HMAC-SHA256 Auth + Force-Join Check
+app.post('/api/telegram/webapp/auth', async (req: Request, res: Response) => {
+  try {
+    const initData = String(req.body?.initData || '').trim();
+    const botToken = telegramBotService.getConfig().botToken;
+    if (!initData || !botToken) {
+      return res.status(400).json({ success: false, message: 'initData atau bot token tidak tersedia.' });
+    }
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash') || '';
+    params.delete('hash');
+    const dataCheckString = Array.from(params.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${v}`)
+      .join('\n');
+
+    const secretKey = crypto.createHmac('sha256', 'WebAppData').update(botToken).digest();
+    const computedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
+    if (!hash || hash.length !== computedHash.length || !crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(computedHash))) {
+      return res.status(401).json({ success: false, message: 'Validasi initData Telegram gagal.' });
+    }
+
+    const userRaw = params.get('user');
+    const tgUser = userRaw ? JSON.parse(userRaw) : null;
+    const membership = tgUser?.id ? await telegramBotService.checkChannelMembership(tgUser.id) : { joined: true };
+    return res.json({
+      success: true,
+      user: tgUser,
+      joined: membership.joined,
+      channelUrl: membership.channelUrl,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 1c. Generate One-Time Telegram Account Link Token (10 min TTL)
+app.post('/api/telegram/link-token', async (req: Request, res: Response) => {
+  try {
+    const member = await memberAuth.getMember(req);
+    if (!member) return res.status(401).json({ success: false, message: 'Login member diperlukan.' });
+    const token = crypto.randomBytes(12).toString('hex');
+    const state = await mongoDbService.getAllState();
+    const pending = Array.isArray((state as any)?.telegram_link_tokens) ? (state as any).telegram_link_tokens : [];
+    const active = pending.filter((t: any) => Number(t.expiresAt) > Date.now() && !t.used);
+    active.push({ token, userId: member.id, expiresAt: Date.now() + 10 * 60 * 1000, used: false });
+    await mongoDbService.syncEntity('telegram_link_tokens', active);
+    const botUsername = telegramBotService.getConfig().botUsername || '';
+    const linkUrl = botUsername ? `https://t.me/${botUsername.replace(/^@/, '')}?start=link_${token}` : '';
+    return res.json({ success: true, token, linkUrl });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 1d. Test Channel Public Invoice Image
+app.post('/api/telegram/test-channel', requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const cfg = telegramBotService.getConfig();
+    const chId = cfg.notifyChannelId || cfg.requiredChannel;
+    if (!chId) return res.status(400).json({ success: false, message: 'Channel ID notifikasi belum diisi.' });
+    const sampleOrder = {
+      id: 'sample-test',
+      invoiceNumber: 'INV/20261210/WD/8888',
+      productName: 'Telkomsel 10.000',
+      category: 'PULSA',
+      targetDestination: '081234567890',
+      customerName: 'Budi Santoso',
+      paymentMethod: 'QRIS',
+      totalAmount: 10900,
+      createdAt: new Date().toISOString(),
+    };
+    const buf = await renderInvoiceImage(sampleOrder, { variant: 'success', audience: 'public', botUsername: cfg.botUsername });
+    const result = await telegramBotService.sendPhotoBuffer(chId, buf, 'sample-channel.png', '✅ <b>Contoh Notifikasi Transaksi Sukses</b> (Data tersamarkan)');
+    return res.json({ success: Boolean(result?.ok), result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
@@ -1736,434 +1991,6 @@ app.post('/api/telegram/toggle-polling', requireAdmin, async (req: Request, res:
   }
 });
 
-// ══════════════════════════════════════════════════════════════
-// ── PAKASIR API v2 SECURE ENDPOINTS ────────────────────────────
-// ══════════════════════════════════════════════════════════════
-
-// 1. Create Transaction (POST /api/payment/pakasir/create)
-app.post('/api/payment/pakasir/create', async (req: Request, res: Response) => {
-  try {
-    const {
-      productId,
-      paymentMethod = 'qris',
-      orderId: customOrderId,
-      customerName,
-      customerPhone,
-      customerEmail,
-      targetDestination,
-      promoCode,
-    } = req.body || {};
-
-    if (!productId) {
-      return res.status(400).json({ success: false, message: 'Product ID wajib diisi' });
-    }
-
-    // 1. Ambil harga asli dari database (Backend-enforced price)
-    let product: any = null;
-    try {
-      product = await prisma.product.findUnique({ where: { id: productId } });
-    } catch (_) {}
-
-    if (!product) {
-      const state = await mongoDbService.getAllState();
-      const productList = Array.isArray(state?.products) 
-        ? state.products 
-        : (state?.products ? Object.values(state.products) : []);
-      product = productList.find((p: any) => p.id === productId);
-    }
-
-    if (!product) {
-      try {
-        const supa = supabaseService.getClient();
-        if (supa) {
-          const { data } = await supa.from('products').select('*').eq('id', productId).single();
-          if (data) product = data;
-        }
-      } catch (_) {}
-    }
-
-    if (!product && (String(productId).startsWith('df-') || req.body.supplierSku || req.body.buyerSkuCode)) {
-      const getCachedItem = typeof findCachedDigiflazzItem === 'function' ? findCachedDigiflazzItem : null;
-      const cachedDf = getCachedItem ? (getCachedItem(productId) || (req.body.supplierSku ? getCachedItem(req.body.supplierSku) : null)) : null;
-      if (cachedDf && typeof transformDigiflazzProduct === 'function') {
-        product = transformDigiflazzProduct(cachedDf);
-      }
-    }
-
-    if (!product) {
-      return res.status(404).json({ success: false, message: 'Produk yang dipilih tidak ditemukan di katalog.' });
-    }
-
-    if (product.isActive === false) {
-      const msg = product.statusNote ? `Produk tidak tersedia: ${product.statusNote}.` : 'Produk sedang tidak aktif atau stok kosong dari provider API.';
-      return res.status(400).json({ success: false, message: msg });
-    }
-
-    if (product.unlimitedStock === false && product.stock !== undefined && Number(product.stock) <= 0) {
-      return res.status(400).json({ success: false, message: 'Stok produk dari supplier API saat ini sedang kosong (Stok: 0).' });
-    }
-
-    if (typeof isWithinCutOff === 'function' && isWithinCutOff(product.startCutOff, product.endCutOff)) {
-      return res.status(400).json({ success: false, message: `Produk sedang dalam jam cut-off/pemeliharaan server (${product.startCutOff || ''} - ${product.endCutOff || ''} WIB).` });
-    }
-
-    // Hitung diskon promo jika ada
-    let discount = 0;
-    if (promoCode) {
-      const state = await mongoDbService.getAllState();
-      const promoList = Array.isArray(state?.promos) ? state.promos : [];
-      const promo = promoList.find((pr: any) => pr.code?.toUpperCase() === String(promoCode).toUpperCase() && pr.isActive);
-      if (promo && product.sellingPrice >= (promo.minTransaction || 0)) {
-        discount = promo.discountAmount || 0;
-      }
-    }
-
-    const subtotal = Number(product.sellingPrice || product.selling_price || 0);
-    const amount = Math.max(0, subtotal - discount);
-
-    // 2. Generate Order ID yang konsisten
-    const dateStr = new Date().toISOString().slice(0, 10).replaceAll('-', '');
-    const randomHex = crypto.randomBytes(4).toString('hex').toUpperCase();
-    const orderId = customOrderId || `INV-${dateStr}-${randomHex}`;
-
-    const dest = String(targetDestination || customerPhone || '').trim();
-    const custName = customerName || 'Pelanggan Wayahe';
-    const custPhone = customerPhone || dest;
-    const custEmail = customerEmail || '';
-
-    // 3. Simpan order ke database berstatus PENDING
-    const orderRecord = {
-      id: orderId,
-      invoiceNumber: orderId,
-      guestAccessToken: `gst_${crypto.randomBytes(8).toString('hex')}`,
-      targetDestination: dest,
-      customerName: custName,
-      customerPhone: custPhone,
-      customerEmail: custEmail,
-      productId: product.id,
-      productName: product.name,
-      category: product.categoryId || product.category_id || 'PULSA',
-      subtotal,
-      adminFee: 0,
-      discount,
-      promoCode: promoCode || '',
-      totalAmount: amount,
-      paymentStatus: 'PENDING',
-      fulfillmentStatus: 'NOT_STARTED',
-      deliveryMethod: product.deliveryMethod || 'AUTOMATIC',
-      paymentMethod: `QRIS (Pakasir)`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    await supabaseService.saveOrder(orderRecord).catch(() => {});
-    await mongoDbService.saveOrder(orderRecord).catch(() => {});
-    try {
-      await prisma.order.create({
-        data: {
-          id: orderRecord.id,
-          invoiceNumber: orderRecord.invoiceNumber,
-          guestAccessToken: orderRecord.guestAccessToken,
-          targetDestination: orderRecord.targetDestination,
-          customerName: orderRecord.customerName,
-          customerPhone: orderRecord.customerPhone,
-          customerEmail: orderRecord.customerEmail,
-          category: orderRecord.category as any,
-          subtotal: orderRecord.subtotal,
-          adminFee: orderRecord.adminFee,
-          discount: orderRecord.discount,
-          promoCode: orderRecord.promoCode,
-          totalAmount: orderRecord.totalAmount,
-          paymentStatus: 'PENDING',
-          fulfillmentStatus: 'NOT_STARTED',
-          paymentMethod: 'QRIS (Pakasir)',
-        },
-      }).catch(() => {});
-    } catch (_) {}
-
-    // 4. Request transaksi ke Pakasir API v2
-    const pakasirResult = await pakasirService.createTransaction({
-      orderId,
-      amount,
-      method: paymentMethod || 'qris',
-      customerName: custName,
-      customerEmail: custEmail,
-      customerPhone: custPhone,
-    });
-
-    if (!pakasirResult.success) {
-      return res.status(500).json(pakasirResult);
-    }
-
-    // 5. Update data Pakasir ke database
-    const paymentData = pakasirResult.payment!;
-    try {
-      await supabaseService.updateOrderStatus(orderId, 'PENDING', 'NOT_STARTED', undefined, {
-        pakasir_txn_id: paymentData.txn_id,
-        payment_link: paymentData.payment_link,
-        qr_string: paymentData.qr_string,
-        fee: paymentData.fee,
-        total_payment: paymentData.total_payment,
-        expired_at: paymentData.expired_at,
-        raw_payment_response: pakasirResult.detail,
-      });
-    } catch (_) {}
-
-    try {
-      await mongoDbService.updateOrder(orderId, {
-        pakasirTxnId: paymentData.txn_id,
-        paymentLink: paymentData.payment_link,
-        qrString: paymentData.qr_string,
-        fee: paymentData.fee,
-        totalPayment: paymentData.total_payment,
-        expiredAt: paymentData.expired_at,
-      });
-    } catch (_) {}
-
-    // Push notification ke Admin HP
-    try {
-      pushNotificationService.sendNewOrderNotification({
-        id: orderId,
-        invoiceNumber: orderId,
-        productName: product.name,
-        totalAmount: paymentData.total_payment || amount,
-        createdAt: orderRecord.createdAt,
-      }).catch(() => {});
-    } catch (_) {}
-
-    return res.status(200).json(pakasirResult);
-  } catch (error: any) {
-    console.error('[PAKASIR CREATE ERROR]:', error.message);
-    return res.status(500).json({ success: false, message: 'Internal server error', error: error.message });
-  }
-});
-
-// 2. Webhook Handler (POST /api/payment/pakasir/webhook)
-const handlePakasirWebhookEndpoint = async (req: Request, res: Response) => {
-  try {
-    const receivedSecret = (req.headers['x-secret'] as string) || (req.headers['X-Secret'] as string) || (req.query.secret as string) || '';
-    const payload = req.body || {};
-
-    const result = await pakasirService.handleWebhook(payload, receivedSecret, prisma, fulfillmentService);
-    return res.status(result.statusCode).json(result.responseBody);
-  } catch (error: any) {
-    console.error('[PAKASIR WEBHOOK ENDPOINT ERROR]:', error.message);
-    return res.status(500).json({ success: false, error: 'INTERNAL_ERROR', message: error.message });
-  }
-};
-
-app.post('/api/payment/pakasir/webhook', handlePakasirWebhookEndpoint);
-app.post('/api/payment/pakasir/callback', handlePakasirWebhookEndpoint);
-app.post('/webhook/pakasir', handlePakasirWebhookEndpoint);
-app.post('/webhook/:secret/pakasir', handlePakasirWebhookEndpoint);
-
-// GET ping handler for webhook testing
-app.get('/api/payment/pakasir/webhook', (req, res) => res.json({ status: 'ready', message: 'Pakasir API v2 Webhook endpoint active' }));
-app.get('/webhook/pakasir', (req, res) => res.json({ status: 'ready', message: 'Pakasir API v2 Webhook endpoint active' }));
-
-// 3. Status Polling Endpoint (GET /api/payment/pakasir/status/:orderId(*) & /api/payment/pakasir/status)
-app.get(['/api/payment/pakasir/status/:orderId(*)', '/api/payment/pakasir/status'], async (req: Request, res: Response) => {
-  try {
-    const orderId = (req.params.orderId as string) || 
-                    (req.query.order_id as string) || 
-                    (req.query.orderId as string) || 
-                    (req.query.invoice as string) || '';
-    if (!orderId) {
-      return res.status(400).json({ success: false, message: 'order_id parameter required' });
-    }
-    const result = await pakasirService.getOrderStatus(orderId, prisma);
-    const statusCode = result.success ? 200 : (result.error === 'ORDER_NOT_FOUND' ? 404 : 500);
-    return res.status(statusCode).json(result);
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// 4. Safe Health & Public Info (GET /api/payment/pakasir/health)
-app.get('/api/payment/pakasir/health', (req: Request, res: Response) => {
-  res.json(pakasirService.getPublicInfo());
-});
-
-// 5. Admin Test Connection (POST /api/payment/pakasir/test)
-app.post('/api/payment/pakasir/test', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { slug, apiKey, webhookSecret } = req.body || {};
-    
-    // Check format
-    const targetSlug = (slug || PAKASIR_CONFIG.SLUG || process.env.PAKASIR_SLUG || '').trim();
-    const targetApiKey = (apiKey || PAKASIR_CONFIG.API_KEY || process.env.PAKASIR_API_KEY || '').trim();
-    const targetSecret = (webhookSecret || PAKASIR_CONFIG.WEBHOOK_SECRET || process.env.PAKASIR_WEBHOOK_SECRET || '').trim();
-
-    if (!targetSlug || !targetApiKey) {
-      return res.status(400).json({
-        success: false,
-        message: 'PAKASIR_SLUG dan PAKASIR_API_KEY wajib diisi untuk melakukan pengujian.',
-      });
-    }
-
-    // Refresh memory config temporarily
-    pakasirService.refreshConfig({ slug: targetSlug, apiKey: targetApiKey, webhookSecret: targetSecret });
-
-    // Test real API connection to Pakasir
-    try {
-      const pingUrl = `https://app.pakasir.com/api/v2/create-transaction/${encodeURIComponent(targetSlug)}/TEST-PING-${Date.now()}`;
-      const pingRes = await fetch(pingUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': targetApiKey,
-        },
-        body: JSON.stringify({
-          method: 'qris',
-          amount: 1000,
-        }),
-      });
-
-      const pingData: any = await pingRes.json().catch(() => ({}));
-
-      if (pingRes.ok && (pingData?.success || pingData?.payment || pingData?.txn_id)) {
-        return res.json({
-          success: true,
-          message: `Kredensial Pakasir API v2 Terverifikasi Berhasil! Gateway siap melayani pembayaran untuk slug "${targetSlug}".`,
-          slug: targetSlug,
-          detail: pingData,
-          status: 'CONFIGURED_OK',
-        });
-      }
-
-      if (pingData?.message === "Api key doesn't match") {
-        return res.status(400).json({
-          success: false,
-          message: `API Key tidak cocok dengan slug project "${targetSlug}" di Pakasir. Silakan salin API Key yang sesuai dari dashboard https://app.pakasir.com/project.`,
-          detail: pingData,
-        });
-      }
-
-      if (pingData?.message?.toLowerCase().includes('not foound') || pingData?.message?.toLowerCase().includes('not found')) {
-        return res.status(400).json({
-          success: false,
-          message: `Project dengan slug "${targetSlug}" tidak ditemukan di Pakasir. Periksa penulisan slug di dashboard https://app.pakasir.com.`,
-          detail: pingData,
-        });
-      }
-    } catch (netErr: any) {
-      console.warn('⚠️ [Pakasir Test] Ping warning:', netErr.message);
-    }
-
-    // Fallback if ping timed out or offline
-    return res.json({
-      success: true,
-      message: `Kredensial Pakasir tersimpan untuk slug "${targetSlug}". Pastikan API key sesuai dengan project dashboard Pakasir.`,
-      slug: targetSlug,
-      webhookUrl: process.env.PAKASIR_WEBHOOK_URL || `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://wayahetopup.my.id'}/api/payment/pakasir/webhook`,
-      status: 'CONFIGURED_OK',
-    });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// 6. Pakasir Mode Switcher (POST /api/payment/pakasir/toggle-sandbox)
-app.post('/api/payment/pakasir/toggle-sandbox', requireAdmin, async (req: Request, res: Response) => {
-  try {
-    const { isSandbox } = req.body;
-    const boolVal = Boolean(isSandbox);
-    PAKASIR_CONFIG.IS_SANDBOX = boolVal;
-    pakasirService.setIsSandbox(boolVal);
-
-    // Simpan ke .env agar persistent (path robust via resolveEnvPath)
-    try {
-      const envPath = resolveEnvPath();
-      if (fs.existsSync(envPath)) {
-        let envContent = fs.readFileSync(envPath, 'utf8');
-        if (envContent.includes('PAKASIR_IS_SANDBOX=')) {
-          envContent = envContent.replace(/PAKASIR_IS_SANDBOX=.*/, `PAKASIR_IS_SANDBOX="${boolVal}"`);
-        } else {
-          envContent += `\nPAKASIR_IS_SANDBOX="${boolVal}"`;
-        }
-        fs.writeFileSync(envPath, envContent, 'utf8');
-        console.log(`✅ [Pakasir] PAKASIR_IS_SANDBOX=${boolVal} disimpan ke ${envPath}`);
-      }
-    } catch (writeErr: any) {
-      console.warn(`⚠️ [Pakasir] Tidak dapat menulis .env (mungkin read-only). Mode tetap aktif di memory: isSandbox=${boolVal}`, writeErr.message);
-    }
-
-    return res.json({
-      success: true,
-      isSandbox: boolVal,
-      message: `Mode operasional Pakasir berhasil diubah ke: ${boolVal ? 'SANDBOX (Uji Coba)' : 'REAL (Production Live)'}`,
-    });
-  } catch (err: any) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// 7. Pakasir Sandbox Payment Simulation (POST /api/payment/pakasir/simulate)
-app.post('/api/payment/pakasir/simulate', requireAdmin, async (req: Request, res: Response) => {
-  if (CONSOLE_CONFIG.isProduction) {
-    return res.status(404).json({ success: false, message: 'Simulation endpoint is unavailable in production.' });
-  }
-  try {
-    const { orderId, amount } = req.body || {};
-    if (!orderId) {
-      return res.status(400).json({ success: false, message: 'orderId wajib disertakan' });
-    }
-
-    const cleanOrderId = String(orderId).trim();
-    const cleanAmount = Number(amount) || 1000;
-
-    // 1. Panggil API simulasi resmi Pakasir
-    const simResult = await pakasirService.simulatePayment({
-      orderId: cleanOrderId,
-      amount: cleanAmount,
-    });
-
-    // 2. Tandai transaksi sebagai LUNAS (PAID) di database lokal & cloud
-    try {
-      const existingOrder = await prisma.order.findFirst({
-        where: {
-          OR: [{ id: cleanOrderId }, { invoiceNumber: cleanOrderId }],
-        },
-      });
-
-      const targetId = existingOrder ? existingOrder.id : cleanOrderId;
-
-      if (existingOrder) {
-        await prisma.order.update({
-          where: { id: targetId },
-          data: {
-            paymentStatus: 'PAID',
-            fulfillmentStatus: 'PROCESSING',
-            paymentMethod: 'QRIS (Pakasir Sandbox)',
-            paidAt: new Date(),
-          },
-        }).catch(() => {});
-      }
-
-      await supabaseService.updateOrderStatus(
-        targetId,
-        'PAID',
-        'PROCESSING',
-        'Pembayaran sukses melalui Simulasi Sandbox Pakasir'
-      );
-
-      // Jalankan fulfillment produk / voucher otomatis
-      fulfillmentService.fulfillOrder(targetId).catch((err) => {
-        console.warn('⚠️ [Simulate Fulfillment] Fulfillment notice:', err.message);
-      });
-    } catch (dbErr: any) {
-      console.warn('⚠️ [Simulate DB Update notice]:', dbErr.message);
-    }
-
-    return res.json({
-      success: true,
-      message: 'Simulasi pembayaran Sandbox Pakasir berhasil! Pesanan diproses otomatis.',
-      detail: simResult,
-    });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-});
 
 // 3. Admin Events Inspector
 // GET /api/admin/events (Bearer Token protected)
@@ -2565,107 +2392,6 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
           envUpdated = true;
         }
 
-        // Update Memory & .env untuk Pakasir
-        if (settings.pakasirSlug !== undefined && typeof settings.pakasirSlug === 'string') {
-          const val = settings.pakasirSlug.trim();
-          PAKASIR_CONFIG.SLUG = val;
-          if (envContent.includes('PAKASIR_SLUG=')) {
-            envContent = envContent.replace(/PAKASIR_SLUG=.*/, `PAKASIR_SLUG="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_SLUG="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirApiKey !== undefined && typeof settings.pakasirApiKey === 'string') {
-          const val = settings.pakasirApiKey.trim();
-          PAKASIR_CONFIG.API_KEY = val;
-          if (envContent.includes('PAKASIR_API_KEY=')) {
-            envContent = envContent.replace(/PAKASIR_API_KEY=.*/, `PAKASIR_API_KEY="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_API_KEY="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirWebhookSecret !== undefined && typeof settings.pakasirWebhookSecret === 'string') {
-          const val = settings.pakasirWebhookSecret.trim();
-          PAKASIR_CONFIG.WEBHOOK_SECRET = val;
-          if (envContent.includes('PAKASIR_WEBHOOK_SECRET=')) {
-            envContent = envContent.replace(/PAKASIR_WEBHOOK_SECRET=.*/, `PAKASIR_WEBHOOK_SECRET="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_WEBHOOK_SECRET="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirBaseUrl !== undefined && typeof settings.pakasirBaseUrl === 'string') {
-          const val = settings.pakasirBaseUrl.trim() || 'https://app.pakasir.com';
-          PAKASIR_CONFIG.BASE_URL = val;
-          if (envContent.includes('PAKASIR_BASE_URL=')) {
-            envContent = envContent.replace(/PAKASIR_BASE_URL=.*/, `PAKASIR_BASE_URL="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_BASE_URL="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirPaymentMethod !== undefined && typeof settings.pakasirPaymentMethod === 'string') {
-          const val = settings.pakasirPaymentMethod.trim() || 'qris';
-          PAKASIR_CONFIG.PAYMENT_METHOD = val;
-          if (envContent.includes('PAKASIR_PAYMENT_METHOD=')) {
-            envContent = envContent.replace(/PAKASIR_PAYMENT_METHOD=.*/, `PAKASIR_PAYMENT_METHOD="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_PAYMENT_METHOD="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirMerchantName !== undefined && typeof settings.pakasirMerchantName === 'string') {
-          const val = settings.pakasirMerchantName.trim();
-          (PAKASIR_CONFIG as any).MERCHANT_NAME = val;
-          if (envContent.includes('PAKASIR_MERCHANT_NAME=')) {
-            envContent = envContent.replace(/PAKASIR_MERCHANT_NAME=.*/, `PAKASIR_MERCHANT_NAME="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_MERCHANT_NAME="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirNmid !== undefined && typeof settings.pakasirNmid === 'string') {
-          const val = settings.pakasirNmid.trim();
-          (PAKASIR_CONFIG as any).NMID = val;
-          if (envContent.includes('PAKASIR_NMID=')) {
-            envContent = envContent.replace(/PAKASIR_NMID=.*/, `PAKASIR_NMID="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_NMID="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirQrString !== undefined && typeof settings.pakasirQrString === 'string') {
-          const val = settings.pakasirQrString.trim();
-          (PAKASIR_CONFIG as any).QR_STRING = val;
-          if (envContent.includes('PAKASIR_QR_STRING=')) {
-            envContent = envContent.replace(/PAKASIR_QR_STRING=.*/, `PAKASIR_QR_STRING="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_QR_STRING="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.pakasirIsSandbox !== undefined) {
-          const val = Boolean(settings.pakasirIsSandbox);
-          PAKASIR_CONFIG.IS_SANDBOX = val;
-          pakasirService.setIsSandbox(val);
-          if (envContent.includes('PAKASIR_IS_SANDBOX=')) {
-            envContent = envContent.replace(/PAKASIR_IS_SANDBOX=.*/, `PAKASIR_IS_SANDBOX="${val}"`);
-          } else {
-            envContent += `\nPAKASIR_IS_SANDBOX="${val}"`;
-          }
-          envUpdated = true;
-        }
-
         // Update Memory & .env untuk Qiospay
         if (settings.qiospayMerchantCode !== undefined && typeof settings.qiospayMerchantCode === 'string') {
           const val = settings.qiospayMerchantCode.trim();
@@ -2747,13 +2473,6 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
         }
       }
 
-      // Selalu update memory config Pakasir & Qiospay meskipun .env file read-only di production
-      if (settings.pakasirSlug) PAKASIR_CONFIG.SLUG = settings.pakasirSlug.trim();
-      if (settings.pakasirApiKey) PAKASIR_CONFIG.API_KEY = settings.pakasirApiKey.trim();
-      if (settings.pakasirWebhookSecret) PAKASIR_CONFIG.WEBHOOK_SECRET = settings.pakasirWebhookSecret.trim();
-      if (settings.pakasirBaseUrl) PAKASIR_CONFIG.BASE_URL = settings.pakasirBaseUrl.trim();
-      if (settings.pakasirIsSandbox !== undefined) PAKASIR_CONFIG.IS_SANDBOX = Boolean(settings.pakasirIsSandbox);
-
       if (settings.qiospayMerchantCode) QIOSPAY_CONFIG.MERCHANT_CODE = settings.qiospayMerchantCode.trim();
       if (settings.qiospayApiKey) QIOSPAY_CONFIG.API_KEY = settings.qiospayApiKey.trim();
       if (settings.qiospaySecretKey) {
@@ -2769,15 +2488,6 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
         QIOSPAY_CONFIG.QRIS_STRING = qrisMem;
         QIOSPAY_CONFIG.QR_STRING = qrisMem;
       }
-
-      // Refresh memory configuration Pakasir Service
-      pakasirService.refreshConfig({
-        slug: PAKASIR_CONFIG.SLUG,
-        apiKey: PAKASIR_CONFIG.API_KEY,
-        webhookSecret: PAKASIR_CONFIG.WEBHOOK_SECRET,
-        baseUrl: PAKASIR_CONFIG.BASE_URL,
-        isSandbox: PAKASIR_CONFIG.IS_SANDBOX,
-      });
 
       // Refresh memory configuration Digiflazz Service
       digiflazzService.refreshConfig({
@@ -2963,6 +2673,17 @@ try {
 try {
   const dbSettings = await mongoDbService.getSettingsFromDatabase();
   if (dbSettings) {
+    // Migrasi sekali jalan: bersihkan key pakasir* dan pastikan gateway = QIOSPAY
+    const hasPakasirKeys = Object.keys(dbSettings).some((k) => k.toLowerCase().startsWith('pakasir')) || dbSettings.paymentGatewayProvider === 'PAKASIR';
+    if (hasPakasirKeys) {
+      const cleaned: Record<string, any> = {};
+      for (const [k, v] of Object.entries(dbSettings)) {
+        if (!k.toLowerCase().startsWith('pakasir')) cleaned[k] = v;
+      }
+      cleaned.paymentGatewayProvider = 'QIOSPAY';
+      await mongoDbService.syncEntity('settings', cleaned).catch(() => {});
+      console.log('🧹 [MIGRATION] Key pakasir* dibersihkan dari settings dan paymentGatewayProvider diatur ke QIOSPAY.');
+    }
     telegramBotService.refreshConfig({
       botToken: dbSettings.telegramBotToken || BOT_CONFIG.TELEGRAM_TOKEN,
       chatId: dbSettings.telegramChatId || BOT_CONFIG.TELEGRAM_CHAT_ID,
@@ -3008,6 +2729,27 @@ app.listen(PORT, '127.0.0.1', () => {
       // background silent catch
     }
   }, 10000);
+
+  // Background Paid Orders Auto-Fulfill & Stale Processing Queue (Setiap 30 Detik)
+  setInterval(async () => {
+    try {
+      const state = await mongoDbService.getAllState();
+      const orders = Array.isArray(state?.orders) ? state.orders : [];
+      const now = Date.now();
+      for (const o of orders) {
+        if (o.paymentStatus === 'PAID' && ['NOT_STARTED', 'QUEUED', undefined, null, ''].includes(o.fulfillmentStatus)) {
+          await fulfillmentService.fulfillOrder(o.id).catch(() => {});
+        } else if (o.paymentStatus === 'PAID' && o.fulfillmentStatus === 'PROCESSING' && o.supplierRefId && o.buyerSkuCode) {
+          const updatedAt = new Date(o.updatedAt || o.createdAt || 0).getTime();
+          if (now - updatedAt > 5 * 60 * 1000) {
+            await fulfillmentService.fulfillOrder(o.id).catch(() => {});
+          }
+        }
+      }
+    } catch (_) {
+      // silent queue catch
+    }
+  }, 30000);
 
   // Restart hydrates config only; catalog writes require explicit sync or the normal 30-minute schedule.
   setInterval(() => {

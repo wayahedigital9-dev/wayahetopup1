@@ -18,7 +18,7 @@ const scratch = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'storefront-own
 const output = join(scratch, 'components.cjs');
 symlinkSync(join(process.cwd(), 'node_modules'), join(scratch, 'node_modules'));
 writeFileSync(join(scratch, 'storage.cjs'), `exports.storage = { getSettings: () => globalThis.__storefront.settings, getVoucherBatches: () => { globalThis.__storefront.stockReads++; return []; }, getOrders: () => [] };`);
-writeFileSync(join(scratch, 'adapter.cjs'), `exports.apiAdapter = { checkOrderStatus: async () => { globalThis.__storefront.paymentChecks++; return globalThis.__storefront.payment; }, simulatePakasirPayment: async () => { globalThis.__storefront.simulations++; return { success: true }; } };`);
+writeFileSync(join(scratch, 'adapter.cjs'), `exports.apiAdapter = { checkOrderStatus: async () => { globalThis.__storefront.paymentChecks++; return globalThis.__storefront.payment; } };`);
 const built = await build({ stdin: { contents: `export { WifiVoucherPage } from './src/pages/WifiVoucherPage'; export { InvoiceModal } from './src/components/InvoiceModal'; export { SnapSimulatorModal } from './src/components/SnapSimulatorModal';`, resolveDir: process.cwd(), loader: 'tsx' }, outfile: output, bundle: true, platform: 'node', format: 'cjs', jsx: 'transform', external: ['react', 'react-dom'], plugins: [{ name: 'fixture-only-services', setup(builder) { builder.onResolve({ filter: /services\/(storage|apiAdapter)$/ }, args => ({ path: join(scratch, args.path.endsWith('storage') ? 'storage.cjs' : 'adapter.cjs') })); } }], write: false });
 writeFileSync(output, built.outputFiles[0].contents);
 const { WifiVoucherPage, InvoiceModal, SnapSimulatorModal } = require(output);

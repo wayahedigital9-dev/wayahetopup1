@@ -284,7 +284,6 @@ export default function App() {
         <TelegramStorePage
           products={products}
           onShowToast={addToast}
-          onNavigateHome={() => handleNavigate('home')}
         />
         {/* Toast Notifikasi */}
         <div className="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm w-full pointer-events-none">
@@ -368,7 +367,7 @@ export default function App() {
   const { isDark } = useTheme();
 
   return (
-    <div className={`min-h-screen ${isDark ? 'bg-[#0B0F17] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]'} flex flex-col font-sans antialiased selection:bg-[#F59E0B] selection:text-[#0F172A] pb-24 lg:pb-0 relative transition-colors duration-300`}>
+    <div className="min-h-screen bg-ink-950 text-fg flex flex-col font-sans antialiased selection:bg-gold-500 selection:text-ink-950 pb-24 lg:pb-0 relative transition-colors duration-300">
       <TopProgressBar />
       {authLoader && <AuthCenterLoader type={authLoader.type} message={authLoader.message} />}
 
@@ -511,6 +510,7 @@ export default function App() {
                 setActiveGatewayRef(order.gatewayRefId || ('REF-' + order.id.replace('ord-', '').toUpperCase()));
               }}
               onCopyText={handleCopyText}
+              onRefresh={loadData}
             />
           )}
 

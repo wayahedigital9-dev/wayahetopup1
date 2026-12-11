@@ -1,346 +1,360 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Smartphone, 
-  ArrowRight, 
-  Check, 
-  Sparkles, 
-  Info, 
-  Zap,
-  Globe,
-  CheckCircle2,
-  ShieldCheck,
-  CreditCard
-} from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { Smartphone, ClipboardPaste, History, ShieldCheck } from 'lucide-react';
 import { Product } from '../types';
-import { detectOperator, OPERATORS, formatRupiah } from '../utils/operator';
-import { ProductLogo } from '../components/ProductLogo';
+import { detectProviderKey, detectOperator, normalizePhoneTo08, formatRupiah, ProviderKey } from '../utils/operator';
+import { Stepper, Input, Chip, ProductTile, PriceBar, Card, ProductGridSkeleton } from '../components/ui';
+import { triggerHaptic } from '../lib/motion';
 
 interface PulsaPageProps {
   products: Product[];
   initialPhone?: string;
-  onSelectProductToCheckout: (product: Product, targetNumber: string) => void;
+  onSelectProductToCheckout: (product: Product, targetNumber?: string) => void;
 }
 
-export function PulsaPage({
-  products,
-  initialPhone = '',
-  onSelectProductToCheckout,
-}: PulsaPageProps) {
-  const [serviceType, setServiceType] = useState<'PULSA' | 'KUOTA'>('PULSA');
-  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
-  const [selectedOperator, setSelectedOperator] = useState<string>('Telkomsel');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+interface CellularProviderTab {
+  key: ProviderKey;
+  label: string;
+  count: number;
+  logo: string;
+}
 
-  // Auto focus phone input on mount
+interface CellularItemDto {
+  id: string;
+  sku: string;
+  provider: ProviderKey;
+  kind: string;
+  series: string;
+  nominal?: number;
+  quotaLabel: string;
+  days?: number;
+  name: string;
+  description: string;
+  price: number;
+  isActive: boolean;
+  statusNote?: string;
+}
+
+const SAVED_NUMBERS_KEY = 'wd_saved_phone_numbers';
+const isValidPhone = (p: string) => /^08\d{8,11}$/.test(normalizePhoneTo08(p));
+
+export function PulsaPage({ products, initialPhone = '', onSelectProductToCheckout }: PulsaPageProps) {
+  const [phone, setPhone] = useState(initialPhone);
+  const [subKind, setSubKind] = useState<'pulsa' | 'masa_aktif' | 'telpon_sms'>('pulsa');
+  const [selectedProvider, setSelectedProvider] = useState<string>('');
+  const [selectedId, setSelectedId] = useState<string>('');
+  const [savedNumbers, setSavedNumbers] = useState<string[]>([]);
+  const [apiData, setApiData] = useState<{ providers: CellularProviderTab[]; items: CellularItemDto[] } | null>(null);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const reduced = useReducedMotion();
+
   useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus();
+    try {
+      const raw = localStorage.getItem(SAVED_NUMBERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSavedNumbers(parsed.slice(0, 5));
+      }
+    } catch {
+      // Ignore
     }
   }, []);
 
-  // Filter products for category 'pulsa' & 'kuota' (termasuk produk dengan status stok real-time)
-  const activeProducts = products.filter(
-    p => (serviceType === 'PULSA' ? p.categoryId === 'pulsa' : p.categoryId === 'kuota')
+  const cleanPhone = normalizePhoneTo08(phone);
+  const detectedKey = useMemo(() => detectProviderKey(cleanPhone), [cleanPhone]);
+  const detectedLabel = useMemo(() => detectOperator(cleanPhone), [cleanPhone]);
+  const phoneValid = isValidPhone(cleanPhone);
+
+  // Auto-select provider tab when phone number changes
+  useEffect(() => {
+    if (detectedKey) {
+      setSelectedProvider(detectedKey);
+    }
+  }, [detectedKey]);
+
+  // Fetch grouped & sorted catalog from backend
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingCatalog(true);
+    const params = new URLSearchParams({ kind: subKind });
+    if (selectedProvider) params.set('provider', selectedProvider);
+
+    fetch(`/api/catalog/cellular?${params.toString()}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        if (json?.success && json.data) {
+          setApiData({
+            providers: json.data.providers || [],
+            items: json.data.items || [],
+          });
+          if (!selectedProvider && json.data.selectedProvider) {
+            setSelectedProvider(json.data.selectedProvider);
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingCatalog(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [subKind, selectedProvider]);
+
+  // Fallback local items if backend endpoint hasn't responded yet
+  const displayItems = useMemo(() => {
+    if (apiData && apiData.items.length > 0) return apiData.items;
+    return products
+      .filter((p) => {
+        const cat = String(p.digiflazzCategory || p.categoryId || '').toLowerCase();
+        if (subKind === 'masa_aktif') return cat.includes('masa aktif');
+        if (subKind === 'telpon_sms') return cat.includes('sms') || cat.includes('telpon');
+        return cat === 'pulsa';
+      })
+      .filter((p) => !selectedProvider || String(p.provider || '').toLowerCase().includes(selectedProvider))
+      .sort((a, b) => (a.nominal || a.sellingPrice) - (b.nominal || b.sellingPrice))
+      .map((p) => ({
+        id: p.id,
+        sku: p.supplierSku || p.sku,
+        provider: (selectedProvider || 'telkomsel') as ProviderKey,
+        kind: subKind,
+        series: p.digiflazzType || 'Reguler',
+        nominal: p.nominal,
+        quotaLabel: (p.nominal || p.sellingPrice).toLocaleString('id-ID'),
+        name: p.name,
+        description: p.description || '',
+        price: p.sellingPrice,
+        isActive: p.isActive !== false && p.sellerProductStatus !== false,
+        statusNote: p.statusNote,
+      }));
+  }, [apiData, products, subKind, selectedProvider]);
+
+  const providers = apiData?.providers || [];
+  const selectedItem = useMemo(
+    () => displayItems.find((i) => i.id === selectedId) || null,
+    [displayItems, selectedId]
   );
 
-  // Auto-detect operator whenever phone number changes
-  useEffect(() => {
-    const detected = detectOperator(phoneNumber);
-    if (detected) {
-      setSelectedOperator(detected);
-    }
-  }, [phoneNumber]);
+  const selectedProductObj = useMemo(() => {
+    if (!selectedItem) return null;
+    return (
+      products.find((p) => p.id === selectedItem.id || p.supplierSku === selectedItem.sku || p.sku === selectedItem.sku) || {
+        id: selectedItem.id,
+        categoryId: 'pulsa' as const,
+        provider: selectedItem.provider.toUpperCase(),
+        name: selectedItem.name,
+        sku: selectedItem.sku,
+        supplierSku: selectedItem.sku,
+        description: selectedItem.description,
+        supplierPrice: selectedItem.price,
+        sellingPrice: selectedItem.price,
+        deliveryMethod: 'AUTOMATIC' as const,
+        isActive: selectedItem.isActive,
+      }
+    );
+  }, [selectedItem, products]);
 
-  // Current operator products
-  const operatorProducts = activeProducts
-    .filter(p => p.provider.toLowerCase().includes(selectedOperator.toLowerCase()))
-    .sort((a, b) => (a.nominal || a.sellingPrice) - (b.nominal || b.sellingPrice));
+  const currentStep = selectedProductObj ? 3 : phoneValid ? 2 : 1;
 
-  const handleContinue = (productToCheckout?: Product) => {
-    const p = productToCheckout || selectedProduct;
-    if (!phoneNumber || phoneNumber.trim().length < 8) {
-      alert('Masukkan nomor handphone tujuan yang valid (minimal 8 digit).');
-      if (inputRef.current) inputRef.current.focus();
-      return;
+  const handlePaste = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const digits = normalizePhoneTo08(text);
+      if (digits) {
+        triggerHaptic(8);
+        setPhone(digits);
+      }
+    } catch {
+      // Ignore
     }
-    if (!p) {
-      alert('Silakan pilih salah satu nominal pulsa atau kuota terlebih dahulu.');
-      return;
+  };
+
+  const handleProceed = () => {
+    if (!selectedProductObj) return;
+    if (cleanPhone.length >= 9) {
+      try {
+        const next = [cleanPhone, ...savedNumbers.filter((n) => n !== cleanPhone)].slice(0, 5);
+        setSavedNumbers(next);
+        localStorage.setItem(SAVED_NUMBERS_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
     }
-    const isAvail = p.isActive !== false &&
-      p.sellerProductStatus !== false &&
-      !(p.unlimitedStock === false && p.stock !== undefined && Number(p.stock) <= 0);
-    if (!isAvail) {
-      alert(p.statusNote || 'Stok produk ini sedang kosong dari supplier API. Silakan pilih nominal lain.');
-      return;
-    }
-    onSelectProductToCheckout(p, phoneNumber.trim());
+    onSelectProductToCheckout(selectedProductObj, cleanPhone || undefined);
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-7 text-[#F8FAFC]">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1E293B]/80 pb-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-8 h-8 rounded-xl bg-[#F59E0B]/20 text-[#F59E0B] flex items-center justify-center border border-[#F59E0B]/40">
-              <Smartphone size={18} />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#F8FAFC] tracking-tight">
-              Isi Pulsa & Paket Data Kuota
-            </h1>
-          </div>
-          <p className="text-xs text-[#94A3B8]">
-            Masukkan nomor tujuan HP untuk langsung melanjutkan ke pembayaran instan 24 jam.
-          </p>
-        </div>
-
-        {/* Tab Toggle: Pulsa vs Kuota */}
-        <div className="flex items-center p-1 rounded-2xl bg-[#0B0F17] border border-[#1E293B] self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setServiceType('PULSA');
-              setSelectedProduct(null);
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
-              serviceType === 'PULSA'
-                ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            <Zap size={13} />
-            <span>Pulsa Reguler</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setServiceType('KUOTA');
-              setSelectedProduct(null);
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
-              serviceType === 'KUOTA'
-                ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-            }`}
-          >
-            <Globe size={13} />
-            <span>Paket Data Kuota</span>
-          </button>
-        </div>
+    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-6 pb-28 space-y-5">
+      <div className="space-y-2">
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-fg">
+          Top Up <span className="text-gold-gradient">Pulsa & Masa Aktif</span>
+        </h1>
+        <p className="text-xs sm:text-sm text-fg-muted">
+          Produk dikelompokkan per provider dan diurutkan berdasarkan nominal resmi.
+        </p>
+        <Stepper steps={['Isi Nomor', 'Pilih Nominal', 'Bayar']} currentStep={currentStep} />
       </div>
 
-      {/* 1. INPUT NOMOR TUJUAN & DETEKSI OPERATOR (SQUIRCLE CARD) */}
-      <div className="bg-[#0E131F] rounded-3xl p-5 sm:p-6 border border-[#1E293B] shadow-xl space-y-4">
-        <div>
-          <label htmlFor="pulsa-phone-input" className="block text-xs font-bold uppercase tracking-wider text-[#CBD5E1] mb-2 flex items-center justify-between">
-            <span>1. Masukkan Nomor Handphone Tujuan</span>
-            <span className="text-[10px] text-[#10B981] font-semibold flex items-center gap-1">
-              <ShieldCheck size={12} />
-              <span>Otomatis Deteksi Operator</span>
-            </span>
-          </label>
-          <div className="relative">
-            <input
-              ref={inputRef}
-              id="pulsa-phone-input"
-              type="tel"
-              placeholder="Contoh: 081234567890"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              className="w-full pl-4 pr-36 py-3.5 rounded-2xl bg-[#080B12] border-2 border-[#1E293B] focus:border-[#F59E0B] focus:ring-4 focus:ring-[#F59E0B]/20 text-base sm:text-lg font-bold font-mono text-[#F8FAFC] transition-all placeholder:text-[#94A3B8]/50"
-            />
-            {selectedOperator && (
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111827] border border-[#F59E0B]/50 shadow-xs">
-                <ProductLogo provider={selectedOperator} size="xs" showBadgeBorder={false} />
-                <span className="text-xs font-black text-[#F59E0B]">
-                  {selectedOperator}
-                </span>
-              </div>
-            )}
-          </div>
-          <p className="text-[11px] text-[#94A3B8] mt-2 flex items-center gap-1.5">
-            <Info size={13} className="text-[#F59E0B] shrink-0" />
-            <span>Nomor tujuan langsung menerima saldo/paket detik itu juga setelah pembayaran berhasil.</span>
-          </p>
+      {/* Input Nomor HP */}
+      <Card glass className="p-4 sm:p-5 space-y-3 border-gold-500/20">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-display font-bold text-gold-300 uppercase tracking-wider">
+            1. Nomor HP Tujuan
+          </span>
+          {detectedLabel && (
+            <motion.span
+              key={detectedLabel}
+              initial={reduced ? undefined : { scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold-500/15 text-gold-300 border border-gold-500/35"
+            >
+              {detectedLabel}
+            </motion.span>
+          )}
         </div>
 
-        {/* Pilihan Operator Manual */}
-        <div>
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-2">
-            Koreksi Operator (Jika Berpindah Provider)
-          </label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-            {OPERATORS.map((op) => {
-              const isSelected = selectedOperator.toLowerCase() === op.toLowerCase();
+        <Input
+          type="tel"
+          inputMode="numeric"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value.replace(/[^0-9+]/g, ''))}
+          placeholder="Contoh: 081234567890"
+          prefixNode={<Smartphone size={16} className="text-gold-400" />}
+          hint="Mendukung format 08…, 628…, dan +628…. Operator terdeteksi otomatis."
+          suffixNode={
+            <button
+              type="button"
+              onClick={handlePaste}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ink-800 hover:bg-ink-700 text-xs font-semibold text-gold-300 cursor-pointer"
+            >
+              <ClipboardPaste size={13} />
+              <span>Tempel</span>
+            </button>
+          }
+        />
+
+        {savedNumbers.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+            <History size={12} className="text-fg-subtle shrink-0" />
+            {savedNumbers.map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  setPhone(num);
+                }}
+                className="px-3 py-1 rounded-full text-[11px] font-medium bg-ink-900 border border-ink-700 hover:border-gold-500/40 text-fg-muted hover:text-fg shrink-0 cursor-pointer"
+              >
+                {num}
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Sub-tabs: Pulsa | Masa Aktif | Telepon & SMS */}
+      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+        {[
+          { id: 'pulsa', label: 'Pulsa Reguler' },
+          { id: 'masa_aktif', label: 'Masa Aktif' },
+          { id: 'telpon_sms', label: 'Telepon & SMS' },
+        ].map((t) => (
+          <Chip
+            key={t.id}
+            active={subKind === t.id}
+            onClick={() => {
+              setSubKind(t.id as any);
+              setSelectedId('');
+            }}
+          >
+            {t.label}
+          </Chip>
+        ))}
+      </div>
+
+      {/* Sticky Provider Tabs */}
+      {providers.length > 0 && (
+        <div className="sticky top-14 z-20 bg-bg/90 backdrop-blur-md py-2 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-border/60">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none snap-x">
+            {providers.map((prov) => {
+              const active = selectedProvider === prov.key;
               return (
                 <button
-                  key={op}
+                  key={prov.key}
                   type="button"
                   onClick={() => {
-                    setSelectedOperator(op);
-                    setSelectedProduct(null);
+                    triggerHaptic(6);
+                    setSelectedProvider(prov.key);
+                    setSelectedId('');
                   }}
-                  className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                    isSelected
-                      ? 'bg-[#F59E0B] text-[#0B0F17] border-[#F59E0B] shadow-sm font-black'
-                      : 'bg-[#080B12] text-[#CBD5E1] border-[#1E293B] hover:border-[#F59E0B]/60'
+                  className={`relative px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 snap-start transition-colors cursor-pointer ${
+                    active ? 'text-fg font-bold' : 'text-fg-muted hover:text-fg bg-ink-800/70 border border-ink-700'
                   }`}
                 >
-                  <ProductLogo provider={op} size="xs" showBadgeBorder={false} />
-                  <span>{op}</span>
+                  {active && (
+                    <motion.span
+                      layoutId={reduced ? undefined : 'pulsa-provider-pill'}
+                      className="absolute inset-0 rounded-full bg-gold-500/15 border border-gold-500/50"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    <span>{prov.label}</span>
+                    <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-ink-900/70 text-gold-300 tabular-nums">
+                      {prov.count}
+                    </span>
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
-      </div>
+      )}
 
-      {/* 2. PILIHAN PRODUK / NOMINAL / PAKET */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <label className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#F8FAFC] flex items-center gap-2">
-            <ProductLogo provider={selectedOperator} size="xs" />
-            <span>
-              2. Pilih {serviceType === 'PULSA' ? 'Nominal Pulsa' : 'Paket Kuota Data'} ({selectedOperator})
-            </span>
-          </label>
-          <span className="text-xs text-[#94A3B8]">
-            {operatorProducts.length} Pilihan Tersedia
-          </span>
-        </div>
-
-        {operatorProducts.length === 0 ? (
-          <div className="bg-[#0E131F] rounded-3xl p-8 border border-dashed border-[#1E293B] text-center text-[#94A3B8] space-y-2">
-            <Smartphone size={36} className="mx-auto text-[#94A3B8]/50" />
-            <p className="text-sm font-bold text-[#CBD5E1]">Produk untuk operator {selectedOperator} belum tersedia.</p>
-            <p className="text-xs text-[#94A3B8]">Silakan coba pilih operator lainnya di atas.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-            {operatorProducts.map((p) => {
-              const isChosen = selectedProduct?.id === p.id;
-              const isAvailable = p.isActive !== false &&
-                p.sellerProductStatus !== false &&
-                !(p.unlimitedStock === false && p.stock !== undefined && Number(p.stock) <= 0);
-
-              return (
-                <div
-                  key={p.id}
-                  id={`product-item-${p.id}`}
-                  onClick={() => setSelectedProduct(p)}
-                  className={`relative bg-[#0E131F] rounded-2xl sm:rounded-3xl p-4.5 border transition-all cursor-pointer flex flex-col justify-between group ${
-                    !isAvailable
-                      ? 'opacity-60 bg-[#0A0D14]/80 border-dashed border-rose-500/25'
-                      : isChosen
-                      ? 'border-[#F59E0B] ring-2 ring-[#F59E0B]/40 bg-gradient-to-b from-[#1E293B] to-[#0E131F] shadow-lg shadow-[#F59E0B]/10 scale-[1.02]'
-                      : 'border-[#1E293B]/80 hover:border-[#F59E0B]/60 hover:bg-[#131927]'
-                  }`}
-                >
-                  {/* Top: Logo & Badge */}
-                  <div>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        <ProductLogo
-                          provider={p.provider}
-                          name={p.name}
-                          category={p.categoryId}
-                          iconUrl={p.iconUrl}
-                          size="sm"
-                        />
-                        <div>
-                          <span className="text-[10px] font-extrabold text-[#94A3B8] uppercase tracking-wide block">
-                            {p.provider}
-                          </span>
-                          <span className="text-xs font-bold text-[#F8FAFC] block">
-                            {serviceType === 'PULSA' ? 'Pulsa Reguler' : 'Kuota Internet'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        {!isAvailable ? (
-                          <span className="text-[9px] font-bold text-rose-300 bg-rose-500/20 border border-rose-500/30 px-2 py-0.5 rounded-full uppercase">
-                            {p.statusNote || 'Stok Kosong'}
-                          </span>
-                        ) : p.badge ? (
-                          <span className="text-[9px] font-bold text-[#F59E0B] bg-[#F59E0B]/15 border border-[#F59E0B]/30 px-2 py-0.5 rounded-full uppercase">
-                            {p.badge}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-
-                    <div className="mt-2">
-                      <span className="text-lg sm:text-xl font-black text-[#F8FAFC] block">
-                        {p.nominal ? formatRupiah(p.nominal) : p.name}
-                      </span>
-                      <p className="text-[11px] text-[#94A3B8] mt-1 line-clamp-2 leading-relaxed">
-                        {p.quotaDetails || p.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Bottom: Price & Select Indicator */}
-                  <div className="mt-4 pt-3 border-t border-[#1E293B]/60 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-[#94A3B8] block">Harga Bayar</span>
-                      <span className="text-sm sm:text-base font-black text-[#F59E0B]">
-                        {formatRupiah(p.sellingPrice)}
-                      </span>
-                    </div>
-
-                    <div className={`w-7 h-7 rounded-xl flex items-center justify-center border transition-all ${
-                      isChosen
-                        ? 'bg-[#F59E0B] border-[#F59E0B] text-[#0B0F17] shadow-xs'
-                        : 'border-[#1E293B] bg-[#080B12] text-transparent group-hover:border-[#F59E0B]/60'
-                    }`}>
-                      <Check size={14} className="stroke-[3]" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* 3. STICKY BOTTOM BAR: LANJUT LANGSUNG KE PEMBAYARAN */}
-      {selectedProduct && (
-        <div className="sticky bottom-20 lg:bottom-6 z-30 bg-[#111827]/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-5 border-2 border-[#F59E0B]/80 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 animate-slideUp">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-[#94A3B8]">Pilihan:</span>
-              <span className="text-xs font-bold text-[#F8FAFC]">{selectedProduct.name}</span>
-              <span className="text-xs text-[#F59E0B] font-mono font-bold">
-                &rarr; {phoneNumber || 'Nomor Belum Diisi'}
-              </span>
-            </div>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <span className="text-xs text-[#94A3B8]">Total Bayar:</span>
-              <span className="text-lg sm:text-xl font-black text-[#F8FAFC]">
-                {formatRupiah(selectedProduct.sellingPrice)}
-              </span>
-              <span className="text-[10px] text-[#10B981] font-bold bg-[#10B981]/15 border border-[#10B981]/30 px-2 py-0.5 rounded-full">
-                Bebas Admin
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleContinue()}
-            id="pulsa-checkout-btn"
-            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#D97706] text-[#0B0F17] font-black rounded-xl sm:rounded-2xl text-xs sm:text-sm hover:brightness-110 active:scale-[0.99] transition-all shadow-lg shadow-[#F59E0B]/25 flex items-center justify-center gap-2 cursor-pointer shrink-0"
-          >
-            <CreditCard size={16} />
-            <span>Lanjut ke Pembayaran</span>
-            <ArrowRight size={16} />
-          </button>
+      {/* Product Grid */}
+      {loadingCatalog && displayItems.length === 0 ? (
+        <ProductGridSkeleton count={8} />
+      ) : displayItems.length === 0 ? (
+        <Card className="p-8 text-center space-y-2">
+          <p className="text-sm font-semibold text-fg">Belum ada produk tersedia</p>
+          <p className="text-xs text-fg-muted">Pilih tab provider lain atau sinkronkan katalog di admin.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {displayItems.map((item) => (
+            <ProductTile
+              key={item.id}
+              id={item.id}
+              name={item.quotaLabel}
+              price={item.price}
+              subtitle={`Bayar ${formatRupiah(item.price)}`}
+              badge={item.series !== 'Reguler' ? item.series : 'Instan'}
+              logoCategory="pulsa"
+              selected={selectedId === item.id}
+              disabled={!item.isActive}
+              disabledReason={item.statusNote || 'Gangguan / Cut-off'}
+              layoutGroupId="pulsa-tile-ring"
+              onSelect={() => setSelectedId(item.id)}
+            />
+          ))}
         </div>
       )}
+
+      <div className="flex items-center gap-2 text-xs text-fg-muted">
+        <ShieldCheck size={14} className="text-success shrink-0" />
+        <span>Transaksi diproses otomatis 24 jam via Digiflazz H2H.</span>
+      </div>
+
+      <PriceBar
+        visible={Boolean(selectedProductObj)}
+        label={selectedProductObj ? `${selectedProductObj.name} • ${cleanPhone || 'Isi nomor'}` : ''}
+        total={selectedProductObj?.sellingPrice || 0}
+        disabled={!selectedProductObj || !phoneValid}
+        buttonText={phoneValid ? 'Lanjut Bayar' : 'Isi Nomor HP'}
+        onAction={handleProceed}
+      />
     </div>
   );
 }

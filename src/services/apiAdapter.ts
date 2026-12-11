@@ -108,34 +108,6 @@ export const apiAdapter = {
     return { order: confirmed, gatewayRefId: confirmed.gatewayRefId || payload.gatewayRefId || '' };
   },
 
-  // SIMULASI PEMBAYARAN SANDBOX PAKASIR
-  async simulatePakasirPayment(orderId: string, amount: number): Promise<{ success: boolean; message: string; detail?: any }> {
-    try {
-      const res = await fetch('/api/payment/pakasir/simulate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId, amount }),
-      });
-      return await res.json();
-    } catch (err: any) {
-      return { success: false, message: `Gagal mengirim simulasi: ${err.message}` };
-    }
-  },
-
-  // TOGGLE PAKASIR SANDBOX / REAL MODE
-  async togglePakasirSandbox(isSandbox: boolean): Promise<{ success: boolean; isSandbox: boolean; message: string }> {
-    try {
-      const res = await fetch('/api/payment/pakasir/toggle-sandbox', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isSandbox }),
-      });
-      return await res.json();
-    } catch (err: any) {
-      return { success: false, isSandbox, message: `Gagal mengubah mode: ${err.message}` };
-    }
-  },
-
   // 3. GET ORDER BY ID OR INVOICE (With Access Token security verification)
   async getOrder(orderIdOrInvoice: string, accessToken?: string): Promise<Order | null> {
     const cleanId = String(orderIdOrInvoice || '').trim();

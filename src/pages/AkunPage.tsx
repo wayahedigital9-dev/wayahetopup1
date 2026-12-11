@@ -36,6 +36,7 @@ import { storage } from '../services/storage';
 import { formatRupiah, formatDateWIB } from '../utils/operator';
 import { PaymentStatusBadge, FulfillmentStatusBadge } from '../components/StatusBadge';
 import { ProductLogo } from '../components/ProductLogo';
+import { MemberInsightsPanel } from '../components/MemberInsightsPanel';
 
 interface AkunPageProps {
   currentUser: User | null;
@@ -498,49 +499,49 @@ export function AkunPage({
               <div className="flex items-center gap-4 sm:gap-5">
                 {/* Squircle Avatar */}
                 <div className="relative shrink-0">
-                  <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl bg-[#080B12] border-2 border-[#F59E0B] p-1 shadow-lg shadow-[#F59E0B]/20 overflow-hidden flex items-center justify-center">
+                  <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-[var(--radius-card)] bg-ink-950 border-2 border-gold-400 p-1 shadow-[var(--shadow-gold)] overflow-hidden flex items-center justify-center">
                     {currentUser.avatar ? (
                       <img
                         src={currentUser.avatar}
                         alt={currentUser.name}
-                        className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
+                        className="w-full h-full object-cover rounded-[14px]"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-tr from-[#F59E0B] to-[#FCD34D] text-[#0B0F17] font-black text-2xl flex items-center justify-center rounded-xl sm:rounded-2xl">
+                      <div className="w-full h-full bg-gradient-to-tr from-gold-500 to-gold-300 text-ink-950 font-display font-bold text-2xl flex items-center justify-center rounded-[14px]">
                         {currentUser.name.charAt(0).toUpperCase()}
                       </div>
                     )}
                   </div>
-                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#10B981] border-2 border-[#0B0F17] flex items-center justify-center shadow-xs" title="Online">
-                    <Check size={11} className="text-[#080B12] stroke-[3]" />
+                  <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-success border-2 border-ink-950 flex items-center justify-center shadow-xs" title="Online">
+                    <Check size={11} className="text-ink-950 stroke-[3]" />
                   </span>
                 </div>
 
                 {/* Name & Badges */}
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#F8FAFC]">
+                    <h2 className="font-display text-xl sm:text-2xl font-bold text-fg">
                       {currentUser.name}
                     </h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-[#F59E0B]/20 text-[#F59E0B] border border-[#F59E0B]/50 shadow-xs flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-gold-500/15 text-gold-300 border border-gold-500/40 flex items-center gap-1">
                       <Crown size={11} />
                       <span>{currentUser.memberTier || 'MEMBER'}</span>
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-[#94A3B8] flex-wrap">
+                  <div className="flex items-center gap-3 text-xs text-fg-muted flex-wrap">
                     <span className="flex items-center gap-1">
-                      <Mail size={13} className="text-[#F59E0B]" />
+                      <Mail size={13} className="text-gold-400" />
                       <span>{currentUser.email}</span>
                     </span>
                     {currentUser.isGmailVerified && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#10B981] bg-[#10B981]/15 px-2 py-0.5 rounded-full border border-[#10B981]/30">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-success bg-success/15 px-2 py-0.5 rounded-full border border-success/30">
                         <CheckCircle2 size={11} />
                         <span>Gmail Terverifikasi</span>
                       </span>
                     )}
                     <span className="flex items-center gap-1">
-                      <Phone size={13} className="text-[#F59E0B]" />
+                      <Phone size={13} className="text-gold-400" />
                       <span>{currentUser.phone}</span>
                     </span>
                   </div>
@@ -548,16 +549,16 @@ export function AkunPage({
               </div>
 
               {/* Saldo Dompet Member & Quick Action */}
-              <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap bg-[#080B12]/80 backdrop-blur-sm p-3.5 sm:p-4 rounded-2xl border border-[#1E293B] md:self-stretch justify-between">
+              <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap glass p-3.5 sm:p-4 rounded-[var(--radius-card)] border border-gold-500/30 md:self-stretch justify-between">
                 <div>
-                  <div className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider flex items-center gap-1">
-                    <Wallet size={12} className="text-[#F59E0B]" />
+                  <div className="text-[10px] font-bold text-fg-muted uppercase tracking-wider flex items-center gap-1">
+                    <Wallet size={12} className="text-gold-400" />
                     <span>Saldo Dompet Member</span>
                   </div>
-                  <div className="text-lg sm:text-xl font-black text-[#F8FAFC] mt-0.5">
+                  <div className="font-display text-lg sm:text-xl font-bold text-gold-300 tabular-nums mt-0.5">
                     {formatRupiah(currentUser.balance ?? 0)}
                   </div>
-                  <div className="text-[10px] text-[#10B981] font-semibold flex items-center gap-1 mt-0.5">
+                  <div className="text-[10px] text-success font-semibold flex items-center gap-1 mt-0.5">
                     <Star size={10} />
                     <span>{currentUser.rewardPoints ?? 0} Poin Reward</span>
                   </div>
@@ -567,7 +568,7 @@ export function AkunPage({
                   <button
                     type="button"
                     onClick={() => setShowTopUpModal(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] font-black text-xs transition-all shadow-md cursor-pointer flex items-center justify-center gap-1"
+                    className="px-3.5 py-2 rounded-[12px] bg-gradient-to-r from-gold-400 to-gold-500 hover:brightness-105 text-ink-950 font-display font-bold text-xs transition-all shadow-[var(--shadow-gold)] cursor-pointer flex items-center justify-center gap-1"
                   >
                     <span>+ Top Up Saldo</span>
                   </button>
@@ -583,6 +584,9 @@ export function AkunPage({
               </div>
             </div>
           </div>
+
+          {/* B. MEMBER INSIGHTS, LEVEL, STATS, FAVORITES & TELEGRAM LINK */}
+          <MemberInsightsPanel currentUser={currentUser} orders={userOrders} onShowToast={onShowToast} />
 
           {/* B. 4 METRIK STATISTIK CEPAT MEMBER */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">

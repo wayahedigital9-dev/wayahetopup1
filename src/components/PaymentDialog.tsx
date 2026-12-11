@@ -1,20 +1,24 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   X,
   ShieldCheck,
   QrCode,
-  CheckCircle2,
-  Clock,
   RefreshCw,
   Copy,
   Check,
   Smartphone,
-  AlertCircle,
   ExternalLink,
   Zap,
   Download,
   CreditCard,
+  ChevronDown,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { GoldConfetti } from './ui/GoldConfetti';
+import { triggerHaptic } from '../lib/motion';
+import { playSound, isSoundEnabled, setSoundEnabled, unlockAudio } from '../lib/sound';
 import QRCode from 'qrcode';
 import { Order } from '../types';
 import { formatRupiah } from '../utils/operator';
@@ -52,37 +56,27 @@ export function PaymentDialog({
   const [timeLeft, setTimeLeft] = useState<number>(900); // 15 menit
   const [qrImgError, setQrImgError] = useState<boolean>(false);
   const [localQrDataUrl, setLocalQrDataUrl] = useState<string>('');
+  const [guideOpen, setGuideOpen] = useState<boolean>(false);
+  const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (isOpen) {
+      unlockAudio();
+      playSound('qrReady');
+    }
+  }, [isOpen]);
 
   const countdownTimerRef = useRef<any>(null);
   const pollingTimerRef = useRef<any>(null);
 
   const settings = storage.getSettings();
-  const selectedProvider = (order?.paymentGatewayProvider || settings.paymentGatewayProvider || 'QIOSPAY').toUpperCase();
   // Virtual Account: nomor VA dikirim server saat order dibuat (channel VA dipilih pembeli).
   const vaNumber = String(order?.vaNumber || '').trim();
   const isVA = vaNumber.length > 0;
-  const isPakasir = selectedProvider === 'PAKASIR';
-  const isQiospay = selectedProvider === 'QIOSPAY';
-  const activeGateway = isPakasir ? 'PAKASIR' : 'QIOSPAY';
-  const gatewayTitle = isPakasir ? 'Pakasir API v2' : 'Qiospay QRIS';
-  const isPakasirSandbox = Boolean(
-    isPakasir && (
-      order?.isSandbox ||
-      settings.pakasirIsSandbox ||
-      (order?.qrString && order.qrString.includes('lorem-ipsum'))
-    )
-  );
-  const [isSimulatingSandbox, setIsSimulatingSandbox] = useState<boolean>(false);
-
-  const merchantStoreName = isPakasir
-    ? (settings.pakasirMerchantName || settings.siteName || 'WAYAHE DIGITAL')
-    : (settings.qiospayMerchantName || 'Waroeng Digital QP48797');
-
-  const rawQrString = (
-    order?.qrString ||
-    (isPakasir ? (settings.pakasirQrString || '') : (settings.qiospayQrString || settings.staticQrisString || '')) ||
-    ''
-  ).trim();
+  const gatewayTitle = 'Qiospay QRIS';
+  const merchantStoreName = settings.qiospayMerchantName || 'Waroeng Digital QP48797';
+  const rawQrString = (order?.qrString || settings.qiospayQrString || settings.staticQrisString || '').trim();
 
   // Render only the QR payload issued for this canonical server order.
   const targetAmount = Number(order?.totalPayment ?? order?.totalAmount ?? 0);
@@ -177,7 +171,7 @@ export function PaymentDialog({
           }
 
           setTimeout(() => {
-            onSimulateResult('PAID', order?.vaNumber ? ('VA ' + (order.vaBankName || order.vaBankCode || '')).trim() : (isPakasir ? 'QRIS (Pakasir)' : 'QRIS'));
+            onSimulateResult('PAID', order?.vaNumber ? ('VA ' + (order.vaBankName || order.vaBankCode || '')).trim() : 'QRIS');
           }, 400);
         }
       } catch (e) {
@@ -230,6 +224,7 @@ export function PaymentDialog({
       const checkResult = await apiAdapter.checkOrderStatus(order.invoiceNumber || order.id);
       if (checkResult && checkResult.paymentStatus === 'PAID') {
         setIsPaymentSuccess(true);
+        playSound('paid');
         if (pollingTimerRef.current) clearInterval(pollingTimerRef.current);
         if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
         if (checkResult.fulfillmentStatus === 'SUCCESS') {
@@ -241,7 +236,7 @@ export function PaymentDialog({
         }
         setTimeout(() => {
           setIsCheckingManual(false);
-          onSimulateResult('PAID', order?.vaNumber ? ('VA ' + (order.vaBankName || order.vaBankCode || '')).trim() : (isPakasir ? 'QRIS (Pakasir)' : 'QRIS'));
+          onSimulateResult('PAID', order?.vaNumber ? ('VA ' + (order.vaBankName || order.vaBankCode || '')).trim() : 'QRIS');
         }, 1000);
         return;
       }
@@ -266,36 +261,6 @@ export function PaymentDialog({
     }
   };
 
-  const handleSimulatePakasirSandbox = async () => {
-    if (isSimulatingSandbox) return;
-    setIsSimulatingSandbox(true);
-    setPollStatus('⚡ Mengirim simulasi pembayaran Sandbox ke Pakasir...');
-
-    try {
-      const res = await apiAdapter.simulatePakasirPayment(
-        order.invoiceNumber || order.id,
-        order.totalAmount || 1000
-      );
-
-      if (res.success) {
-        setIsPaymentSuccess(true);
-        setPollStatus('✅ Pembayaran Sandbox Berhasil Diverifikasi!');
-        if (pollingTimerRef.current) clearInterval(pollingTimerRef.current);
-        if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
-        setTimeout(() => {
-          setIsSimulatingSandbox(false);
-          onSimulateResult('PAID', 'QRIS (Pakasir Sandbox)');
-        }, 1200);
-      } else {
-        setPollStatus(`⚠️ ${res.message || 'Gagal memproses simulasi sandbox'}`);
-        setIsSimulatingSandbox(false);
-      }
-    } catch (err: any) {
-      setPollStatus(`⚠️ Gagal memanggil simulasi: ${err.message}`);
-      setIsSimulatingSandbox(false);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4 animate-fadeIn"
@@ -309,101 +274,157 @@ export function PaymentDialog({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header QRIS / VA Payment */}
-        <div className={`shrink-0 p-4 sm:p-5 border-b border-white/[0.08] text-white flex items-center justify-between ${isPakasir
-            ? 'bg-gradient-to-r from-blue-600/20 via-[#0E131F] to-[#111827]'
-            : 'bg-gradient-to-r from-amber-500/15 via-[#0E131F] to-[#111827]'
-          }`}>
+        <div className="shrink-0 p-4 sm:p-5 border-b border-ink-700/80 text-fg flex items-center justify-between bg-ink-900">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center ${isPakasir
-                ? 'bg-blue-500/20 border-blue-500/40 text-blue-400'
-                : 'bg-amber-500/20 border-amber-500/40 text-amber-400'
-              }`}>
+            <div className="w-10 h-10 rounded-[14px] border border-gold-500/35 bg-gold-500/15 text-gold-300 flex items-center justify-center">
               <QrCode size={20} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 id="snap-modal-title" className="font-extrabold text-sm sm:text-base tracking-tight text-white">
-                  {isVA ? 'Pembayaran Virtual Account' : 'Pembayaran QRIS Dinamis'}
+                <h2 id="snap-modal-title" className="font-display font-bold text-sm sm:text-base tracking-tight text-fg">
+                  {isVA ? 'Pembayaran Virtual Account' : 'Pembayaran QRIS Instan'}
                 </h2>
-                {isPakasir ? (
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500/20 text-blue-300 border border-blue-500/40 uppercase tracking-wider flex items-center gap-1">
-                      <Zap size={11} className="text-blue-400" /> Pakasir v2
-                    </span>
-                    {isPakasirSandbox ? (
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-                        🧪 Sandbox
-                      </span>
-                    ) : (
-                      <span className="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">
-                        🚀 Real
-                      </span>
-                    )}
-                  </div>
-                ) : isVA ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 uppercase tracking-wider flex items-center gap-1">
-                    <CreditCard size={11} className="text-indigo-400" /> {order?.vaBankName || 'Virtual Account'}
+                {isVA ? (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-400 border border-violet-500/30 uppercase tracking-wider flex items-center gap-1">
+                    <CreditCard size={11} /> {order?.vaBankName || 'Virtual Account'}
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase tracking-wider flex items-center gap-1">
-                    <Smartphone size={11} className="text-amber-400" /> Qiospay QRIS
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-500/15 text-gold-300 border border-gold-500/30 uppercase tracking-wider flex items-center gap-1">
+                    <Smartphone size={11} /> Qiospay QRIS
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-fg-muted font-mono">
                   {order.invoiceNumber}
                 </span>
                 <button
                   onClick={handleCopyInvoice}
-                  className="text-slate-400 hover:text-amber-400 text-[11px] flex items-center gap-1 transition-colors"
+                  className="text-fg-muted hover:text-gold-300 text-[11px] flex items-center gap-1 transition-colors cursor-pointer"
                   title="Salin Invoice"
                 >
-                  {copiedInvoice ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                  {copiedInvoice ? <Check size={11} className="text-success" /> : <Copy size={11} />}
                   <span>{copiedInvoice ? 'Tersalin' : 'Salin'}</span>
                 </button>
               </div>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-white/[0.08] transition-colors cursor-pointer"
-            aria-label="Tutup popup pembayaran"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                setSoundEnabled(next);
+                if (next) playSound('tap');
+              }}
+              aria-label={soundOn ? 'Matikan suara' : 'Aktifkan suara'}
+              className="text-fg-muted hover:text-gold-300 p-2 rounded-xl hover:bg-ink-800 transition-colors cursor-pointer"
+            >
+              {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            </button>
+            <button
+              onClick={onClose}
+              className="text-fg-muted hover:text-fg p-2 rounded-xl hover:bg-ink-800 transition-colors cursor-pointer"
+              aria-label="Tutup popup pembayaran"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
 
-        {/* Amount Summary & Countdown */}
-        <div className="shrink-0 bg-[#0A0D14] px-4 sm:px-5 py-3 border-b border-white/[0.08] flex items-center justify-between">
+        {/* Amount Summary & Circular Ring Countdown */}
+        <div className="shrink-0 bg-ink-950/90 px-4 sm:px-5 py-3 border-b border-ink-700/80 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Total Tagihan</span>
+            <span className="text-[10px] text-fg-muted font-bold block uppercase tracking-wider">Total Tagihan</span>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-lg sm:text-xl font-black text-amber-400 font-mono tracking-tight">
+              <span className="text-xl sm:text-2xl font-display font-bold text-gold-300 tabular-nums tracking-tight">
                 {formatRupiah(order.totalAmount)}
               </span>
               <button
                 onClick={handleCopyNominal}
-                className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-slate-300 hover:text-white border border-white/[0.1] flex items-center gap-1 transition-all cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-ink-800 hover:bg-ink-700 text-[11px] font-semibold text-fg border border-ink-700 flex items-center gap-1 transition-all cursor-pointer"
               >
-                {copiedNominal ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                <span>{copiedNominal ? 'Tersalin' : 'Salin'}</span>
+                {copiedNominal ? <Check size={12} className="text-success" /> : <Copy size={12} />}
+                <span>{copiedNominal ? 'Tersalin' : 'Salin nominal'}</span>
               </button>
             </div>
           </div>
-          <div className="text-right">
-            <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Sisa Waktu</span>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/[0.06] text-amber-300 border border-white/[0.1] rounded-xl text-xs font-mono font-bold mt-0.5">
-              <Clock size={12} className="text-amber-400 animate-spin" />
-              <span>{formatMinutes(timeLeft)}</span>
+
+          {/* Circular Ring Timer */}
+          <div className="flex items-center gap-2.5">
+            <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
+              <svg className="w-11 h-11 -rotate-90" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" strokeWidth="3" className="text-ink-700" />
+                <circle
+                  cx="22"
+                  cy="22"
+                  r="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeDasharray={2 * Math.PI * 18}
+                  strokeDashoffset={(2 * Math.PI * 18) * (1 - Math.max(0, Math.min(1, timeLeft / 900)))}
+                  strokeLinecap="round"
+                  className={`transition-all duration-1000 ${
+                    timeLeft <= 30 ? 'text-danger animate-pulse' : timeLeft <= 60 ? 'text-warning' : 'text-gold-400'
+                  }`}
+                />
+              </svg>
+              <span className="absolute text-[10px] font-display font-bold tabular-nums text-fg">
+                {formatMinutes(timeLeft)}
+              </span>
             </div>
           </div>
         </div>
 
         {/* QRIS / VA Scrollable Body */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-3.5">
-          {/* QR Container */}
-          <div className="bg-[#080B12] border border-white/[0.08] rounded-2xl p-4 flex flex-col items-center text-center space-y-3 shadow-inner">
+        <div className="relative flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-3.5 bg-ink-900">
+          <GoldConfetti active={isPaymentSuccess} />
+
+          {isPaymentSuccess && (
+            <motion.div
+              initial={reduced ? { opacity: 0 } : { opacity: 0, rotateX: -25 }}
+              animate={{ opacity: 1, rotateX: 0 }}
+              transition={{ duration: 0.4 }}
+              className="relative p-4 rounded-[var(--radius-card)] bg-success/15 border border-success/45 flex flex-col items-center text-center gap-2 overflow-hidden"
+            >
+              {!reduced && (
+                <motion.div
+                  initial={{ opacity: 0.5 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="absolute inset-0 bg-success/30 pointer-events-none"
+                />
+              )}
+              <motion.div
+                initial={reduced ? undefined : { scale: 1.6, rotate: -12, opacity: 0 }}
+                animate={{ scale: 1, rotate: -12, opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                className="px-3 py-0.5 rounded-lg border-2 border-success text-success font-display font-extrabold text-xs tracking-widest uppercase mb-1"
+              >
+                LUNAS
+              </motion.div>
+              <svg width="48" height="48" viewBox="0 0 48 48" fill="none" className="text-success">
+                <circle cx="24" cy="24" r="21" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.3" />
+                <motion.path
+                  d="M15 24.5L21 30.5L33.5 18"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: reduced ? 1 : 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.45 }}
+                />
+              </svg>
+              <p className="font-display font-bold text-base text-success">Pembayaran Diterima!</p>
+              <p className="text-xs text-fg-muted">Mengalihkan ke invoice transaksi…</p>
+            </motion.div>
+          )}
+
+          {/* QR Container with Gold Border */}
+          <div className="bg-ink-950 border-gold-gradient rounded-[var(--radius-card)] p-4 flex flex-col items-center text-center space-y-3 shadow-[var(--shadow-gold)]">
             {isVA ? (
               <div className="w-full space-y-3">
                 <div className="text-center space-y-1">
@@ -432,7 +453,7 @@ export function PaymentDialog({
                 <img
                   src={activeQrImage}
                   alt={`QRIS Pembayaran ${gatewayTitle}`}
-                  className="w-44 h-44 sm:w-52 sm:h-52 object-contain rounded-lg"
+                  className={`w-44 h-44 sm:w-52 sm:h-52 object-contain rounded-lg transition-all ${timeLeft <= 0 ? 'blur-sm grayscale opacity-40' : ''}`}
                   onError={() => {
                     if (!localQrDataUrl) setQrImgError(true);
                   }}
@@ -487,67 +508,41 @@ export function PaymentDialog({
             </div>
           </div>
 
-          {/* Instruksi Singkat */}
-          <div className="bg-[#080B12]/80 rounded-2xl p-3 border border-white/[0.08] text-[11px] text-slate-400 space-y-1.5">
-            <div className="font-bold text-slate-200 flex items-center gap-1.5">
-              <Smartphone size={13} className="text-amber-400" />
-              <span>Cara Pembayaran:</span>
-            </div>
-            <ol className="list-decimal list-inside space-y-0.5 text-slate-400 text-[10.5px]">
-              {isVA ? (
-                <>
-                  <li>Buka m-Banking / ATM, pilih menu <strong>Transfer ke Virtual Account</strong> ({order?.vaBankName || 'bank penerbit'}).</li>
-                  <li>Masukkan nomor VA <strong className="font-mono">{vaNumber}</strong>.</li>
-                  <li>Masukkan nominal <strong>{formatRupiah(order.totalAmount)}</strong> persis, lalu selesaikan transfer.</li>
-                </>
-              ) : (
-                <>
-                  <li>Buka aplikasi m-Banking (BCA, Mandiri, BRI, BNI) atau E-Wallet (GoPay, OVO, DANA, ShopeePay).</li>
-                  <li>Pilih menu <strong>Scan QRIS</strong> lalu arahkan kamera ke barcode di atas.</li>
-                  <li>Periksa nama penerbit <strong>{isPakasir ? 'Pakasir' : 'Qiospay'}</strong>, nama toko <strong>{merchantStoreName}</strong>, dan nominal <strong>{formatRupiah(order.totalAmount)}</strong>, lalu selesaikan pembayaran.</li>
-                </>
-              )}
-            </ol>
+          {/* Instruksi Singkat Accordion */}
+          <div className="bg-ink-950/70 rounded-[16px] border border-ink-700/80 text-xs text-fg-muted overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(6);
+                setGuideOpen((v) => !v);
+              }}
+              className="w-full flex items-center justify-between p-3.5 font-display font-bold text-fg cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <Smartphone size={14} className="text-gold-400" />
+                <span>Cara Pembayaran</span>
+              </span>
+              <ChevronDown size={15} className={`transition-transform ${guideOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {guideOpen && (
+              <ol className="list-decimal list-inside space-y-1 px-3.5 pb-3.5 text-fg-muted text-[11px] leading-relaxed">
+                {isVA ? (
+                  <>
+                    <li>Buka m-Banking / ATM, pilih menu <strong>Transfer ke Virtual Account</strong> ({order?.vaBankName || 'bank penerbit'}).</li>
+                    <li>Masukkan nomor VA <strong className="font-mono text-fg">{vaNumber}</strong>.</li>
+                    <li>Masukkan nominal <strong className="text-gold-300">{formatRupiah(order.totalAmount)}</strong> persis, lalu selesaikan transfer.</li>
+                  </>
+                ) : (
+                  <>
+                    <li>Buka aplikasi m-Banking (BCA, Mandiri, BRI, BNI) atau E-Wallet (GoPay, OVO, DANA, ShopeePay).</li>
+                    <li>Pilih menu <strong>Scan QRIS</strong> lalu arahkan kamera ke barcode di atas.</li>
+                    <li>Periksa nama toko <strong className="text-fg">{merchantStoreName}</strong> dan nominal <strong className="text-gold-300">{formatRupiah(order.totalAmount)}</strong>, lalu konfirmasi bayar.</li>
+                  </>
+                )}
+              </ol>
+            )}
           </div>
 
-          {/* Fitur Khusus Sandbox Pakasir */}
-          {isPakasir && isPakasirSandbox && (
-            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-              <div className="flex items-center justify-between text-xs text-amber-300 font-bold">
-                <span className="flex items-center gap-1.5">
-                  <Zap size={14} className="text-amber-400" />
-                  <span>Fitur Uji Coba Sandbox Pakasir</span>
-                </span>
-                <span className="text-[9.5px] bg-amber-500/20 px-2 py-0.5 rounded-full font-mono text-amber-400 border border-amber-500/30">
-                  Mode Testing
-                </span>
-              </div>
-              <p className="text-[10.5px] text-amber-200/80 leading-relaxed">
-                Gateway sedang berjalan di mode <strong>Sandbox (Uji Coba)</strong>. Anda dapat mengonfirmasi pembayaran lunas secara instan via API Pakasir tanpa uang riil.
-              </p>
-              <button
-                type="button"
-                onClick={handleSimulatePakasirSandbox}
-                disabled={isSimulatingSandbox || isPaymentSuccess}
-                className="w-full py-2.5 px-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 transition-all shadow-md shadow-amber-950/40 cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw size={13} className={isSimulatingSandbox ? 'animate-spin' : ''} />
-                <span>{isSimulatingSandbox ? 'Memproses Simulasi Pakasir...' : '⚡ Simulasi Bayar Sandbox (Pakasir)'}</span>
-              </button>
-            </div>
-          )}
-
-          {isPakasir && !isVA && (
-            <a
-              href={order.paymentLink || `https://app.pakasir.com/pay/${encodeURIComponent(settings.pakasirSlug || 'waroengdigital')}/${order.totalAmount}?order_id=${encodeURIComponent(order.invoiceNumber)}&qris_only=1`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full py-2.5 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-900/30 cursor-pointer"
-            >
-              <ExternalLink size={14} />
-              <span>Buka Link Pembayaran Resmi Pakasir (QRIS / E-Wallet)</span>
-            </a>
-          )}
         </div>
 
         {/* Sticky Action Footer */}

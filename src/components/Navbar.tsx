@@ -1,27 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Zap,
   Search,
   User,
   Menu,
   X,
   LayoutDashboard,
   Smartphone,
-  Wifi,
   Radio,
   Sparkles,
   ReceiptText,
-  Gamepad2,
-  Crown,
   ChevronRight,
   Sun,
   Moon,
-  Send
+  Send,
+  Zap,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { motion, AnimatePresence, useScroll, useReducedMotion } from 'motion/react';
 import { User as UserType } from '../types';
 import { storage } from '../services/storage';
 import { useTheme } from '../context/ThemeContext';
 import { formatRupiah } from '../utils/operator';
+import { ease, triggerHaptic } from '../lib/motion';
+import { isSoundEnabled, setSoundEnabled, playSound } from '../lib/sound';
 
 interface NavbarProps {
   currentTab: string;
@@ -43,16 +45,28 @@ export function Navbar({
   siteName: propSiteName,
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [navSearchQuery, setNavSearchQuery] = useState('');
   const [logoLoadError, setLogoLoadError] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+
   const { isDark, toggleTheme } = useTheme();
-  const isLight = !isDark;
+  const reduced = useReducedMotion();
+  const { scrollY } = useScroll();
+
+  useEffect(() => {
+    return scrollY.on('change', (latest) => {
+      setScrolled(latest > 12);
+    });
+  }, [scrollY]);
 
   const currentSettings = storage.getSettings();
   const effectiveLogo = propLogoUrl || currentSettings.logoUrl;
   const effectiveName = propSiteName || currentSettings.siteName || 'WayaheDigital';
 
   const handleNav = (tab: string) => {
+    triggerHaptic(6);
     onNavigate(tab);
     setMobileMenuOpen(false);
   };
@@ -62,93 +76,85 @@ export function Navbar({
     if (navSearchQuery.trim()) {
       handleNav('home');
       window.dispatchEvent(new CustomEvent('app:search', { detail: navSearchQuery.trim() }));
+      setSearchExpanded(false);
     }
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full select-none">
-      {/* MAIN NAVBAR DOCK */}
-      <div className={`${isLight ? 'bg-white/85 border-b border-slate-200/80 text-slate-900' : 'bg-[#0E131F]/85 border-b border-white/[0.07] text-[#F8FAFC]'} backdrop-blur-xl px-4 sm:px-8 lg:px-10 py-2.5 transition-colors shadow-premium-sm`}>
-        <div className="max-w-[1380px] mx-auto flex items-center justify-between gap-4">
-
+    <header className="sticky top-0 z-40 w-full select-none pt-safe">
+      <div
+        className={`px-4 sm:px-6 lg:px-8 py-2.5 transition-all duration-300 ${
+          scrolled
+            ? 'glass border-b border-ink-700/80 shadow-lg'
+            : 'bg-ink-950/75 backdrop-blur-md border-b border-transparent'
+        }`}
+      >
+        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-3">
           {/* Brand & Logo */}
           <button
+            type="button"
             onClick={() => handleNav('home')}
             id="navbar-brand-logo"
-            className="flex items-center gap-2.5 text-left group cursor-pointer shrink-0 transition-transform hover:scale-[1.01]"
+            className="flex items-center gap-2.5 text-left group cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-xl"
           >
             {effectiveLogo && !logoLoadError ? (
-              <div className={`w-9 h-9 rounded-xl overflow-hidden border ${isLight ? 'border-slate-200/90 bg-white shadow-xs' : 'border-white/10 bg-slate-900/60 shadow-inner'} flex items-center justify-center transition-all shrink-0 group-hover:border-amber-500/50`}>
+              <div className="w-9 h-9 rounded-[12px] overflow-hidden border border-gold-500/30 bg-ink-800 flex items-center justify-center shrink-0 group-hover:border-gold-400 transition-colors">
                 <img
                   src={effectiveLogo}
                   alt={effectiveName}
                   className="w-full h-full object-contain p-1"
+                  width={36}
+                  height={36}
                   onError={() => setLogoLoadError(true)}
                 />
               </div>
             ) : (
-              <div className={`w-9 h-9 rounded-xl ${isLight ? 'bg-gradient-to-br from-amber-500 to-amber-600 text-slate-950 shadow-xs' : 'bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 shadow-amber-glow'} flex items-center justify-center transition-all shrink-0`}>
+              <div className="w-9 h-9 rounded-[12px] bg-gradient-to-br from-gold-400 to-gold-600 text-ink-950 shadow-[var(--shadow-gold)] flex items-center justify-center shrink-0">
                 <Sparkles size={18} className="fill-current" />
               </div>
             )}
             <div className="flex items-center gap-1.5">
-              <span className="font-space font-extrabold text-lg sm:text-xl tracking-tight">
+              <span className="font-display font-bold text-base sm:text-lg tracking-tight text-fg">
                 {effectiveName === 'WayaheDigital' ? (
-                  <>Wayahe<span className="text-amber-500">Digital</span></>
+                  <>
+                    Wayahe<span className="text-gold-gradient">Digital</span>
+                  </>
                 ) : (
                   effectiveName
                 )}
               </span>
-              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${isLight ? 'bg-amber-100 text-amber-800 border border-amber-200/80' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'} uppercase tracking-wider hidden sm:inline`}>
+              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-gold-500/15 text-gold-300 border border-gold-500/30 uppercase tracking-wider hidden sm:inline">
                 PRO
               </span>
             </div>
           </button>
 
-          {/* Minimalist Search Input */}
-          <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-sm mx-2">
-            <div className="relative w-full">
-              <Search size={14} className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} />
-              <input
-                type="text"
-                value={navSearchQuery}
-                onChange={(e) => setNavSearchQuery(e.target.value)}
-                placeholder="Cari game, pulsa, token PLN, voucher..."
-                className={`w-full ${isLight ? 'bg-slate-100/80 text-slate-900 placeholder-slate-400 border-slate-200/90 focus:border-amber-500 focus:bg-white' : 'bg-slate-900/60 text-slate-100 placeholder-slate-500 border-white/[0.08] focus:border-amber-400/80 focus:bg-slate-900'} text-xs rounded-full pl-9 pr-14 py-2 border outline-none transition-all font-jakarta shadow-inner`}
-              />
-              <span className={`absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono px-1.5 py-0.5 rounded ${isLight ? 'bg-slate-200/70 text-slate-500' : 'bg-slate-800 text-slate-400'} pointer-events-none`}>
-                ↵
-              </span>
-            </div>
-          </form>
-
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Navigasi utama" className="hidden lg:flex items-center gap-1">
             {[
               { id: 'home', label: 'Beranda' },
               { id: 'pulsa', label: 'Pulsa & Data' },
-              { id: 'wifi', label: 'Voucher WiFi' },
-              { id: 'tg-store', label: 'Toko Telegram', badge: 'Auto' },
-              { id: 'kuota', label: 'Promo' },
+              { id: 'kuota', label: 'Paket Data' },
+              { id: 'wifi', label: 'WiFi' },
+              { id: 'premium', label: 'Premium' },
+              { id: 'tg-store', label: 'Bot Telegram', badge: 'Auto' },
             ].map((tab) => {
               const isActive = currentTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => handleNav(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer font-jakarta flex items-center gap-1.5 ${isActive
-                    ? isLight
-                      ? 'bg-slate-900 text-white shadow-xs'
-                      : 'bg-white/10 text-white border border-white/15'
-                    : isLight
-                      ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-                    }`}
+                  className={`relative px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                    isActive
+                      ? 'bg-ink-800 text-gold-300 border border-gold-500/40 shadow-[var(--shadow-gold)]'
+                      : 'text-fg-muted hover:text-fg hover:bg-ink-800/60'
+                  }`}
                 >
-                  {tab.id === 'tg-store' && <Send size={12} className="text-sky-400" />}
+                  {tab.id === 'tg-store' && <Send size={12} className="text-info" />}
                   <span>{tab.label}</span>
                   {tab.badge && (
-                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                    <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-info/15 text-info border border-info/30">
                       {tab.badge}
                     </span>
                   )}
@@ -159,85 +165,119 @@ export function Navbar({
 
           {/* Right Action Buttons */}
           <div className="flex items-center gap-2">
+            {/* Expandable Search */}
+            <div className="hidden sm:flex items-center">
+              <AnimatePresence initial={false}>
+                {searchExpanded && (
+                  <motion.form
+                    initial={reduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
+                    animate={{ width: 210, opacity: 1 }}
+                    exit={reduced ? { opacity: 0 } : { width: 0, opacity: 0 }}
+                    transition={{ duration: reduced ? 0.01 : 0.22, ease }}
+                    onSubmit={handleSearchSubmit}
+                    className="overflow-hidden mr-1.5"
+                  >
+                    <input
+                      type="text"
+                      value={navSearchQuery}
+                      onChange={(e) => setNavSearchQuery(e.target.value)}
+                      placeholder="Cari game, pulsa, PLN…"
+                      autoFocus
+                      className="w-full h-9 rounded-full bg-ink-900 border border-ink-700 focus:border-violet-500 px-3.5 text-xs text-fg placeholder:text-fg-subtle outline-none"
+                    />
+                  </motion.form>
+                )}
+              </AnimatePresence>
+              <button
+                type="button"
+                onClick={() => setSearchExpanded((v) => !v)}
+                aria-label="Cari produk"
+                className="w-10 h-10 rounded-full border border-ink-700 bg-ink-800/80 hover:border-gold-500/40 text-fg-muted hover:text-fg flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {searchExpanded ? <X size={15} /> : <Search size={15} />}
+              </button>
+            </div>
+
+            {/* Sound Toggle Button */}
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundOn;
+                setSoundOn(next);
+                setSoundEnabled(next);
+                if (next) playSound('tap');
+              }}
+              aria-label={soundOn ? 'Matikan efek suara' : 'Aktifkan efek suara'}
+              title={soundOn ? 'Suara Aktif' : 'Suara Mati'}
+              className="w-10 h-10 rounded-full border border-ink-700 bg-ink-800/80 hover:border-gold-500/40 text-fg-muted hover:text-gold-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            >
+              {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            </button>
 
             {/* Theme Toggle Button */}
             <button
+              type="button"
               onClick={toggleTheme}
               id="navbar-theme-toggle"
-              title={isDark ? "Beralih ke Mode Siang" : "Beralih ke Mode Malam"}
-              className={`w-8 h-8 rounded-full border transition-all cursor-pointer flex items-center justify-center shrink-0 ${isLight
-                ? 'bg-slate-100 hover:bg-slate-200/80 text-slate-600 border-slate-200'
-                : 'bg-slate-900/80 hover:bg-slate-800 text-amber-400 border-white/[0.08]'
-                }`}
-              aria-label="Ganti mode tema"
+              aria-label={isDark ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+              className="w-10 h-10 rounded-full border border-ink-700 bg-ink-800/80 hover:border-gold-500/40 text-gold-400 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              {isDark ? (
-                <Sun size={14} className="transition-transform hover:rotate-45" />
-              ) : (
-                <Moon size={14} className="transition-transform hover:-rotate-12" />
-              )}
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
-            {/* Cek Transaksi Pill */}
+            {/* Lacak Transaksi Desktop */}
             <button
+              type="button"
               onClick={() => handleNav('transaksi')}
               id="navbar-track-order-button"
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all border cursor-pointer font-jakarta ${currentTab === 'transaksi'
-                ? isLight
-                  ? 'bg-slate-900 text-white border-slate-900 font-bold shadow-xs'
-                  : 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold shadow-amber-glow'
-                : isLight
-                  ? 'bg-white text-slate-700 hover:bg-slate-50 border-slate-200'
-                  : 'bg-slate-900/60 text-slate-300 hover:text-white border-white/[0.08] hover:border-white/20'
-                }`}
+              className={`hidden md:inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-full text-xs font-semibold transition-all border cursor-pointer ${
+                currentTab === 'transaksi'
+                  ? 'bg-ink-800 text-gold-300 border-gold-500/40'
+                  : 'bg-ink-800/70 text-fg-muted hover:text-fg border-ink-700 hover:border-ink-600'
+              }`}
             >
-              <ReceiptText size={13} className={currentTab === 'transaksi' ? (isLight ? 'text-white' : 'text-amber-400') : 'text-slate-400'} />
-              <span className="hidden sm:inline">Lacak Pesanan</span>
-              <span className="sm:hidden">Lacak</span>
+              <ReceiptText size={14} className={currentTab === 'transaksi' ? 'text-gold-400' : ''} />
+              <span>Lacak</span>
             </button>
 
             {/* Member Account / Login Pill */}
             {currentUser ? (
               <button
+                type="button"
                 onClick={onOpenAuth}
                 id="navbar-user-btn"
-                className={`inline-flex items-center gap-2 pl-2 pr-3.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer font-jakarta border ${isLight
-                  ? 'bg-slate-100 hover:bg-slate-200/70 border-slate-200 text-slate-800'
-                  : 'bg-slate-900/80 hover:bg-slate-800 border-white/[0.08] text-slate-200'
-                  }`}
+                className="inline-flex items-center gap-2 min-h-[40px] pl-1.5 pr-3.5 py-1 rounded-full bg-ink-800 hover:bg-ink-700/80 border border-gold-500/30 text-fg transition-all cursor-pointer"
               >
-                <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-amber-400 text-slate-950 font-bold flex items-center justify-center text-[10px] shadow-xs">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-gold-500 to-gold-300 text-ink-950 font-display font-bold flex items-center justify-center text-xs shrink-0">
                   {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-[11px] font-bold leading-tight truncate max-w-[80px] sm:max-w-[100px]">
+                  <span className="text-[11px] font-bold leading-tight truncate max-w-[80px]">
                     {currentUser.name.split(' ')[0]}
                   </span>
-                  <span className="text-[9px] text-emerald-500 font-mono leading-tight">
+                  <span className="text-[10px] text-success font-display font-semibold tabular-nums leading-tight">
                     {formatRupiah(currentUser.balance || 0)}
                   </span>
                 </div>
               </button>
             ) : (
               <button
+                type="button"
                 onClick={onOpenAuth}
                 id="navbar-user-btn"
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer font-space bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-premium-sm hover:scale-[1.02] active:scale-95"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 rounded-full text-xs font-display font-bold transition-all cursor-pointer bg-gradient-to-r from-violet-500 to-violet-600 hover:brightness-110 text-white shadow-[var(--shadow-violet)]"
               >
-                <User size={13} />
+                <User size={14} />
                 <span>Masuk</span>
               </button>
             )}
 
-            {/* Mobile Menu Toggle Button */}
+            {/* Mobile Hamburger Button */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              id="mobile-nav-toggle"
-              className={`p-1.5 rounded-full lg:hidden border cursor-pointer transition-colors ${isLight
-                ? 'text-slate-700 hover:bg-slate-100 border-slate-200'
-                : 'text-slate-300 hover:bg-slate-800 border-white/[0.08]'
-                }`}
-              aria-label="Buka Menu"
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Buka menu navigasi"
+              className="lg:hidden w-10 h-10 rounded-full border border-ink-700 bg-ink-800/80 text-fg flex items-center justify-center cursor-pointer"
             >
               {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -245,70 +285,75 @@ export function Navbar({
         </div>
       </div>
 
-      {/* 3. MOBILE DRAWER MENU */}
-      {mobileMenuOpen && (
-        <div className={`lg:hidden ${isLight ? 'bg-white/95 border-b border-slate-200 text-slate-900' : 'bg-[#0E131F]/95 border-b border-white/[0.08] text-[#F8FAFC]'} backdrop-blur-2xl px-4 pt-3 pb-6 space-y-2.5 shadow-premium-lg animate-fadeIn`}>
-          {/* Mobile Search Form */}
-          <form onSubmit={handleSearchSubmit} className="relative w-full mb-3">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={navSearchQuery}
-              onChange={(e) => setNavSearchQuery(e.target.value)}
-              placeholder="Cari voucher, game, paket..."
-              className={`w-full ${isLight ? 'bg-slate-100 text-slate-900 placeholder-slate-400 border-slate-200' : 'bg-slate-900 text-slate-100 placeholder-slate-500 border-white/[0.08]'} text-xs rounded-full pl-9 pr-4 py-2 border outline-none font-jakarta`}
-            />
-          </form>
+      {/* MOBILE DRAWER MENU */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -10 }}
+            transition={{ duration: reduced ? 0.01 : 0.2, ease }}
+            className="lg:hidden glass border-b border-ink-700 px-4 pt-3 pb-5 space-y-3 shadow-2xl"
+          >
+            <form onSubmit={handleSearchSubmit} className="relative w-full">
+              <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle" />
+              <input
+                type="text"
+                value={navSearchQuery}
+                onChange={(e) => setNavSearchQuery(e.target.value)}
+                placeholder="Cari voucher, game, paket data..."
+                className="w-full min-h-[44px] bg-ink-900 text-fg placeholder:text-fg-subtle text-xs rounded-full pl-9 pr-4 border border-ink-700 focus:border-violet-500 outline-none"
+              />
+            </form>
 
-          {/* Quick Nav Links */}
-          <div className="space-y-1">
-            {[
-              { id: 'home', label: 'Beranda Storefront', icon: Zap },
-              { id: 'pulsa', label: 'Pulsa & Kuota Data', icon: Smartphone },
-              { id: 'wifi', label: 'Voucher WiFi RT/RW Net', icon: Radio },
-              { id: 'tg-store', label: 'Toko Bot Telegram (Auto Order)', icon: Send },
-              { id: 'transaksi', label: 'Lacak Status Transaksi', icon: ReceiptText },
-            ].map((item) => {
-              const Icon = item.icon;
-              const isActive = currentTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => handleNav(item.id)}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${isActive
-                    ? isLight
-                      ? 'bg-amber-50 text-amber-900 border border-amber-200'
-                      : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                    : isLight
-                      ? 'text-slate-700 hover:bg-slate-50'
-                      : 'text-slate-300 hover:bg-slate-900'
+            <div className="space-y-1">
+              {[
+                { id: 'home', label: 'Beranda Storefront', icon: Zap },
+                { id: 'pulsa', label: 'Pulsa & Kuota Data', icon: Smartphone },
+                { id: 'wifi', label: 'Voucher WiFi RT/RW Net', icon: Radio },
+                { id: 'premium', label: 'Akun Premium & AI', icon: Sparkles },
+                { id: 'tg-store', label: 'Toko Bot Telegram (Auto Order)', icon: Send },
+                { id: 'transaksi', label: 'Lacak Status Transaksi', icon: ReceiptText },
+              ].map((item) => {
+                const Icon = item.icon;
+                const isActive = currentTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    className={`w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-[14px] text-xs font-semibold transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-gold-500/15 text-gold-300 border border-gold-500/30'
+                        : 'text-fg-muted hover:text-fg hover:bg-ink-800/70'
                     }`}
-                >
-                  <Icon size={16} className={isActive ? 'text-amber-500' : 'text-slate-400'} />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+                  >
+                    <Icon size={16} className={isActive ? 'text-gold-400' : 'text-fg-subtle'} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Admin shortcut */}
-          <div className={`pt-2 border-t ${isLight ? 'border-slate-200' : 'border-white/[0.08]'} flex flex-col gap-1`}>
-            <button
-              onClick={() => {
-                onOpenAdmin();
-                setMobileMenuOpen(false);
-              }}
-              className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium ${isLight ? 'text-slate-600 hover:bg-slate-100' : 'text-slate-400 hover:bg-slate-900'}`}
-            >
-              <div className="flex items-center gap-2">
-                <LayoutDashboard size={14} />
-                <span>Panel Administrator</span>
-              </div>
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      )}
+            <div className="pt-2 border-t border-ink-700/70">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenAdmin();
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-[14px] text-xs font-medium text-fg-muted hover:text-fg hover:bg-ink-800/70 cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <LayoutDashboard size={14} />
+                  <span>Panel Administrator</span>
+                </div>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

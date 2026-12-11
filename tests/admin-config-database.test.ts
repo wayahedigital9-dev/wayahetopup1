@@ -126,7 +126,7 @@ test('public settings load excludes every provider credential including noubu an
 
 test('settings save rejects database failure before runtime or environment changes', async () => {
   let effects = 0; let status = 200; let body: any;
-  const context: any = { requireAdmin() {}, mergeSettings, console, mongoDbService: { getAllState: async () => ({ settings: fixture }), syncEntity: async () => false }, resolveEnvPath: () => { effects++; return ''; }, fs: { existsSync: () => false }, PAKASIR_CONFIG: {}, QIOSPAY_CONFIG: {}, DIGIFLAZZ_CONFIG: {}, pakasirService: { refreshConfig: () => { effects++; } }, digiflazzService: { refreshConfig: () => { effects++; } } };
+  const context: any = { requireAdmin() {}, mergeSettings, console, mongoDbService: { getAllState: async () => ({ settings: fixture }), syncEntity: async () => false }, resolveEnvPath: () => { effects++; return ''; }, fs: { existsSync: () => false }, QIOSPAY_CONFIG: {}, DIGIFLAZZ_CONFIG: {}, digiflazzService: { refreshConfig: () => { effects++; } } };
   const handler = backendRoute('/api/settings/save', context);
   const res: any = { status: (n: number) => { status = n; return res; }, json: (v: any) => { body = v; return res; } };
   await handler({ body: { siteName: 'Rejected' } }, res);
