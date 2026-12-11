@@ -109,18 +109,18 @@ export function detectActiveGateway(): ActiveGateway {
   if (preferred === 'KLIKQRIS' && klikqrisService.isConfigured()) return 'KLIKQRIS';
   if (preferred === 'KIPAY' && kipayService.isConfigured()) return 'KIPAY';
   if (preferred === 'QIOSPAY' && isQiospayActive()) return 'QIOSPAY';
-  if (isQiospayActive()) return 'QIOSPAY';
   if (klikqrisService.isConfigured()) return 'KLIKQRIS';
   if (kipayService.isConfigured()) return 'KIPAY';
-  return 'QRIS';
+  if (isQiospayActive()) return 'QIOSPAY';
+  return 'KLIKQRIS';
 }
 
 export function listActiveGateways(): ActiveGateway[] {
   const list: ActiveGateway[] = [];
-  if (isQiospayActive()) list.push('QIOSPAY');
   if (klikqrisService.isConfigured()) list.push('KLIKQRIS');
   if (kipayService.isConfigured()) list.push('KIPAY');
-  list.push('QRIS');
+  if (isQiospayActive()) list.push('QIOSPAY');
+  if (list.length === 0) list.push('KLIKQRIS');
   return list;
 }
 

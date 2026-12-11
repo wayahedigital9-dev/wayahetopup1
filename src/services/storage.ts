@@ -284,8 +284,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   supportEmail: 'bantuan@wayahedigital.id',
   supportHours: 'Setiap Hari, 06:00 - 23:00 WIB',
   
-  // Payment Gateway (Default Kredensial Resmi WayaheDigital)
-  paymentGatewayProvider: 'QIOSPAY',
+  // Payment Gateway (Default KlikQRIS)
+  paymentGatewayProvider: 'KLIKQRIS',
   isSandbox: false,
   paymentWebhookUrl: '',
   qiospayMerchantCode: '',

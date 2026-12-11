@@ -302,7 +302,7 @@ app.post('/api/orders', async (req: Request, res: Response) => {
 
     const subtotal = Number(product.sellingPrice || dynamicPriceFromReq || 0);
     const adminFee = Number(req.body.adminFee || 0);
-    const activeGateway = (preferredGateway || paymentGatewayProvider || state?.settings?.paymentGatewayProvider || 'QIOSPAY') as any;
+    const activeGateway = (preferredGateway || paymentGatewayProvider || state?.settings?.paymentGatewayProvider || detectActiveGateway() || 'KLIKQRIS') as any;
     const baseAmount = Math.max(0, subtotal - discount + adminFee);
     let paymentReferenceFee = 0;
     let totalAmount = baseAmount;
@@ -407,15 +407,18 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       adminFee,
       discount,
       promoCode: promoCode || '',
-      totalAmount,
+      totalAmount: paymentResult.totalPayment || totalAmount,
       paymentStatus: 'PENDING',
       fulfillmentStatus: 'NOT_STARTED',
       deliveryMethod: product.deliveryMethod || 'INSTANT_ROUTER_INJECTION',
       paymentMethod: paymentResult.vaNumber
         ? `VA ${paymentResult.vaBankName || paymentResult.vaBankCode || ''}`.trim()
         : 'QRIS',
+      paymentGatewayProvider: paymentResult.gateway || activeGateway,
+      paymentToken: paymentResult.token,
       gatewayRefId: paymentResult.token,
       qrString: paymentResult.qrString,
+      qrImage: paymentResult.qrImage,
       paymentLink: paymentResult.redirectUrl,
       vaNumber: paymentResult.vaNumber,
       vaBankCode: paymentResult.vaBankCode,
@@ -554,7 +557,8 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
     const orderGateway = String(order.paymentGatewayProvider || settings.paymentGatewayProvider || '').toUpperCase();
 
     if (orderGateway === 'KLIKQRIS' || (settings.paymentGatewayProvider === 'KLIKQRIS' && klikqrisService.isConfigured())) {
-      const statusRes = await klikqrisService.getOrderStatus(order.id);
+      const lookupId = String(order.invoiceNumber || order.gatewayRefId || order.id).trim();
+      const statusRes = await klikqrisService.getOrderStatus(lookupId);
       if (statusRes.paid) {
         const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KLIKQRIS');
         return res.json({
@@ -3102,14 +3106,38 @@ app.listen(PORT, '127.0.0.1', () => {
   logGatewayStatus();
   console.log('══════════════════════════════════════════════════\n');
 
-  // Background Auto-Reconciliation Worker (Setiap 10 Detik)
+  // Background Auto-Reconciliation Worker (Setiap 15 Detik)
   setInterval(async () => {
     try {
-      await qiospayService.syncAllPendingOrders(prisma, fulfillmentService);
+      const state = await mongoDbService.getAllState();
+      const orders = Array.isArray(state?.orders) ? state.orders : [];
+      const pendingOrders = orders.filter((o: any) => ['PENDING', 'UNPAID'].includes(o.paymentStatus));
+      const now = Date.now();
+      for (const o of pendingOrders) {
+        const ageMs = now - new Date(o.createdAt || 0).getTime();
+        if (ageMs > 30 * 60 * 1000) continue; // Lewati order yang sudah >30 menit
+        const gw = String(o.paymentGatewayProvider || state?.settings?.paymentGatewayProvider || detectActiveGateway()).toUpperCase();
+        if (gw === 'KLIKQRIS' && klikqrisService.isConfigured()) {
+          const lookupId = String(o.invoiceNumber || o.gatewayRefId || o.id).trim();
+          const statusRes = await klikqrisService.getOrderStatus(lookupId).catch(() => null);
+          if (statusRes?.paid) {
+            await reconcileExternalGatewayPaidOrder(o.id, 'KLIKQRIS').catch(() => {});
+          }
+        } else if (gw === 'KIPAY' && kipayService.isConfigured()) {
+          const lookupId = String(o.paymentToken || o.gatewayRefId || o.qiospayRefid || o.id).trim();
+          const statusRes = await kipayService.getOrderStatus(lookupId).catch(() => null);
+          if (statusRes?.paid) {
+            await reconcileExternalGatewayPaidOrder(o.id, 'KIPAY').catch(() => {});
+          }
+        }
+      }
+      if (QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY) {
+        await qiospayService.syncAllPendingOrders(prisma, fulfillmentService);
+      }
     } catch (e: any) {
       // background silent catch
     }
-  }, 10000);
+  }, 15000);
 
   // Background Paid Orders Auto-Fulfill & Stale Processing Queue (Setiap 30 Detik)
   setInterval(async () => {

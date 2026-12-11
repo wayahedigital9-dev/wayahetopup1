@@ -90,7 +90,7 @@ export function CheckoutPage({
   }, []);
 
   const settings = storage.getSettings();
-  const activeProvider = 'QIOSPAY';
+  const activeProvider = settings.paymentGatewayProvider || 'KLIKQRIS';
   const isSystemStopped = settings.systemStatus === 'STOPPED';
 
   const gameMeta = getGameMeta(product);

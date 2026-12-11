@@ -1114,8 +1114,26 @@ export class TelegramBotService {
       });
 
       const qrString = paymentResult.qrString || (paymentResult as any).qr_string || '';
-      const updatedOrder = { ...orderRecord, qrString, gatewayRefId: paymentResult.token };
-      await mongoDbService.saveOrder({ id: orderRecord.id, qrString, gatewayRefId: paymentResult.token }).catch(() => {});
+      const qrImage = paymentResult.qrImage || '';
+      const finalAmount = paymentResult.totalPayment || totalAmount;
+      const updatedOrder = {
+        ...orderRecord,
+        totalAmount: finalAmount,
+        qrString,
+        qrImage,
+        paymentGatewayProvider: paymentResult.gateway || activeGateway,
+        paymentToken: paymentResult.token,
+        gatewayRefId: paymentResult.token,
+      };
+      await mongoDbService.saveOrder({
+        id: orderRecord.id,
+        totalAmount: finalAmount,
+        qrString,
+        qrImage,
+        paymentGatewayProvider: paymentResult.gateway || activeGateway,
+        paymentToken: paymentResult.token,
+        gatewayRefId: paymentResult.token,
+      }).catch(() => {});
 
       const invoiceCaption =
         `🧾 <b>INVOICE PEMBAYARAN WAYAHEDIGITAL</b>\n` +
@@ -1123,7 +1141,7 @@ export class TelegramBotService {
         `No. Invoice: <code>${invoiceNumber}</code>\n` +
         `Layanan: <b>${product.name}</b>\n` +
         `Tujuan: <code>${targetText}</code>\n` +
-        `Total Bayar: <b>${formatRupiah(totalAmount)}</b>\n` +
+        `Total Bayar: <b>${formatRupiah(finalAmount)}</b>\n` +
         `Metode: <b>QRIS Realtime (Semua E-Wallet/Bank)</b>\n` +
         `Batas Waktu: <b>15 Menit</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━\n\n` +
@@ -1137,7 +1155,7 @@ export class TelegramBotService {
         ],
       ];
 
-      // Buat gambar QRIS lokal di server (tanpa layanan pihak ketiga)
+      // Buat atau kirim gambar QRIS (support qrString lokal maupun qrImage data URL / URL dari KlikQRIS)
       if (qrString) {
         await this.sendChatAction(chatId, 'upload_photo');
         const qrisPng = await renderInvoiceImage(updatedOrder, {
@@ -1148,6 +1166,26 @@ export class TelegramBotService {
         }).catch(() => null);
         if (qrisPng) {
           await this.sendPhotoBuffer(chatId, qrisPng, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
+            reply_markup: { inline_keyboard: actionButtons },
+            disable_notification: false,
+          });
+        } else {
+          await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
+        }
+      } else if (qrImage) {
+        await this.sendChatAction(chatId, 'upload_photo');
+        let qrBuf: Buffer | null = null;
+        if (qrImage.startsWith('data:image/')) {
+          const base64Part = qrImage.split(',')[1] || '';
+          if (base64Part) qrBuf = Buffer.from(base64Part, 'base64');
+        } else if (qrImage.startsWith('http')) {
+          const resp = await fetch(qrImage).catch(() => null);
+          if (resp && resp.ok) {
+            qrBuf = Buffer.from(await resp.arrayBuffer());
+          }
+        }
+        if (qrBuf) {
+          await this.sendPhotoBuffer(chatId, qrBuf, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
             reply_markup: { inline_keyboard: actionButtons },
             disable_notification: false,
           });

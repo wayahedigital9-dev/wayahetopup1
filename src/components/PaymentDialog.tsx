@@ -74,7 +74,7 @@ export function PaymentDialog({
   // Virtual Account: nomor VA dikirim server saat order dibuat (channel VA dipilih pembeli).
   const vaNumber = String(order?.vaNumber || '').trim();
   const isVA = vaNumber.length > 0;
-  const gatewayProvider = String(order?.paymentGatewayProvider || settings.paymentGatewayProvider || 'QIOSPAY').toUpperCase();
+  const gatewayProvider = String(order?.paymentGatewayProvider || settings.paymentGatewayProvider || 'KLIKQRIS').toUpperCase();
   const gatewayTitle = gatewayProvider === 'KLIKQRIS'
     ? 'KlikQRIS'
     : gatewayProvider === 'KIPAY'
