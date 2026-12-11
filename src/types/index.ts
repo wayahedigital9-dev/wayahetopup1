@@ -417,6 +417,11 @@ export interface AppSettings {
   qiospayQrString?: string;
   staticQrisString?: string;
 
+  // Ayosel Reseller API
+  ayoselHostApi?: string;
+  ayoselSlug?: string;
+  ayoselApiKey?: string;
+
   // Digiflazz H2H API Config
   digiflazzWebhookUrl?: string;
   digiflazzUser?: string;

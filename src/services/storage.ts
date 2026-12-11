@@ -1608,7 +1608,7 @@ export const storage = {
         const cj = await rb.json().catch(() => null);
         if (cj?._sanitized === true) {
           // Token kadaluarsa — beri tahu user agar login ulang, tapi jangan gagalkan simpan yang sudah berhasil.
-          onShowToast?.('Peringatan', 'Sesi admin hampir kadaluarsa. Silakan login ulang sesaat lagi.', 'warning');
+          console.warn('Sesi admin hampir kadaluarsa. Silakan login ulang sesaat lagi.');
         }
       }
     } catch (_) {}
