@@ -1,5 +1,6 @@
 {
   "activeGateway": "QIOSPAY",
+  "pakasir": {
     "slug": "waroengdigital",
     "apiKey": "cvraC3U3lYVMCwoy4E9eLWapC7Xt9lZ5",
     "webhookSecret": "f7e9369fa52a6c86657c55bbe30dccde",
@@ -7,7 +8,7 @@
     "merchantName": "WAYAHE DIGITAL",
     "nmid": "",
     "qrString": "",
-    "isSandbox": true,
+    "isSandbox": true
   },
   "qiospay": {
     "merchantCode": "QP048797",

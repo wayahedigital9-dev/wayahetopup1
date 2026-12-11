@@ -458,7 +458,9 @@ export const apiAdapter = {
     const endpoints = ['/api/digiflazz/ip-status', 'http://localhost:4000/api/digiflazz/ip-status'];
     for (const url of endpoints) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+        });
         if (res.ok) {
           const json = await res.json();
           if (json && json.data) return json.data;
@@ -480,7 +482,9 @@ export const apiAdapter = {
     const endpoints = ['/api/digiflazz/detect-live-ip', 'http://localhost:4000/api/digiflazz/detect-live-ip'];
     for (const url of endpoints) {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, {
+          credentials: 'same-origin',
+        });
         if (res.ok) {
           const json = await res.json();
           if (json && json.data) return json.data;
@@ -497,6 +501,7 @@ export const apiAdapter = {
       try {
         const res = await fetch(url, {
           method: 'POST',
+          credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
           body: JSON.stringify(params),
         });
