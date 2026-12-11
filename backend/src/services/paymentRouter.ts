@@ -1,16 +1,18 @@
 import { QIOSPAY_CONFIG } from '../config/apikeys.js';
 import { qiospayService } from './qiospay.js';
+import { klikqrisService } from './klikqris.js';
+import { kipayService } from './kipay.js';
 import { mongoDbService } from './mongodbService.js';
 
 /**
  * ╔══════════════════════════════════════════════════════════════╗
- * ║  PAYMENT GATEWAY ROUTER (QIOSPAY QRIS & VIRTUAL ACCOUNT)     ║
+ * ║  PAYMENT GATEWAY ROUTER (QIOSPAY / KLIKQRIS / KIPAY)         ║
  * ║  Menyesuaikan harga produk secara dinamis & real-time        ║
  * ║  Kredensial disimpan aman di backend/.env & database         ║
  * ╚══════════════════════════════════════════════════════════════╝
  */
 
-export type ActiveGateway = 'QIOSPAY' | 'QRIS' | 'NONE';
+export type ActiveGateway = 'QIOSPAY' | 'KLIKQRIS' | 'KIPAY' | 'QRIS' | 'NONE';
 
 export interface PaymentSessionResult {
   gateway: ActiveGateway;
@@ -71,23 +73,53 @@ export function listPaymentChannels(): PaymentChannel[] {
     }
   }
 
+  if (klikqrisService.isConfigured()) {
+    channels.push({
+      id: 'klikqris_qris',
+      gateway: 'KLIKQRIS',
+      kind: 'QRIS',
+      label: 'QRIS KlikQRIS (semua e-wallet & m-banking)',
+      method: 'qris',
+      minAmount: 1000,
+    });
+  }
+
+  if (kipayService.isConfigured()) {
+    channels.push({
+      id: 'kipay_qris',
+      gateway: 'KIPAY',
+      kind: 'QRIS',
+      label: 'QRIS KiPay (semua e-wallet & m-banking)',
+      method: 'qris',
+      minAmount: 1000,
+    });
+  }
+
   return channels;
 }
 
 function isQiospayActive(): boolean {
-  const code = QIOSPAY_CONFIG.MERCHANT_CODE;
-  const key = QIOSPAY_CONFIG.API_KEY;
+  const code = process.env.QIOSPAY_MERCHANT_CODE || QIOSPAY_CONFIG.MERCHANT_CODE;
+  const key = process.env.QIOSPAY_API_KEY || QIOSPAY_CONFIG.API_KEY;
   return Boolean(code && key);
 }
 
 export function detectActiveGateway(): ActiveGateway {
+  const preferred = String(process.env.PAYMENT_GATEWAY_PROVIDER || '').toUpperCase();
+  if (preferred === 'KLIKQRIS' && klikqrisService.isConfigured()) return 'KLIKQRIS';
+  if (preferred === 'KIPAY' && kipayService.isConfigured()) return 'KIPAY';
+  if (preferred === 'QIOSPAY' && isQiospayActive()) return 'QIOSPAY';
   if (isQiospayActive()) return 'QIOSPAY';
+  if (klikqrisService.isConfigured()) return 'KLIKQRIS';
+  if (kipayService.isConfigured()) return 'KIPAY';
   return 'QRIS';
 }
 
 export function listActiveGateways(): ActiveGateway[] {
   const list: ActiveGateway[] = [];
   if (isQiospayActive()) list.push('QIOSPAY');
+  if (klikqrisService.isConfigured()) list.push('KLIKQRIS');
+  if (kipayService.isConfigured()) list.push('KIPAY');
   list.push('QRIS');
   return list;
 }
@@ -111,6 +143,43 @@ export async function createPaymentSession(params: {
   const gateway = params.preferredGateway || detectActiveGateway();
   const requestedMethod = String(params.paymentMethod || '').trim().toLowerCase();
   const qiospayVaMatch = requestedMethod.match(/^va:(\d+)$/);
+
+  if (gateway === 'KLIKQRIS' && !qiospayVaMatch) {
+    const klikRes = await klikqrisService.createTransaction({
+      orderId: params.orderId,
+      amount: dynamicAmount,
+      customerName: params.customerName,
+    });
+    return {
+      gateway: 'KLIKQRIS',
+      token: klikRes.orderId,
+      redirectUrl: klikRes.redirectUrl,
+      qrImage: klikRes.qrImage,
+      fee: klikRes.uniqueAmount,
+      totalPayment: klikRes.totalAmount,
+      expiredAt: klikRes.expiredAt,
+      isDynamic: true,
+      isSandbox: klikRes.isSandbox,
+    };
+  }
+
+  if (gateway === 'KIPAY' && !qiospayVaMatch) {
+    const kipayRes = await kipayService.createTransaction({
+      orderId: params.orderId,
+      amount: dynamicAmount,
+    });
+    return {
+      gateway: 'KIPAY',
+      token: kipayRes.trxId,
+      partnerReff: kipayRes.trxId,
+      qrString: kipayRes.qrString,
+      qrImage: kipayRes.qrUrl,
+      fee: kipayRes.fee,
+      totalPayment: kipayRes.totalAmount,
+      isDynamic: true,
+      isSandbox: kipayRes.isSandbox,
+    };
+  }
 
   if (qiospayVaMatch) {
     const bankCode = qiospayVaMatch[1];
@@ -163,6 +232,12 @@ export function logGatewayStatus(): void {
   console.log('── Payment Gateway Status ────────────────────────');
   if (isQiospayActive()) {
     console.log('  ✅ Qiospay QRIS — Gateway Live Terhubung');
+  }
+  if (klikqrisService.isConfigured()) {
+    console.log('  ✅ KlikQRIS — Gateway Terhubung');
+  }
+  if (kipayService.isConfigured()) {
+    console.log('  ✅ KiPay — Gateway Terhubung');
   }
   console.log(`  🎯 Gateway Utama Aktif: ${detectActiveGateway()}`);
 }

@@ -296,6 +296,21 @@ const DEFAULT_SETTINGS: AppSettings = {
   qiospayQrString: '',
   staticQrisString: '',
 
+  // KlikQRIS Config
+  klikqrisMerchantId: '',
+  klikqrisApiKey: '',
+  klikqrisBaseUrl: 'https://klikqris.com',
+  klikqrisIsSandbox: false,
+  klikqrisMerchantName: 'WAYAHE DIGITAL',
+  klikqrisWebhookUrl: '',
+
+  // KiPay Config
+  kipayApiKey: '',
+  kipayWebhookSecret: '',
+  kipayBaseUrl: 'https://api.kipay.biz.id',
+  kipayMerchantName: 'WAYAHE DIGITAL',
+  kipayWebhookUrl: '',
+
   // Digiflazz H2H (API Keys dikelola aman di Backend .env)
   digiflazzWebhookUrl: '',
   digiflazzUser: '',

@@ -50,6 +50,25 @@ export const QIOSPAY_CONFIG = {
     .filter((bank) => bank.name && bank.code),
 };
 
+// ── 2a-2. KLIKQRIS (https://klikqris.com/pg/dokumentasi) ────────
+export const KLIKQRIS_CONFIG = {
+  MERCHANT_ID: process.env.KLIKQRIS_MERCHANT_ID || '',
+  API_KEY: process.env.KLIKQRIS_API_KEY || '',
+  BASE_URL: process.env.KLIKQRIS_BASE_URL || 'https://klikqris.com',
+  IS_SANDBOX: process.env.KLIKQRIS_SANDBOX === 'true',
+  MERCHANT_NAME: process.env.KLIKQRIS_MERCHANT_NAME || 'WAYAHE DIGITAL',
+  WEBHOOK_URL: process.env.KLIKQRIS_WEBHOOK_URL || '',
+};
+
+// ── 2a-3. KIPAY (https://kipay.biz.id/docs) ─────────────────────
+export const KIPAY_CONFIG = {
+  API_KEY: process.env.KIPAY_API_KEY || '',
+  WEBHOOK_SECRET: process.env.KIPAY_WEBHOOK_SECRET || '',
+  BASE_URL: process.env.KIPAY_BASE_URL || 'https://api.kipay.biz.id',
+  MERCHANT_NAME: process.env.KIPAY_MERCHANT_NAME || 'WAYAHE DIGITAL',
+  WEBHOOK_URL: process.env.KIPAY_WEBHOOK_URL || '',
+};
+
 // ── 2b. DIGIFLAZZ (Pulsa & Paket Data) ─────────────────────────
 // Dapatkan dari: https://member.digiflazz.com → API → Buyer
 export const DIGIFLAZZ_CONFIG = {
@@ -114,6 +133,8 @@ export function validateApiKeys(): { valid: boolean; missing: string[] } {
 
 export default {
   QIOSPAY: QIOSPAY_CONFIG,
+  KLIKQRIS: KLIKQRIS_CONFIG,
+  KIPAY: KIPAY_CONFIG,
   DIGIFLAZZ: DIGIFLAZZ_CONFIG,
   NGROK: NGROK_CONFIG,
   BOT: BOT_CONFIG,

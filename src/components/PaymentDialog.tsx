@@ -74,8 +74,17 @@ export function PaymentDialog({
   // Virtual Account: nomor VA dikirim server saat order dibuat (channel VA dipilih pembeli).
   const vaNumber = String(order?.vaNumber || '').trim();
   const isVA = vaNumber.length > 0;
-  const gatewayTitle = 'Qiospay QRIS';
-  const merchantStoreName = settings.qiospayMerchantName || 'Waroeng Digital QP48797';
+  const gatewayProvider = String(order?.paymentGatewayProvider || settings.paymentGatewayProvider || 'QIOSPAY').toUpperCase();
+  const gatewayTitle = gatewayProvider === 'KLIKQRIS'
+    ? 'KlikQRIS'
+    : gatewayProvider === 'KIPAY'
+    ? 'KiPay QRIS'
+    : 'Qiospay QRIS';
+  const merchantStoreName = gatewayProvider === 'KLIKQRIS'
+    ? (settings.klikqrisMerchantName || 'WAYAHE DIGITAL')
+    : gatewayProvider === 'KIPAY'
+    ? (settings.kipayMerchantName || 'WAYAHE DIGITAL')
+    : (settings.qiospayMerchantName || 'Waroeng Digital QP48797');
   const rawQrString = (order?.qrString || settings.qiospayQrString || settings.staticQrisString || '').trim();
 
   // Render only the QR payload issued for this canonical server order.
@@ -112,8 +121,9 @@ export function PaymentDialog({
 
   const primaryQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=10&data=${encodeURIComponent(activeQRString)}`;
   const fallbackQrUrl = `https://quickchart.io/qr?size=350&text=${encodeURIComponent(activeQRString)}`;
-  // Prioritaskan Data URL lokal langsung dari memori browser, baru fallback ke online image jika diperlukan
-  const activeQrImage = activeQRString ? localQrDataUrl : '';
+  // Prioritaskan Data URL lokal langsung dari memori browser, lalu fallback ke qrImage dari gateway (mis. KlikQRIS / KiPay)
+  const gatewayQrImage = String((order as any)?.qrImage || (order as any)?.qrisImage || '').trim();
+  const activeQrImage = activeQRString ? localQrDataUrl : gatewayQrImage;
 
   const orderId = order?.id;
   const invoiceNumber = order?.invoiceNumber;
@@ -290,7 +300,7 @@ export function PaymentDialog({
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold-500/15 text-gold-300 border border-gold-500/30 uppercase tracking-wider flex items-center gap-1">
-                    <Smartphone size={11} /> Qiospay QRIS
+                    <Smartphone size={11} /> {gatewayTitle}
                   </span>
                 )}
               </div>

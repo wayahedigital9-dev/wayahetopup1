@@ -383,7 +383,22 @@ export function AdminDashboard({
         if (d.qiospayNmid) setQiospayNmid(d.qiospayNmid);
         if (d.qiospayMerchantName) setQiospayMerchantName(d.qiospayMerchantName);
         if (d.qiospayQrString) setQiospayQrString(d.qiospayQrString);
-        setSelectedGatewayProvider('QIOSPAY');
+        if (d.klikqrisMerchantId) setKlikqrisMerchantId(d.klikqrisMerchantId);
+        if (d.klikqrisApiKey) setKlikqrisApiKey(d.klikqrisApiKey);
+        if (d.klikqrisBaseUrl) setKlikqrisBaseUrl(d.klikqrisBaseUrl);
+        if (d.klikqrisIsSandbox !== undefined) setKlikqrisIsSandbox(Boolean(d.klikqrisIsSandbox));
+        if (d.klikqrisMerchantName) setKlikqrisMerchantName(d.klikqrisMerchantName);
+        if (d.klikqrisWebhookUrl) setKlikqrisWebhookUrl(d.klikqrisWebhookUrl);
+        if (d.kipayApiKey) setKipayApiKey(d.kipayApiKey);
+        if (d.kipayWebhookSecret) setKipayWebhookSecret(d.kipayWebhookSecret);
+        if (d.kipayBaseUrl) setKipayBaseUrl(d.kipayBaseUrl);
+        if (d.kipayMerchantName) setKipayMerchantName(d.kipayMerchantName);
+        if (d.kipayWebhookUrl) setKipayWebhookUrl(d.kipayWebhookUrl);
+        if (d.paymentGatewayProvider === 'KLIKQRIS' || d.paymentGatewayProvider === 'KIPAY' || d.paymentGatewayProvider === 'QIOSPAY') {
+          setSelectedGatewayProvider(d.paymentGatewayProvider);
+        } else {
+          setSelectedGatewayProvider('QIOSPAY');
+        }
 
         // Simpan juga ke localStorage agar sinkron
         // Hydration must never POST settings back to the server.
@@ -1024,7 +1039,11 @@ export function AdminDashboard({
       sessionStorage.setItem('wd_admin_env_system_tab', tab);
     } catch (_) {}
   };
-  const [selectedGatewayProvider, setSelectedGatewayProvider] = useState<'QIOSPAY'>('QIOSPAY');
+  const [selectedGatewayProvider, setSelectedGatewayProvider] = useState<'QIOSPAY' | 'KLIKQRIS' | 'KIPAY'>(
+    settings.paymentGatewayProvider === 'KLIKQRIS' || settings.paymentGatewayProvider === 'KIPAY'
+      ? settings.paymentGatewayProvider
+      : 'QIOSPAY'
+  );
   const [serverControlStatus, setServerControlStatus] = useState<'RUNNING' | 'RESTARTING' | 'STOPPED'>('RUNNING');
   const [cpuMetric, setCpuMetric] = useState<string>('0.36%');
   const [ramMetric, setRamMetric] = useState<string>('84 MB');
@@ -1041,6 +1060,25 @@ export function AdminDashboard({
   const [showQiospaySecretKey, setShowQiospaySecretKey] = useState<boolean>(false);
   const [qiospayMutasiLogs, setQiospayMutasiLogs] = useState<any[]>([]);
   const [qiospayMutasiLoading, setQiospayMutasiLoading] = useState<boolean>(false);
+
+  // KlikQRIS Settings State
+  const [klikqrisMerchantId, setKlikqrisMerchantId] = useState<string>(settings.klikqrisMerchantId || '');
+  const [klikqrisApiKey, setKlikqrisApiKey] = useState<string>(settings.klikqrisApiKey || '');
+  const [klikqrisBaseUrl, setKlikqrisBaseUrl] = useState<string>(settings.klikqrisBaseUrl || 'https://klikqris.com');
+  const [klikqrisIsSandbox, setKlikqrisIsSandbox] = useState<boolean>(Boolean(settings.klikqrisIsSandbox));
+  const [klikqrisMerchantName, setKlikqrisMerchantName] = useState<string>(settings.klikqrisMerchantName || 'WAYAHE DIGITAL');
+  const [klikqrisWebhookUrl, setKlikqrisWebhookUrl] = useState<string>(settings.klikqrisWebhookUrl || '');
+  const [klikqrisTestLoading, setKlikqrisTestLoading] = useState<boolean>(false);
+  const [klikqrisTestResult, setKlikqrisTestResult] = useState<string | null>(null);
+
+  // KiPay Settings State
+  const [kipayApiKey, setKipayApiKey] = useState<string>(settings.kipayApiKey || '');
+  const [kipayWebhookSecret, setKipayWebhookSecret] = useState<string>(settings.kipayWebhookSecret || '');
+  const [kipayBaseUrl, setKipayBaseUrl] = useState<string>(settings.kipayBaseUrl || 'https://api.kipay.biz.id');
+  const [kipayMerchantName, setKipayMerchantName] = useState<string>(settings.kipayMerchantName || 'WAYAHE DIGITAL');
+  const [kipayWebhookUrl, setKipayWebhookUrl] = useState<string>(settings.kipayWebhookUrl || '');
+  const [kipayTestLoading, setKipayTestLoading] = useState<boolean>(false);
+  const [kipayTestResult, setKipayTestResult] = useState<string | null>(null);
   const [xapiKeyInput, setXapiKeyInput] = useState<string>('');
   const [xmerchantIdInput, setXmerchantIdInput] = useState<string>('');
   const [staticQrisInput, setStaticQrisInput] = useState<string>('');
@@ -1932,6 +1970,98 @@ export function AdminDashboard({
     onShowToast('Konfigurasi Qiospay Disimpan', 'Kredensial, QRIS dan callback Qiospay berhasil diperbarui', 'success');
   };
 
+  const handleSaveKlikqrisSettings = async (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const updated: AppSettings = {
+      ...settings,
+      klikqrisMerchantId: (klikqrisMerchantId || settings.klikqrisMerchantId || '').trim(),
+      klikqrisApiKey: (klikqrisApiKey || settings.klikqrisApiKey || '').trim(),
+      klikqrisBaseUrl: (klikqrisBaseUrl || settings.klikqrisBaseUrl || 'https://klikqris.com').trim(),
+      klikqrisIsSandbox,
+      klikqrisMerchantName: (klikqrisMerchantName || settings.klikqrisMerchantName || 'WAYAHE DIGITAL').trim(),
+      klikqrisWebhookUrl: (klikqrisWebhookUrl || settings.klikqrisWebhookUrl || '').trim(),
+      paymentGatewayProvider: 'KLIKQRIS',
+    };
+    if (!await persistSettings(updated)) return;
+    setSelectedGatewayProvider('KLIKQRIS');
+    onShowToast('Konfigurasi KlikQRIS Disimpan', 'Kredensial & callback KlikQRIS berhasil disimpan dan diaktifkan.', 'success');
+  };
+
+  const handleTestKlikqrisGateway = async () => {
+    setKlikqrisTestLoading(true);
+    setKlikqrisTestResult(null);
+    try {
+      const res = await fetch('/api/payment/klikqris/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          klikqrisMerchantId,
+          klikqrisApiKey,
+          klikqrisBaseUrl,
+          klikqrisIsSandbox,
+        }),
+      });
+      const json = await res.json();
+      setKlikqrisTestResult(json.message || (json.success ? 'Terhubung ke KlikQRIS' : 'Gagal terhubung'));
+      onShowToast(
+        json.success ? 'Koneksi KlikQRIS Berhasil' : 'Koneksi KlikQRIS Gagal',
+        json.message || '',
+        json.success ? 'success' : 'error'
+      );
+    } catch (err: any) {
+      setKlikqrisTestResult(err?.message || 'Gagal menghubungi server');
+      onShowToast('Error Koneksi KlikQRIS', err?.message || 'Gagal menghubungi server', 'error');
+    } finally {
+      setKlikqrisTestLoading(false);
+    }
+  };
+
+  const handleSaveKipaySettings = async (e?: React.FormEvent | React.MouseEvent) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const updated: AppSettings = {
+      ...settings,
+      kipayApiKey: (kipayApiKey || settings.kipayApiKey || '').trim(),
+      kipayWebhookSecret: (kipayWebhookSecret || settings.kipayWebhookSecret || '').trim(),
+      kipayBaseUrl: (kipayBaseUrl || settings.kipayBaseUrl || 'https://api.kipay.biz.id').trim(),
+      kipayMerchantName: (kipayMerchantName || settings.kipayMerchantName || 'WAYAHE DIGITAL').trim(),
+      kipayWebhookUrl: (kipayWebhookUrl || settings.kipayWebhookUrl || '').trim(),
+      paymentGatewayProvider: 'KIPAY',
+    };
+    if (!await persistSettings(updated)) return;
+    setSelectedGatewayProvider('KIPAY');
+    onShowToast('Konfigurasi KiPay Disimpan', 'Kredensial & webhook KiPay berhasil disimpan dan diaktifkan.', 'success');
+  };
+
+  const handleTestKipayGateway = async () => {
+    setKipayTestLoading(true);
+    setKipayTestResult(null);
+    try {
+      const res = await fetch('/api/payment/kipay/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          kipayApiKey,
+          kipayWebhookSecret,
+          kipayBaseUrl,
+        }),
+      });
+      const json = await res.json();
+      setKipayTestResult(json.message || (json.success ? 'Terhubung ke KiPay' : 'Gagal terhubung'));
+      onShowToast(
+        json.success ? 'Koneksi KiPay Berhasil' : 'Koneksi KiPay Gagal',
+        json.message || '',
+        json.success ? 'success' : 'error'
+      );
+    } catch (err: any) {
+      setKipayTestResult(err?.message || 'Gagal menghubungi server');
+      onShowToast('Error Koneksi KiPay', err?.message || 'Gagal menghubungi server', 'error');
+    } finally {
+      setKipayTestLoading(false);
+    }
+  };
+
   const handleSaveAdminCredentials = async (e?: React.FormEvent | React.MouseEvent) => {
     if (e && typeof e.preventDefault === 'function') {
       e.preventDefault();
@@ -2127,7 +2257,7 @@ export function AdminDashboard({
     }
   };
 
-  const handleToggleActiveGateway = async (gateway: 'QIOSPAY') => {
+  const handleToggleActiveGateway = async (gateway: 'QIOSPAY' | 'KLIKQRIS' | 'KIPAY') => {
     setSelectedGatewayProvider(gateway);
     const updatedSettings: AppSettings = {
       ...settings,
@@ -2135,9 +2265,10 @@ export function AdminDashboard({
     };
     if (!await persistSettings(updatedSettings)) return;
 
+    const label = gateway === 'KLIKQRIS' ? 'KlikQRIS' : gateway === 'KIPAY' ? 'KiPay QRIS' : 'Qiospay QRIS';
     onShowToast(
       'Gateway Pembayaran Diaktifkan',
-      'Qiospay QRIS kini AKTIF sebagai payment gateway utama website.',
+      `${label} kini AKTIF sebagai payment gateway utama website.`,
       'success'
     );
   };
@@ -7052,14 +7183,76 @@ export function AdminDashboard({
                           <div className="text-[10px] text-slate-400 font-mono">qris auto settlement</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
-                              (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY'
+                              (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY'
                                 ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
                                 : 'bg-slate-800/80 text-slate-400 border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${
-                                (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY' ? 'bg-indigo-400' : 'bg-slate-500'
+                                (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY' ? 'bg-indigo-400' : 'bg-slate-500'
                               }`} />
-                              {(settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY' ? 'ACTIVE' : 'STANDBY'}
+                              {(settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY' ? 'ACTIVE' : 'STANDBY'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 2b. KlikQRIS */}
+                        <div
+                          onClick={() => {
+                            setSettingsSubTab('PAYMENT_GATEWAY');
+                            setSelectedGatewayProvider('KLIKQRIS');
+                          }}
+                          className={`p-4 rounded-2xl bg-[#090E1B] border transition-all cursor-pointer relative group ${
+                            settingsSubTab === 'PAYMENT_GATEWAY' && selectedGatewayProvider === 'KLIKQRIS'
+                              ? 'border-2 border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.35)] bg-gradient-to-b from-[#08202B] to-[#090E1B]'
+                              : 'border-slate-800 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                            <QrCode size={18} />
+                          </div>
+                          <div className="font-extrabold text-xs text-white">KlikQRIS</div>
+                          <div className="text-[10px] text-slate-400 font-mono">klikqris.com/pg</div>
+                          <div className="mt-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
+                              settings.paymentGatewayProvider === 'KLIKQRIS'
+                                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                            }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${
+                                settings.paymentGatewayProvider === 'KLIKQRIS' ? 'bg-cyan-400' : 'bg-slate-500'
+                              }`} />
+                              {settings.paymentGatewayProvider === 'KLIKQRIS' ? 'ACTIVE' : 'STANDBY'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 2c. KiPay QRIS */}
+                        <div
+                          onClick={() => {
+                            setSettingsSubTab('PAYMENT_GATEWAY');
+                            setSelectedGatewayProvider('KIPAY');
+                          }}
+                          className={`p-4 rounded-2xl bg-[#090E1B] border transition-all cursor-pointer relative group ${
+                            settingsSubTab === 'PAYMENT_GATEWAY' && selectedGatewayProvider === 'KIPAY'
+                              ? 'border-2 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.35)] bg-gradient-to-b from-[#091A33] to-[#090E1B]'
+                              : 'border-slate-800 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                            <Wallet size={18} />
+                          </div>
+                          <div className="font-extrabold text-xs text-white">KiPay QRIS</div>
+                          <div className="text-[10px] text-slate-400 font-mono">kipay.biz.id/docs</div>
+                          <div className="mt-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
+                              settings.paymentGatewayProvider === 'KIPAY'
+                                ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                            }`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${
+                                settings.paymentGatewayProvider === 'KIPAY' ? 'bg-blue-400' : 'bg-slate-500'
+                              }`} />
+                              {settings.paymentGatewayProvider === 'KIPAY' ? 'ACTIVE' : 'STANDBY'}
                             </span>
                           </div>
                         </div>
@@ -7537,33 +7730,39 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <div className="flex items-center gap-2">
                             <span className="text-[11px] font-bold text-slate-400">Gateway Aktif:</span>
                             <span className={`text-xs px-3 py-1 rounded-full font-bold border flex items-center gap-1.5 ${
-                              false
+                              settings.paymentGatewayProvider === 'KLIKQRIS'
+                                ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.3)]'
+                                : settings.paymentGatewayProvider === 'KIPAY'
                                 ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-[0_0_12px_rgba(59,130,246,0.3)]'
                                 : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 shadow-[0_0_12px_rgba(99,102,241,0.3)]'
                             }`}>
                               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping inline-block" />
-                              {false ? 'QIOSPAY QRIS (AKTIF)' : 'QIOSPAY QRIS (AKTIF)'}
+                              {settings.paymentGatewayProvider === 'KLIKQRIS'
+                                ? 'KLIKQRIS (AKTIF)'
+                                : settings.paymentGatewayProvider === 'KIPAY'
+                                ? 'KIPAY QRIS (AKTIF)'
+                                : 'QIOSPAY QRIS (AKTIF)'}
                             </span>
                           </div>
                         </div>
 
-                        {/* Dual ON/OFF Toggle Cards */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {/* Card 2: Qiospay QRIS */}
+                        {/* Switcher Cards (Single-Active) */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {/* Card 1: Qiospay QRIS */}
                           <div
                             onClick={() => {
                               setSelectedGatewayProvider('QIOSPAY');
                               handleToggleActiveGateway('QIOSPAY');
                             }}
                             className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                              (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY'
+                              (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY'
                                 ? 'bg-indigo-950/50 border-indigo-500 shadow-[0_0_20px_rgba(99,102,241,0.25)] ring-1 ring-indigo-500/50'
-                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-60 hover:opacity-90'
+                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <div className={`p-2.5 rounded-xl ${
-                                (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY'
+                                (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY'
                                   ? 'bg-indigo-600 text-white shadow-md'
                                   : 'bg-slate-800 text-slate-400'
                               }`}>
@@ -7572,7 +7771,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <div>
                                 <div className="flex items-center gap-2">
                                   <h4 className="text-xs font-bold text-white">Qiospay QRIS</h4>
-                                  {(settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY' ? (
+                                  {(settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY' ? (
                                     <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                                       ON (Aktif)
                                     </span>
@@ -7583,12 +7782,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   )}
                                 </div>
                                 <p className="text-[10.5px] text-slate-400">
-                                  QRIS Real-time Settlement & Telegram Bot
+                                  QRIS Real-time & Virtual Account
                                 </p>
                               </div>
                             </div>
 
-                            {/* Switch Button */}
                             <button
                               type="button"
                               onClick={(e) => {
@@ -7597,13 +7795,129 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 handleToggleActiveGateway('QIOSPAY');
                               }}
                               className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                                (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY'
+                                (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY'
                                   ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.6)]'
                                   : 'bg-slate-700'
                               }`}
                             >
                               <span className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
-                                (settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY' ? 'left-7' : 'left-1'
+                                (settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY' ? 'left-7' : 'left-1'
+                              }`} />
+                            </button>
+                          </div>
+
+                          {/* Card 2: KlikQRIS */}
+                          <div
+                            onClick={() => {
+                              setSelectedGatewayProvider('KLIKQRIS');
+                              handleToggleActiveGateway('KLIKQRIS');
+                            }}
+                            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
+                              settings.paymentGatewayProvider === 'KLIKQRIS'
+                                ? 'bg-cyan-950/50 border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
+                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className={`p-2.5 rounded-xl ${
+                                settings.paymentGatewayProvider === 'KLIKQRIS'
+                                  ? 'bg-cyan-600 text-white shadow-md'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}>
+                                <QrCode size={20} />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="text-xs font-bold text-white">KlikQRIS</h4>
+                                  {settings.paymentGatewayProvider === 'KLIKQRIS' ? (
+                                    <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                      ON (Aktif)
+                                    </span>
+                                  ) : (
+                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">
+                                      OFF (Standby)
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10.5px] text-slate-400">
+                                  QRIS Dinamis Otomatis (klikqris.com)
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedGatewayProvider('KLIKQRIS');
+                                handleToggleActiveGateway('KLIKQRIS');
+                              }}
+                              className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                                settings.paymentGatewayProvider === 'KLIKQRIS'
+                                  ? 'bg-cyan-500 shadow-[0_0_10px_rgba(6,182,212,0.6)]'
+                                  : 'bg-slate-700'
+                              }`}
+                            >
+                              <span className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
+                                settings.paymentGatewayProvider === 'KLIKQRIS' ? 'left-7' : 'left-1'
+                              }`} />
+                            </button>
+                          </div>
+
+                          {/* Card 3: KiPay QRIS */}
+                          <div
+                            onClick={() => {
+                              setSelectedGatewayProvider('KIPAY');
+                              handleToggleActiveGateway('KIPAY');
+                            }}
+                            className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
+                              settings.paymentGatewayProvider === 'KIPAY'
+                                ? 'bg-blue-950/50 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.25)] ring-1 ring-blue-500/50'
+                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className={`p-2.5 rounded-xl ${
+                                settings.paymentGatewayProvider === 'KIPAY'
+                                  ? 'bg-blue-600 text-white shadow-md'
+                                  : 'bg-slate-800 text-slate-400'
+                              }`}>
+                                <Wallet size={20} />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h4 className="text-xs font-bold text-white">KiPay QRIS</h4>
+                                  {settings.paymentGatewayProvider === 'KIPAY' ? (
+                                    <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                      ON (Aktif)
+                                    </span>
+                                  ) : (
+                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">
+                                      OFF (Standby)
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10.5px] text-slate-400">
+                                  QRIS Instan & HMAC Webhook (kipay.biz.id)
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedGatewayProvider('KIPAY');
+                                handleToggleActiveGateway('KIPAY');
+                              }}
+                              className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+                                settings.paymentGatewayProvider === 'KIPAY'
+                                  ? 'bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.6)]'
+                                  : 'bg-slate-700'
+                              }`}
+                            >
+                              <span className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
+                                settings.paymentGatewayProvider === 'KIPAY' ? 'left-7' : 'left-1'
                               }`} />
                             </button>
                           </div>
@@ -7612,8 +7926,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                       {/* Tab Navigasi Form Konfigurasi */}
                       <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-[#0B101E] border border-slate-800 rounded-2xl">
-                        <div className="flex items-center gap-2">
-
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedGatewayProvider('QIOSPAY')}
@@ -7625,7 +7938,43 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           >
                             <Smartphone size={15} className={selectedGatewayProvider === 'QIOSPAY' ? 'text-white' : 'text-indigo-400'} />
                             <span>Form Kredensial Qiospay</span>
-                            {(settings.paymentGatewayProvider || selectedGatewayProvider) === 'QIOSPAY' && (
+                            {(settings.paymentGatewayProvider || 'QIOSPAY') === 'QIOSPAY' && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                ACTIVE
+                              </span>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedGatewayProvider('KLIKQRIS')}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                              selectedGatewayProvider === 'KLIKQRIS'
+                                ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-lg shadow-cyan-500/25'
+                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <QrCode size={15} className={selectedGatewayProvider === 'KLIKQRIS' ? 'text-white' : 'text-cyan-400'} />
+                            <span>Form Kredensial KlikQRIS</span>
+                            {settings.paymentGatewayProvider === 'KLIKQRIS' && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                                ACTIVE
+                              </span>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setSelectedGatewayProvider('KIPAY')}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                              selectedGatewayProvider === 'KIPAY'
+                                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25'
+                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                            }`}
+                          >
+                            <Wallet size={15} className={selectedGatewayProvider === 'KIPAY' ? 'text-white' : 'text-blue-400'} />
+                            <span>Form Kredensial KiPay</span>
+                            {settings.paymentGatewayProvider === 'KIPAY' && (
                               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                                 ACTIVE
                               </span>
@@ -7936,6 +8285,338 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           )}
                         </div>
                       </div>
+                      )}
+
+                      {/* === 3. KLIKQRIS PANEL === */}
+                      {selectedGatewayProvider === 'KLIKQRIS' && (
+                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6 animate-fadeIn">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                            <div>
+                              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                                <QrCode size={16} className="text-cyan-400" />
+                                <span>KlikQRIS Payment Gateway Configuration</span>
+                              </h3>
+                              <p className="text-[11px] text-slate-400">
+                                Integrasi QRIS Dinamis via <a href="https://klikqris.com/pg/dokumentasi" target="_blank" rel="noreferrer" className="text-cyan-400 underline">klikqris.com/pg/dokumentasi</a> (header <code className="text-cyan-300">x-api-key</code> &amp; <code className="text-cyan-300">id_merchant</code>).
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleTestKlikqrisGateway}
+                              disabled={klikqrisTestLoading}
+                              className="px-3.5 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 self-start sm:self-auto shadow-xs"
+                            >
+                              <RefreshCw size={13} className={klikqrisTestLoading ? 'animate-spin text-cyan-400' : ''} />
+                              <span>{klikqrisTestLoading ? 'Memeriksa...' : 'Test Koneksi KlikQRIS'}</span>
+                            </button>
+                          </div>
+
+                          {klikqrisTestResult && (
+                            <div className="p-3.5 rounded-2xl bg-cyan-950/40 border border-cyan-500/40 text-xs font-semibold text-cyan-300 flex items-center justify-between animate-fadeIn">
+                              <span>{klikqrisTestResult}</span>
+                              <span className="text-[10px] text-cyan-400 bg-cyan-500/20 px-2 py-0.5 rounded-full font-bold">Terverifikasi</span>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>ID Merchant (id_merchant)</span>
+                                <span className="text-[10px] text-cyan-400 font-mono">Wajib</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={klikqrisMerchantId}
+                                onChange={(e) => {
+                                  setKlikqrisMerchantId(e.target.value);
+                                  setSettings({ ...settings, klikqrisMerchantId: e.target.value });
+                                }}
+                                placeholder="Contoh: MRC-12345"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>API Key (x-api-key)</span>
+                                <span className="text-[10px] text-emerald-400 font-mono flex items-center gap-1">
+                                  <ShieldCheck size={11} />
+                                  <span>Tersimpan di Backend</span>
+                                </span>
+                              </label>
+                              <input
+                                type="password"
+                                value={klikqrisApiKey}
+                                onChange={(e) => {
+                                  setKlikqrisApiKey(e.target.value);
+                                  setSettings({ ...settings, klikqrisApiKey: e.target.value });
+                                }}
+                                placeholder={klikqrisApiKey ? '••••••••••••••••' : 'Masukkan x-api-key KlikQRIS'}
+                                autoComplete="new-password"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Nama Toko / Merchant</span>
+                                <span className="text-[10px] text-slate-400 font-mono">Opsional</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={klikqrisMerchantName}
+                                onChange={(e) => {
+                                  setKlikqrisMerchantName(e.target.value);
+                                  setSettings({ ...settings, klikqrisMerchantName: e.target.value });
+                                }}
+                                placeholder="WAYAHE DIGITAL"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Base URL API KlikQRIS</span>
+                                <span className="text-[10px] text-slate-400 font-mono">Default: klikqris.com</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={klikqrisBaseUrl}
+                                onChange={(e) => {
+                                  setKlikqrisBaseUrl(e.target.value);
+                                  setSettings({ ...settings, klikqrisBaseUrl: e.target.value });
+                                }}
+                                placeholder="https://klikqris.com"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+
+                            <div className="md:col-span-2 flex items-center justify-between p-4 rounded-2xl bg-[#060A14] border border-slate-800">
+                              <div>
+                                <div className="text-xs font-bold text-white">Mode Environment KlikQRIS</div>
+                                <p className="text-[10.5px] text-slate-400">
+                                  Aktifkan Sandbox untuk pengujian ke <code className="text-cyan-300">/api/sandbox/qris/create</code>, matikan untuk Production (<code className="text-cyan-300">/api/qris/create</code>).
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = !klikqrisIsSandbox;
+                                  setKlikqrisIsSandbox(next);
+                                  setSettings({ ...settings, klikqrisIsSandbox: next });
+                                }}
+                                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                  klikqrisIsSandbox
+                                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                }`}
+                              >
+                                {klikqrisIsSandbox ? 'SANDBOX MODE' : 'PRODUCTION MODE'}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2 p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30">
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                                <ShieldCheck size={15} className="text-cyan-400" />
+                                <span>URL Webhook Callback KlikQRIS</span>
+                              </label>
+                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">
+                                POST JSON
+                              </span>
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                              <input
+                                type="text"
+                                readOnly
+                                value={`${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/klikqris`}
+                                className="flex-1 px-4 py-3 bg-[#060A14] border border-cyan-500/40 rounded-xl text-xs text-cyan-200 font-mono select-all"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleCopyClipboard(
+                                  `${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/klikqris`,
+                                  'URL Webhook KlikQRIS'
+                                )}
+                                className="px-4 py-3 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                              >
+                                <Copy size={14} />
+                                <span>Salin URL Webhook</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="pt-2 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={handleSaveKlikqrisSettings}
+                              className="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-cyan-950/40 cursor-pointer transition-all"
+                            >
+                              <Save size={14} />
+                              <span>Simpan &amp; Aktifkan KlikQRIS</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* === 4. KIPAY PANEL === */}
+                      {selectedGatewayProvider === 'KIPAY' && (
+                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6 animate-fadeIn">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                            <div>
+                              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                                <Wallet size={16} className="text-blue-400" />
+                                <span>KiPay QRIS Payment Gateway Configuration</span>
+                              </h3>
+                              <p className="text-[11px] text-slate-400">
+                                Integrasi QRIS Real-time via <a href="https://kipay.biz.id/docs" target="_blank" rel="noreferrer" className="text-blue-400 underline">kipay.biz.id/docs</a> (<code className="text-blue-300">POST /api/pay/&#123;apiKey&#125;/transactions</code> &amp; HMAC-SHA256 webhook).
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleTestKipayGateway}
+                              disabled={kipayTestLoading}
+                              className="px-3.5 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 self-start sm:self-auto shadow-xs"
+                            >
+                              <RefreshCw size={13} className={kipayTestLoading ? 'animate-spin text-blue-400' : ''} />
+                              <span>{kipayTestLoading ? 'Memeriksa...' : 'Test Koneksi KiPay'}</span>
+                            </button>
+                          </div>
+
+                          {kipayTestResult && (
+                            <div className="p-3.5 rounded-2xl bg-blue-950/40 border border-blue-500/40 text-xs font-semibold text-blue-300 flex items-center justify-between animate-fadeIn">
+                              <span>{kipayTestResult}</span>
+                              <span className="text-[10px] text-blue-400 bg-blue-500/20 px-2 py-0.5 rounded-full font-bold">Terverifikasi</span>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Project API Key KiPay</span>
+                                <span className="text-[10px] text-blue-400 font-mono">Wajib (apg_...)</span>
+                              </label>
+                              <input
+                                type="password"
+                                value={kipayApiKey}
+                                onChange={(e) => {
+                                  setKipayApiKey(e.target.value);
+                                  setSettings({ ...settings, kipayApiKey: e.target.value });
+                                }}
+                                placeholder={kipayApiKey ? '••••••••••••••••' : 'Masukkan apg_your_project_key'}
+                                autoComplete="new-password"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                              <p className="text-[10px] text-slate-500">
+                                Kunci proyek dari dashboard KiPay (Sandbox atau Production).
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Webhook Secret (whsec_...)</span>
+                                <span className="text-[10px] text-amber-400 font-mono flex items-center gap-1">
+                                  <ShieldCheck size={11} />
+                                  <span>HMAC-SHA256</span>
+                                </span>
+                              </label>
+                              <input
+                                type="password"
+                                value={kipayWebhookSecret}
+                                onChange={(e) => {
+                                  setKipayWebhookSecret(e.target.value);
+                                  setSettings({ ...settings, kipayWebhookSecret: e.target.value });
+                                }}
+                                placeholder={kipayWebhookSecret ? '••••••••••••••••' : 'Masukkan whsec_... dari dashboard KiPay'}
+                                autoComplete="new-password"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                              <p className="text-[10px] text-slate-500">
+                                Digunakan untuk memverifikasi header <code className="text-blue-300">X-Webhook-Signature</code>.
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Nama Toko / Merchant</span>
+                                <span className="text-[10px] text-slate-400 font-mono">Opsional</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={kipayMerchantName}
+                                onChange={(e) => {
+                                  setKipayMerchantName(e.target.value);
+                                  setSettings({ ...settings, kipayMerchantName: e.target.value });
+                                }}
+                                placeholder="WAYAHE DIGITAL"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                                <span>Base URL API KiPay</span>
+                                <span className="text-[10px] text-slate-400 font-mono">Default: api.kipay.biz.id</span>
+                              </label>
+                              <input
+                                type="text"
+                                value={kipayBaseUrl}
+                                onChange={(e) => {
+                                  setKipayBaseUrl(e.target.value);
+                                  setSettings({ ...settings, kipayBaseUrl: e.target.value });
+                                }}
+                                placeholder="https://api.kipay.biz.id"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-2 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30">
+                            <div className="flex items-center justify-between">
+                              <label className="text-xs font-bold text-blue-300 flex items-center gap-1.5">
+                                <ShieldCheck size={15} className="text-blue-400" />
+                                <span>URL Webhook Resmi KiPay (transaction.paid)</span>
+                              </label>
+                              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">
+                                HMAC Verified
+                              </span>
+                            </div>
+                            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                              <input
+                                type="text"
+                                readOnly
+                                value={`${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/kipay`}
+                                className="flex-1 px-4 py-3 bg-[#060A14] border border-blue-500/40 rounded-xl text-xs text-blue-200 font-mono select-all"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleCopyClipboard(
+                                  `${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/kipay`,
+                                  'URL Webhook KiPay'
+                                )}
+                                className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                              >
+                                <Copy size={14} />
+                                <span>Salin URL Webhook</span>
+                              </button>
+                            </div>
+                            <p className="text-[10.5px] text-blue-200/70 leading-relaxed">
+                              Tempelkan URL di atas ke menu Webhook pada dashboard KiPay untuk menerima event <strong>transaction.paid</strong> secara otomatis.
+                            </p>
+                          </div>
+
+                          <div className="pt-2 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={handleSaveKipaySettings}
+                              className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-blue-950/40 cursor-pointer transition-all"
+                            >
+                              <Save size={14} />
+                              <span>Simpan &amp; Aktifkan KiPay</span>
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
                   )}

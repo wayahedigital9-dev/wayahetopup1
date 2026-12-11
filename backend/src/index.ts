@@ -23,6 +23,8 @@ import {
 } from './services/digiflazz.js';
 import { FulfillmentService } from './services/fulfillment.js';
 import { qiospayService } from './services/qiospay.js';
+import { klikqrisService } from './services/klikqris.js';
+import { kipayService } from './services/kipay.js';
 import { ngrokService } from './services/ngrok.js';
 import { mongoDbService } from './services/mongodbService.js';
 import { supabaseService, sanitizeSupabaseUrl } from './services/supabaseService.js';
@@ -42,6 +44,8 @@ import {
   validateApiKeys,
   DIGIFLAZZ_CONFIG,
   QIOSPAY_CONFIG,
+  KLIKQRIS_CONFIG,
+  KIPAY_CONFIG,
   NGROK_CONFIG,
   BOT_CONFIG,
 } from './config/apikeys.js';
@@ -547,6 +551,51 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
       return res.json({ success: true, paymentStatus: 'PAID', fulfillmentStatus: order.fulfillmentStatus, order, diagnosticCode: 'VERIFIED' });
     }
     const settings = await mongoDbService.getSettingsFromDatabase();
+    const orderGateway = String(order.paymentGatewayProvider || settings.paymentGatewayProvider || '').toUpperCase();
+
+    if (orderGateway === 'KLIKQRIS' || (settings.paymentGatewayProvider === 'KLIKQRIS' && klikqrisService.isConfigured())) {
+      const statusRes = await klikqrisService.getOrderStatus(order.id);
+      if (statusRes.paid) {
+        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KLIKQRIS');
+        return res.json({
+          success: true,
+          paymentStatus: 'PAID',
+          fulfillmentStatus: reconciled?.fulfillmentStatus || order.fulfillmentStatus,
+          order: reconciled || order,
+          diagnosticCode: 'VERIFIED_KLIKQRIS',
+        });
+      }
+      return res.json({
+        success: true,
+        paymentStatus: order.paymentStatus || 'UNPAID',
+        fulfillmentStatus: order.fulfillmentStatus,
+        gatewayStatus: statusRes.status,
+        order,
+      });
+    }
+
+    if (orderGateway === 'KIPAY' || (settings.paymentGatewayProvider === 'KIPAY' && kipayService.isConfigured())) {
+      const lookupId = String(order.paymentToken || order.qiospayRefid || order.id).trim();
+      const statusRes = await kipayService.getOrderStatus(lookupId);
+      if (statusRes.paid) {
+        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KIPAY');
+        return res.json({
+          success: true,
+          paymentStatus: 'PAID',
+          fulfillmentStatus: reconciled?.fulfillmentStatus || order.fulfillmentStatus,
+          order: reconciled || order,
+          diagnosticCode: 'VERIFIED_KIPAY',
+        });
+      }
+      return res.json({
+        success: true,
+        paymentStatus: order.paymentStatus || 'UNPAID',
+        fulfillmentStatus: order.fulfillmentStatus,
+        gatewayStatus: statusRes.status,
+        order,
+      });
+    }
+
     if (!settings.qiospayMerchantCode || !settings.qiospayApiKey) {
       return res.status(503).json({ success: false, message: 'Konfigurasi gateway di dashboard admin belum lengkap.' });
     }
@@ -1047,6 +1096,8 @@ app.get('/api/system/gateway-status', (req: Request, res: Response) => {
         configured: Boolean(QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY),
         merchantCode: QIOSPAY_CONFIG.MERCHANT_CODE,
       },
+      klikqris: klikqrisService.getConfigSummary(),
+      kipay: kipayService.getConfigSummary(),
       digiflazz: {
         configured: Boolean(DIGIFLAZZ_CONFIG.USERNAME && DIGIFLAZZ_CONFIG.API_KEY),
         username: DIGIFLAZZ_CONFIG.USERNAME,
@@ -1081,6 +1132,21 @@ app.get('/api/settings/gateway-info', (req: Request, res: Response) => {
       qrString: isAdmin ? (QIOSPAY_CONFIG.QRIS_STRING || '') : maskQr(QIOSPAY_CONFIG.QRIS_STRING || ''),
       hasApiKey: Boolean(QIOSPAY_CONFIG.API_KEY),
       hasSecretKey: Boolean(QIOSPAY_CONFIG.SECRET_KEY),
+    },
+    klikqris: {
+      configured: klikqrisService.isConfigured(),
+      merchantId: KLIKQRIS_CONFIG.MERCHANT_ID || '',
+      merchantName: KLIKQRIS_CONFIG.MERCHANT_NAME || '',
+      baseUrl: KLIKQRIS_CONFIG.BASE_URL || 'https://klikqris.com',
+      isSandbox: Boolean(KLIKQRIS_CONFIG.IS_SANDBOX),
+      hasApiKey: Boolean(KLIKQRIS_CONFIG.API_KEY),
+    },
+    kipay: {
+      configured: kipayService.isConfigured(),
+      merchantName: KIPAY_CONFIG.MERCHANT_NAME || '',
+      baseUrl: KIPAY_CONFIG.BASE_URL || 'https://api.kipay.biz.id',
+      hasApiKey: Boolean(KIPAY_CONFIG.API_KEY),
+      hasWebhookSecret: Boolean(KIPAY_CONFIG.WEBHOOK_SECRET),
     },
   });
 });
@@ -1624,6 +1690,218 @@ app.post('/api/callback/accept', handleQiospayCallback);
 app.post('/api/callback/qiospay', handleQiospayCallback);
 app.post('/api/payment/webhook', handleQiospayCallback);
 app.post('/api/payment/notification', handleQiospayCallback);
+
+async function reconcileExternalGatewayPaidOrder(
+  orderIdentifier: string,
+  gatewayProvider: 'KLIKQRIS' | 'KIPAY',
+  paidAtInput?: string,
+  gatewayRefId?: string
+): Promise<any | null> {
+  const cleanId = String(orderIdentifier || '').trim();
+  if (!cleanId) return null;
+
+  const state = await mongoDbService.getAllState();
+  const orders = Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {});
+  const targetOrder: any = orders.find(
+    (o: any) =>
+      o.id === cleanId ||
+      o.invoiceNumber === cleanId ||
+      o.paymentToken === cleanId ||
+      o.qiospayRefid === cleanId
+  );
+  if (!targetOrder) return null;
+
+  if (targetOrder.paymentStatus === 'PAID') {
+    return targetOrder;
+  }
+
+  const nowIso = new Date().toISOString();
+  const paidAt = paidAtInput || nowIso;
+  const paymentPatch: Record<string, any> = {
+    id: targetOrder.id,
+    invoiceNumber: targetOrder.invoiceNumber,
+    paymentStatus: 'PAID',
+    paidAt,
+    paymentGatewayProvider: gatewayProvider,
+    paymentMethod: targetOrder.paymentMethod || `${gatewayProvider}_QRIS`,
+    qiospayIssuer: gatewayProvider,
+    qiospayPaidAt: paidAt,
+    updatedAt: nowIso,
+  };
+  if (gatewayRefId) {
+    paymentPatch.qiospayRefid = gatewayRefId;
+  }
+
+  let updatedOrder = { ...targetOrder, ...paymentPatch };
+  await mongoDbService.saveOrder(paymentPatch);
+  try {
+    const canonicalState = await mongoDbService.getAllState();
+    const canonical = (canonicalState.orders || []).find(
+      (o: any) => o.id === targetOrder.id || o.invoiceNumber === targetOrder.invoiceNumber
+    );
+    if (canonical) updatedOrder = { ...updatedOrder, ...canonical, ...paymentPatch };
+  } catch (_) {}
+
+  await supabaseService.saveOrder(updatedOrder).catch(() => {});
+  emitOrderEvent('PAYMENT_PAID', updatedOrder.id).catch(() => {});
+  pushNotificationService
+    .sendPaymentSuccessNotification({
+      id: updatedOrder.id,
+      invoiceNumber: updatedOrder.invoiceNumber,
+      productName: updatedOrder.productName || 'Produk Digital',
+      totalAmount: updatedOrder.totalAmount || 0,
+      paidAt,
+    })
+    .catch(() => {});
+
+  fulfillmentService.fulfillOrder(updatedOrder.id).catch((err: any) => {
+    console.warn(`[${gatewayProvider} Fulfillment Notice]:`, err?.message || err);
+  });
+
+  return updatedOrder;
+}
+
+const handleKlikqrisWebhook = async (req: Request, res: Response) => {
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    const payload = body.data || body;
+    const orderId = String(payload.order_id || payload.orderId || '').trim();
+    const status = String(payload.status || '').toUpperCase();
+    const paidAt = payload.paid_at || payload.paidAt || undefined;
+
+    console.log('[KLIKQRIS WEBHOOK]', { orderId, status });
+
+    if (!orderId) {
+      return res.status(200).json({ status: true, message: 'Acknowledged without order_id' });
+    }
+
+    if (status === 'PAID' || status === 'SUCCESS' || status === 'SETTLEMENT') {
+      if (klikqrisService.isConfigured()) {
+        const verified = await klikqrisService.getOrderStatus(orderId).catch(() => null);
+        if (verified && verified.ok && !verified.paid) {
+          return res.status(200).json({ status: false, message: 'Order not yet paid on KlikQRIS' });
+        }
+      }
+      await reconcileExternalGatewayPaidOrder(orderId, 'KLIKQRIS', paidAt);
+    }
+
+    return res.status(200).json({ status: true, message: 'Webhook KlikQRIS diterima' });
+  } catch (err: any) {
+    console.error('[KLIKQRIS WEBHOOK ERROR]:', err?.message || err);
+    return res.status(500).json({ status: false, message: 'Gagal memproses webhook KlikQRIS' });
+  }
+};
+
+const handleKipayWebhook = async (req: Request, res: Response) => {
+  try {
+    const rawBody = (req as any).rawBody
+      ? Buffer.isBuffer((req as any).rawBody)
+        ? (req as any).rawBody.toString('utf8')
+        : String((req as any).rawBody)
+      : typeof req.body === 'string'
+        ? req.body
+        : JSON.stringify(req.body || {});
+
+    const eventHeader = String(req.headers['x-webhook-event'] || '').toLowerCase();
+    const deliveryId = String(req.headers['x-webhook-delivery'] || '');
+    const timestamp = String(req.headers['x-webhook-timestamp'] || '');
+    const signatureHeader = String(req.headers['x-webhook-signature'] || '');
+
+    if (KIPAY_CONFIG.WEBHOOK_SECRET) {
+      const sig = kipayService.verifyWebhookSignature({
+        timestamp,
+        deliveryId,
+        rawBody,
+        signatureHeader,
+      });
+      if (!sig.valid) {
+        console.warn('⚠️ [KIPAY WEBHOOK] Signature invalid:', sig.reason);
+        return res.status(401).json({ success: false, message: sig.reason || 'Invalid signature' });
+      }
+    }
+
+    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    const eventName = String(eventHeader || body.event || '').toLowerCase();
+    const payload = body.data || body;
+
+    if (eventName === 'webhook.test') {
+      return res.status(200).json({ success: true, message: 'KiPay webhook test acknowledged' });
+    }
+
+    const trxId = String(payload.trx_id || payload.trxId || '').trim();
+    const noteOrderId = String(payload.note || payload.order_id || '').trim();
+    const status = String(payload.status || '').toUpperCase();
+
+    console.log('[KIPAY WEBHOOK]', { eventName, trxId, noteOrderId, status });
+
+    if (eventName === 'transaction.paid' || status === 'PAID' || status === 'SUCCESS') {
+      const targetKey = noteOrderId || trxId;
+      if (targetKey) {
+        await reconcileExternalGatewayPaidOrder(targetKey, 'KIPAY', payload.matched_at || undefined, trxId || undefined);
+      }
+    }
+
+    return res.status(200).json({ success: true, message: 'Webhook KiPay diterima' });
+  } catch (err: any) {
+    console.error('[KIPAY WEBHOOK ERROR]:', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Gagal memproses webhook KiPay' });
+  }
+};
+
+app.post('/api/webhooks/klikqris', handleKlikqrisWebhook);
+app.post('/api/payment/klikqris/webhook', handleKlikqrisWebhook);
+app.post('/api/webhooks/kipay', handleKipayWebhook);
+app.post('/api/payment/kipay/webhook', handleKipayWebhook);
+
+app.post('/api/payment/klikqris/test', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    if (body.klikqrisMerchantId !== undefined) {
+      KLIKQRIS_CONFIG.MERCHANT_ID = String(body.klikqrisMerchantId).trim();
+      process.env.KLIKQRIS_MERCHANT_ID = KLIKQRIS_CONFIG.MERCHANT_ID;
+    }
+    if (body.klikqrisApiKey !== undefined) {
+      KLIKQRIS_CONFIG.API_KEY = String(body.klikqrisApiKey).trim();
+      process.env.KLIKQRIS_API_KEY = KLIKQRIS_CONFIG.API_KEY;
+    }
+    if (body.klikqrisBaseUrl !== undefined) {
+      KLIKQRIS_CONFIG.BASE_URL = String(body.klikqrisBaseUrl).trim() || 'https://klikqris.com';
+      process.env.KLIKQRIS_BASE_URL = KLIKQRIS_CONFIG.BASE_URL;
+    }
+    if (body.klikqrisIsSandbox !== undefined) {
+      KLIKQRIS_CONFIG.IS_SANDBOX = Boolean(body.klikqrisIsSandbox);
+      process.env.KLIKQRIS_SANDBOX = KLIKQRIS_CONFIG.IS_SANDBOX ? 'true' : 'false';
+    }
+    klikqrisService.refreshConfig();
+    const result = await klikqrisService.testConnection();
+    return res.status(result.ok ? 200 : 400).json({ success: result.ok, ...result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Test koneksi KlikQRIS gagal' });
+  }
+});
+
+app.post('/api/payment/kipay/test', requireAdmin, async (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    if (body.kipayApiKey !== undefined) {
+      KIPAY_CONFIG.API_KEY = String(body.kipayApiKey).trim();
+      process.env.KIPAY_API_KEY = KIPAY_CONFIG.API_KEY;
+    }
+    if (body.kipayWebhookSecret !== undefined) {
+      KIPAY_CONFIG.WEBHOOK_SECRET = String(body.kipayWebhookSecret).trim();
+      process.env.KIPAY_WEBHOOK_SECRET = KIPAY_CONFIG.WEBHOOK_SECRET;
+    }
+    if (body.kipayBaseUrl !== undefined) {
+      KIPAY_CONFIG.BASE_URL = String(body.kipayBaseUrl).trim() || 'https://api.kipay.biz.id';
+      process.env.KIPAY_BASE_URL = KIPAY_CONFIG.BASE_URL;
+    }
+    kipayService.refreshConfig();
+    const result = await kipayService.testConnection();
+    return res.status(result.ok ? 200 : 400).json({ success: result.ok, ...result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Test koneksi KiPay gagal' });
+  }
+});
 
 // POST webhook routes for Digiflazz
 app.post('/api/webhooks/digiflazz', handleDigiflazzWebhook);
@@ -2489,6 +2767,58 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
         QIOSPAY_CONFIG.QR_STRING = qrisMem;
       }
 
+      // Update Memory & process.env untuk KlikQRIS, KiPay, dan Active Provider
+      if (settings.paymentGatewayProvider) {
+        process.env.PAYMENT_GATEWAY_PROVIDER = String(settings.paymentGatewayProvider).trim().toUpperCase();
+      }
+      if (settings.klikqrisMerchantId !== undefined) {
+        KLIKQRIS_CONFIG.MERCHANT_ID = String(settings.klikqrisMerchantId).trim();
+        process.env.KLIKQRIS_MERCHANT_ID = KLIKQRIS_CONFIG.MERCHANT_ID;
+      }
+      if (settings.klikqrisApiKey !== undefined) {
+        KLIKQRIS_CONFIG.API_KEY = String(settings.klikqrisApiKey).trim();
+        process.env.KLIKQRIS_API_KEY = KLIKQRIS_CONFIG.API_KEY;
+      }
+      if (settings.klikqrisBaseUrl !== undefined) {
+        KLIKQRIS_CONFIG.BASE_URL = String(settings.klikqrisBaseUrl).trim() || 'https://klikqris.com';
+        process.env.KLIKQRIS_BASE_URL = KLIKQRIS_CONFIG.BASE_URL;
+      }
+      if (settings.klikqrisIsSandbox !== undefined) {
+        KLIKQRIS_CONFIG.IS_SANDBOX = Boolean(settings.klikqrisIsSandbox);
+        process.env.KLIKQRIS_SANDBOX = KLIKQRIS_CONFIG.IS_SANDBOX ? 'true' : 'false';
+      }
+      if (settings.klikqrisMerchantName !== undefined) {
+        KLIKQRIS_CONFIG.MERCHANT_NAME = String(settings.klikqrisMerchantName).trim() || 'WAYAHE DIGITAL';
+        process.env.KLIKQRIS_MERCHANT_NAME = KLIKQRIS_CONFIG.MERCHANT_NAME;
+      }
+      if (settings.klikqrisWebhookUrl !== undefined) {
+        KLIKQRIS_CONFIG.WEBHOOK_URL = String(settings.klikqrisWebhookUrl).trim();
+        process.env.KLIKQRIS_WEBHOOK_URL = KLIKQRIS_CONFIG.WEBHOOK_URL;
+      }
+      klikqrisService.refreshConfig();
+
+      if (settings.kipayApiKey !== undefined) {
+        KIPAY_CONFIG.API_KEY = String(settings.kipayApiKey).trim();
+        process.env.KIPAY_API_KEY = KIPAY_CONFIG.API_KEY;
+      }
+      if (settings.kipayWebhookSecret !== undefined) {
+        KIPAY_CONFIG.WEBHOOK_SECRET = String(settings.kipayWebhookSecret).trim();
+        process.env.KIPAY_WEBHOOK_SECRET = KIPAY_CONFIG.WEBHOOK_SECRET;
+      }
+      if (settings.kipayBaseUrl !== undefined) {
+        KIPAY_CONFIG.BASE_URL = String(settings.kipayBaseUrl).trim() || 'https://api.kipay.biz.id';
+        process.env.KIPAY_BASE_URL = KIPAY_CONFIG.BASE_URL;
+      }
+      if (settings.kipayMerchantName !== undefined) {
+        KIPAY_CONFIG.MERCHANT_NAME = String(settings.kipayMerchantName).trim() || 'WAYAHE DIGITAL';
+        process.env.KIPAY_MERCHANT_NAME = KIPAY_CONFIG.MERCHANT_NAME;
+      }
+      if (settings.kipayWebhookUrl !== undefined) {
+        KIPAY_CONFIG.WEBHOOK_URL = String(settings.kipayWebhookUrl).trim();
+        process.env.KIPAY_WEBHOOK_URL = KIPAY_CONFIG.WEBHOOK_URL;
+      }
+      kipayService.refreshConfig();
+
       // Refresh memory configuration Digiflazz Service
       digiflazzService.refreshConfig({
         username: DIGIFLAZZ_CONFIG.USERNAME,
@@ -2684,6 +3014,57 @@ try {
       await mongoDbService.syncEntity('settings', cleaned).catch(() => {});
       console.log('🧹 [MIGRATION] Key pakasir* dibersihkan dari settings dan paymentGatewayProvider diatur ke QIOSPAY.');
     }
+    if (dbSettings.paymentGatewayProvider) {
+      process.env.PAYMENT_GATEWAY_PROVIDER = String(dbSettings.paymentGatewayProvider).trim().toUpperCase();
+    }
+    if (dbSettings.klikqrisMerchantId) {
+      KLIKQRIS_CONFIG.MERCHANT_ID = String(dbSettings.klikqrisMerchantId).trim();
+      process.env.KLIKQRIS_MERCHANT_ID = KLIKQRIS_CONFIG.MERCHANT_ID;
+    }
+    if (dbSettings.klikqrisApiKey) {
+      KLIKQRIS_CONFIG.API_KEY = String(dbSettings.klikqrisApiKey).trim();
+      process.env.KLIKQRIS_API_KEY = KLIKQRIS_CONFIG.API_KEY;
+    }
+    if (dbSettings.klikqrisBaseUrl) {
+      KLIKQRIS_CONFIG.BASE_URL = String(dbSettings.klikqrisBaseUrl).trim();
+      process.env.KLIKQRIS_BASE_URL = KLIKQRIS_CONFIG.BASE_URL;
+    }
+    if (dbSettings.klikqrisIsSandbox !== undefined) {
+      KLIKQRIS_CONFIG.IS_SANDBOX = Boolean(dbSettings.klikqrisIsSandbox);
+      process.env.KLIKQRIS_SANDBOX = KLIKQRIS_CONFIG.IS_SANDBOX ? 'true' : 'false';
+    }
+    if (dbSettings.klikqrisMerchantName) {
+      KLIKQRIS_CONFIG.MERCHANT_NAME = String(dbSettings.klikqrisMerchantName).trim();
+      process.env.KLIKQRIS_MERCHANT_NAME = KLIKQRIS_CONFIG.MERCHANT_NAME;
+    }
+    if (dbSettings.klikqrisWebhookUrl) {
+      KLIKQRIS_CONFIG.WEBHOOK_URL = String(dbSettings.klikqrisWebhookUrl).trim();
+      process.env.KLIKQRIS_WEBHOOK_URL = KLIKQRIS_CONFIG.WEBHOOK_URL;
+    }
+    klikqrisService.refreshConfig();
+
+    if (dbSettings.kipayApiKey) {
+      KIPAY_CONFIG.API_KEY = String(dbSettings.kipayApiKey).trim();
+      process.env.KIPAY_API_KEY = KIPAY_CONFIG.API_KEY;
+    }
+    if (dbSettings.kipayWebhookSecret) {
+      KIPAY_CONFIG.WEBHOOK_SECRET = String(dbSettings.kipayWebhookSecret).trim();
+      process.env.KIPAY_WEBHOOK_SECRET = KIPAY_CONFIG.WEBHOOK_SECRET;
+    }
+    if (dbSettings.kipayBaseUrl) {
+      KIPAY_CONFIG.BASE_URL = String(dbSettings.kipayBaseUrl).trim();
+      process.env.KIPAY_BASE_URL = KIPAY_CONFIG.BASE_URL;
+    }
+    if (dbSettings.kipayMerchantName) {
+      KIPAY_CONFIG.MERCHANT_NAME = String(dbSettings.kipayMerchantName).trim();
+      process.env.KIPAY_MERCHANT_NAME = KIPAY_CONFIG.MERCHANT_NAME;
+    }
+    if (dbSettings.kipayWebhookUrl) {
+      KIPAY_CONFIG.WEBHOOK_URL = String(dbSettings.kipayWebhookUrl).trim();
+      process.env.KIPAY_WEBHOOK_URL = KIPAY_CONFIG.WEBHOOK_URL;
+    }
+    kipayService.refreshConfig();
+
     telegramBotService.refreshConfig({
       botToken: dbSettings.telegramBotToken || BOT_CONFIG.TELEGRAM_TOKEN,
       chatId: dbSettings.telegramChatId || BOT_CONFIG.TELEGRAM_CHAT_ID,

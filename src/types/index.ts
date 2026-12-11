@@ -405,8 +405,8 @@ export interface AppSettings {
   supportEmail: string;
   supportHours: string;
   
-  // Payment Gateway Config (QIOSPAY / QRIS)
-  paymentGatewayProvider?: 'QIOSPAY' | 'QRIS' | 'MANUAL';
+  // Payment Gateway Config (QIOSPAY / KLIKQRIS / KIPAY / QRIS)
+  paymentGatewayProvider?: 'QIOSPAY' | 'KLIKQRIS' | 'KIPAY' | 'QRIS' | 'MANUAL';
   isSandbox?: boolean;
   paymentWebhookUrl?: string;
   qiospaySecretKey?: string;
@@ -416,6 +416,21 @@ export interface AppSettings {
   qiospayMerchantName?: string;
   qiospayQrString?: string;
   staticQrisString?: string;
+
+  // KlikQRIS Config
+  klikqrisMerchantId?: string;
+  klikqrisApiKey?: string;
+  klikqrisBaseUrl?: string;
+  klikqrisIsSandbox?: boolean;
+  klikqrisMerchantName?: string;
+  klikqrisWebhookUrl?: string;
+
+  // KiPay Config
+  kipayApiKey?: string;
+  kipayWebhookSecret?: string;
+  kipayBaseUrl?: string;
+  kipayMerchantName?: string;
+  kipayWebhookUrl?: string;
 
   // Ayosel Reseller API
   ayoselHostApi?: string;
