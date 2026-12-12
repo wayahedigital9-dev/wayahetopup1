@@ -6,8 +6,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 dotenv.config();
+console.log('[DEBUG dotenv#1] CWD .env → PAYMENT_GATEWAY_PROVIDER =', process.env.PAYMENT_GATEWAY_PROVIDER);
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+console.log('[DEBUG dotenv#2] ../../.env → PAYMENT_GATEWAY_PROVIDER =', process.env.PAYMENT_GATEWAY_PROVIDER);
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+console.log('[DEBUG dotenv#3] ../../../.env → PAYMENT_GATEWAY_PROVIDER =', process.env.PAYMENT_GATEWAY_PROVIDER);
+console.log('[DEBUG dotenv FINAL] PAYMENT_GATEWAY_PROVIDER =', process.env.PAYMENT_GATEWAY_PROVIDER);
 
 /**
  * ┌──────────────────────────────────────────────────────────────┐
@@ -34,6 +38,21 @@ export const KIPAY_CONFIG = {
   BASE_URL: process.env.KIPAY_BASE_URL || 'https://api.kipay.biz.id',
   MERCHANT_NAME: process.env.KIPAY_MERCHANT_NAME || 'WAYAHE DIGITAL',
   WEBHOOK_URL: process.env.KIPAY_WEBHOOK_URL || '',
+};
+
+// ── 2a-4. MY PG (Personal Gateway KlikQRIS - QRIS milik sendiri) ─
+// Dokumentasi: https://klikqris.com/dokumentasi-api (bab MY PG)
+// Endpoint: POST /api/qrisv2/create, GET /api/qrisv2/status/{id_merchant}/{order_id}
+// Sama seperti KLIKQRIS regular, pakai API Key & Merchant ID yang sama.
+// Dana masuk langsung ke rekening merchant tanpa melalui sistem KlikQRIS (MDR 0%).
+export const MYPG_CONFIG = {
+  MERCHANT_ID: process.env.KLIKQRIS_MERCHANT_ID || KLIKQRIS_CONFIG.MERCHANT_ID || '',
+  API_KEY: process.env.KLIKQRIS_API_KEY || KLIKQRIS_CONFIG.API_KEY || '',
+  BASE_URL: process.env.KLIKQRIS_BASE_URL || KLIKQRIS_CONFIG.BASE_URL || 'https://klikqris.com',
+  IS_SANDBOX: process.env.KLIKQRIS_SANDBOX === 'true',
+  MERCHANT_NAME: process.env.KLIKQRIS_MERCHANT_NAME || KLIKQRIS_CONFIG.MERCHANT_NAME || 'WAYAHE DIGITAL',
+  WEBHOOK_URL: process.env.KLIKQRIS_WEBHOOK_URL || KLIKQRIS_CONFIG.WEBHOOK_URL || '',
+  ENABLED: process.env.MYPG_ENABLED === 'true',
 };
 
 // ── 2b. DIGIFLAZZ (Pulsa & Paket Data) ─────────────────────────
@@ -93,6 +112,17 @@ export function validateApiKeys(): { valid: boolean; missing: string[] } {
     console.warn('   Silakan isi di file backend/.env (lihat .env.example untuk panduan)');
   } else {
     console.log('✅ [API CONFIG] Semua API key sudah terkonfigurasi (KlikQRIS & Digiflazz)');
+  }
+
+  // Cek & log status MY PG (Personal Gateway)
+  const myPgMerchantId = MYPG_CONFIG.MERCHANT_ID;
+  const myPgApiKey = MYPG_CONFIG.API_KEY;
+  if (myPgMerchantId && myPgApiKey) {
+    console.log('✅ [MY PG] Personal Gateway KlikQRIS aktif — QRIS milik sendiri, MDR 0%, dana langsung ke rekening merchant');
+    console.log(`   🏪 Merchant ID MY PG: ${myPgMerchantId} (sama dengan KlikQRIS)`);
+    console.log(`   🔗 Endpoint: POST /api/qrisv2/create | GET /api/qrisv2/status/${myPgMerchantId}/{{order_id}}`);
+  } else {
+    console.warn('⚠️  [MY PG] MY PG bisa diaktifkan — isi KLIKQRIS_MERCHANT_ID & KLIKQRIS_API_KEY di .env');
   }
 
   return { valid: missing.length === 0, missing };
