@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Headphones, Clock, Mail, MessageCircle, ChevronRight, Sparkles, Send } from 'lucide-react';
+import { ShieldCheck, Headphones, Clock, Mail, MessageCircle, ChevronRight, Sparkles } from 'lucide-react';
 import { storage } from '../services/storage';
 
 interface FooterProps {
@@ -124,26 +124,6 @@ export function Footer({ onNavigate }: FooterProps) {
                 >
                   <ChevronRight size={13} className="text-gold-400" />
                   <span>Akun & Member VIP</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('tg-store')}
-                  className="text-info hover:brightness-110 hover:translate-x-0.5 transition-all flex items-center gap-1.5 cursor-pointer font-medium"
-                >
-                  <Send size={13} />
-                  <span>Toko Bot Telegram (Auto Order)</span>
-                </button>
-              </li>
-              <li className="pt-2 border-t border-ink-700/70">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('admin')}
-                  className="text-gold-400 hover:text-gold-300 font-semibold transition-colors flex items-center gap-1.5 text-xs cursor-pointer"
-                >
-                  <ChevronRight size={13} />
-                  <span>Portal Administrator</span>
                 </button>
               </li>
             </ul>
