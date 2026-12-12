@@ -3947,7 +3947,7 @@ export function AdminDashboard({
   );
 
   return (
-    <div className="min-h-screen bg-[#09120B] text-slate-900 flex flex-col lg:flex-row font-sans overflow-x-hidden">
+    <div className="min-h-dvh-safe bg-[#09120B] text-slate-900 flex flex-col lg:flex-row font-sans overflow-x-clip">
       {/* Mobile Backdrop Overlay (untuk HP / iPad) */}
       {isMobileDrawerOpen && (
         <div
@@ -4571,7 +4571,7 @@ export function AdminDashboard({
       </aside>
 
       {/* Main Canvas Area (Large Curved Light Canvas Sesuai Screenshot AeuxGlobal) */}
-      <main className="flex-1 bg-[#F4F6F4] lg:rounded-tl-[32px] p-3 sm:p-5 lg:p-6 min-h-screen border-t border-l border-white/20 shadow-2xl flex flex-col overflow-y-auto w-full min-w-0">
+      <main className="flex-1 bg-[#F4F6F4] lg:rounded-tl-[32px] p-3 sm:p-5 lg:p-6 min-h-dvh-safe border-t border-l border-white/20 shadow-2xl flex flex-col overflow-y-auto w-full min-w-0">
         {/* Canvas Header Bar matching AeuxGlobal */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 mb-6">
           <div className="flex items-center gap-3">

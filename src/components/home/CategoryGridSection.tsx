@@ -43,11 +43,11 @@ export function CategoryGridSection({ onNavigate, onScrollToSection }: CategoryG
 
   return (
     <section aria-label="Kategori Layanan Digital">
-      <div className="flex items-center justify-between mb-3.5">
-        <h2 className="font-display font-bold text-base sm:text-xl text-fg">
+      <div className="flex items-center justify-between mb-3.5 gap-2">
+        <h2 className="font-display font-bold text-fluid-title text-fg">
           Kategori Layanan
         </h2>
-        <span className="text-xs text-fg-muted">Proses Otomatis 24/7</span>
+        <span className="text-[11px] sm:text-xs text-fg-muted shrink-0">Proses Otomatis 24/7</span>
       </div>
 
       <motion.div
@@ -55,7 +55,7 @@ export function CategoryGridSection({ onNavigate, onScrollToSection }: CategoryG
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: 0.2 }}
-        className="grid grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3"
+        className="grid grid-cols-2 min-[360px]:grid-cols-4 md:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3"
       >
         {CATEGORIES.map((cat) => {
           const Icon = cat.icon;

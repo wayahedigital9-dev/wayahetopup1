@@ -27,7 +27,7 @@ export function WifiVoucherPage({ products, onSelectProductToCheckout }: WifiVou
   const currentStep = selectedProduct ? 3 : cleanWa.length >= 9 ? 2 : 1;
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-6 pb-28 space-y-6">
+    <div className="app-container py-5 sm:py-6 pb-nav-safe space-y-6">
       <div className="space-y-2">
         <h1 className="font-display font-bold text-2xl sm:text-3xl text-fg">
           Voucher <span className="text-gold-gradient">WiFi RT/RW Net</span>

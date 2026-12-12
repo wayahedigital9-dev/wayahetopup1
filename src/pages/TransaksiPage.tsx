@@ -193,7 +193,7 @@ export function TransaksiPage({
   };
 
   return (
-    <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <div className="app-container py-5 sm:py-8 pb-nav-safe space-y-6">
       <div>
         <div className="flex items-center gap-2.5 mb-1">
           <div className="w-9 h-9 rounded-[12px] bg-gold-500/15 border border-gold-500/30 text-gold-300 flex items-center justify-center">

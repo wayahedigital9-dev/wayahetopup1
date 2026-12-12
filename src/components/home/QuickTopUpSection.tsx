@@ -133,8 +133,8 @@ export function QuickTopUpSection({
           </AnimatePresence>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-          <div className="lg:col-span-5 space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-start">
+          <div className="md:col-span-5 space-y-2 min-w-0">
             <Input
               type="tel"
               inputMode="numeric"
@@ -175,9 +175,9 @@ export function QuickTopUpSection({
             )}
           </div>
 
-          <div className="lg:col-span-7 space-y-3">
+          <div className="md:col-span-7 space-y-3 min-w-0">
             {quickProducts.length > 0 ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="grid-autofit-xs gap-2.5">
                 {quickProducts.map((item) => (
                   <ProductTile
                     key={item.id}

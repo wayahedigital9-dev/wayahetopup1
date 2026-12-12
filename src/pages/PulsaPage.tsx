@@ -185,7 +185,7 @@ export function PulsaPage({ products, initialPhone = '', onSelectProductToChecko
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-6 pb-28 space-y-5">
+    <div className="app-container py-5 sm:py-6 pb-nav-safe space-y-5">
       <div className="space-y-2">
         <h1 className="font-display font-bold text-2xl sm:text-3xl text-fg">
           Top Up <span className="text-gold-gradient">Pulsa & Masa Aktif</span>

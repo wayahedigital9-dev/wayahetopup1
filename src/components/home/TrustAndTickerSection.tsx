@@ -81,7 +81,7 @@ export function TrustAndTickerSection() {
       </div>
 
       {/* Trust Pillars */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid-autofit-sm gap-3">
         {pillars.map((item) => {
           const Icon = item.icon;
           return (

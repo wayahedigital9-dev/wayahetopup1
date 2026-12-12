@@ -71,7 +71,7 @@ export function FlashSaleSection({ products, onSelectProductToCheckout }: FlashS
                 triggerHaptic(8);
                 onSelectProductToCheckout(p);
               }}
-              className="snap-start shrink-0 w-[210px] sm:w-[230px] text-left p-4 rounded-[var(--radius-card)] bg-ink-800 border border-ink-700/80 hover:border-gold-500/45 shadow-[var(--shadow-card)] transition-all cursor-pointer space-y-2.5 active:scale-[0.97]"
+              className="snap-start shrink-0 w-[min(68vw,230px)] sm:w-[230px] md:w-[240px] text-left p-4 rounded-[var(--radius-card)] bg-ink-800 border border-ink-700/80 hover:border-gold-500/45 shadow-[var(--shadow-card)] transition-all cursor-pointer space-y-2.5 active:scale-[0.97]"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-500/15 text-gold-300 border border-gold-500/30">

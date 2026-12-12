@@ -13,8 +13,8 @@ export function Footer({ onNavigate }: FooterProps) {
   const effectiveName = settings.siteName || 'WayaheDigital';
 
   return (
-    <footer className="bg-ink-900 text-fg-muted border-t border-ink-700/80 pt-12 pb-24 lg:pb-12 transition-colors">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="bg-ink-900 text-fg-muted border-t border-ink-700/80 pt-10 sm:pt-12 pb-nav-safe transition-colors">
+      <div className="app-container">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
           {/* Brand Col */}
           <div className="space-y-4">

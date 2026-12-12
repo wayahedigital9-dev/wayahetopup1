@@ -48,7 +48,7 @@ export function MobileBottomNav({ currentTab, onNavigate }: MobileBottomNavProps
       transition={{ duration: reduced ? 0.01 : 0.25, ease }}
       className="fixed bottom-0 left-0 right-0 z-40 lg:hidden glass border-t border-ink-700/80 pb-safe px-2"
     >
-      <div className="max-w-md mx-auto grid grid-cols-5 items-end h-[64px]">
+      <div className="max-w-md sm:max-w-xl mx-auto grid grid-cols-5 items-end h-[64px]">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =

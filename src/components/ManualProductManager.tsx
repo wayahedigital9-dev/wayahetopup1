@@ -1109,7 +1109,7 @@ export function ManualProductManager({
       {/* MODAL: LIHAT / KELOLA ISI STOK AKUN */}
       {inspectingVariant && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0e1626] border border-slate-700 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col text-xs font-mono">
+          <div className="bg-[#0e1626] border border-slate-700 rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[85dvh] flex flex-col text-xs font-mono">
             <div className="flex items-start justify-between pb-3 border-b border-slate-800 shrink-0">
               <div>
                 <h4 className="text-sm font-bold text-white">

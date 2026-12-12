@@ -83,13 +83,13 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 w-full select-none pt-safe">
       <div
-        className={`px-4 sm:px-6 lg:px-8 py-2.5 transition-all duration-300 ${
+        className={`py-2.5 transition-all duration-300 ${
           scrolled
             ? 'glass border-b border-ink-700/80 shadow-lg'
             : 'bg-ink-950/75 backdrop-blur-md border-b border-transparent'
         }`}
       >
-        <div className="max-w-[1200px] mx-auto flex items-center justify-between gap-3">
+        <div className="app-container flex items-center justify-between gap-2 sm:gap-3">
           {/* Brand & Logo */}
           <button
             type="button"

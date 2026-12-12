@@ -142,22 +142,110 @@
 }
 
 @layer base {
+  :root {
+    --text-hero: clamp(1.45rem, 2.6vw + 0.75rem, 2.65rem);
+    --text-title: clamp(1.15rem, 1.4vw + 0.75rem, 1.75rem);
+    --text-subtitle: clamp(0.875rem, 0.5vw + 0.75rem, 1.05rem);
+    --text-body: clamp(0.8125rem, 0.25vw + 0.75rem, 0.9375rem);
+    --space-section: clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: var(--color-ink-950);
     color: var(--color-fg);
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   p, span, h1, h2, h3, h4, h5, h6, button, a {
     overflow-wrap: break-word;
+  }
+}
+
+/* Fluid Typography & Auto-Fit Grid System (Mobile, Foldable, iPad, Desktop, Ultrawide) */
+.text-fluid-hero {
+  font-size: var(--text-hero);
+  line-height: 1.15;
+}
+
+.text-fluid-title {
+  font-size: var(--text-title);
+  line-height: 1.25;
+}
+
+.text-fluid-subtitle {
+  font-size: var(--text-subtitle);
+  line-height: 1.45;
+}
+
+.grid-autofit-xs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+}
+
+.grid-autofit-sm {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+
+.grid-autofit-md {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.grid-autofit-lg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+
+/* Dynamic Viewport & Touch Target Utilities */
+.min-h-dvh-safe {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.max-h-modal-dvh {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.tap-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 1024px) {
+  .pb-nav-safe {
+    padding-bottom: 2.5rem;
+  }
+}
+
+.app-container {
+  width: 100%;
+  max-width: min(100%, 1280px);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(0.875rem, 2.2vw, 2rem);
+  padding-right: clamp(0.875rem, 2.2vw, 2rem);
+}
+
+@media (min-width: 1536px) {
+  .app-container {
+    max-width: 1440px;
   }
 }
 
@@ -167,7 +255,7 @@
 }
 
 .pt-safe {
-  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
 }
 
 /* Hide scrollbar for horizontal strips on mobile */

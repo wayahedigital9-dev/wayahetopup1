@@ -60,7 +60,7 @@ export function BottomSheet({
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.45 }}
             onDragEnd={handleDragEnd}
-            className={`relative z-10 w-full ${maxWidthClass} bg-ink-900 border border-ink-700 rounded-t-[var(--radius-sheet)] md:rounded-[var(--radius-sheet)] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden pb-safe`}
+            className={`relative z-10 w-full ${maxWidthClass} bg-ink-900 border border-ink-700 rounded-t-[var(--radius-sheet)] md:rounded-[var(--radius-sheet)] shadow-2xl max-h-modal-dvh flex flex-col overflow-hidden pb-safe`}
           >
             {/* Mobile Drag Handle */}
             <div className="md:hidden flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing">

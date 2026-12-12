@@ -130,7 +130,7 @@ export function PopularGamesSection({
           initial="hidden"
           whileInView="show"
           viewport={{ once: true, amount: 0.1 }}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
+          className="grid-autofit-sm gap-3"
         >
           {gameCards.map((g) => (
             <motion.button

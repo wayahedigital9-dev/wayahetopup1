@@ -42,7 +42,7 @@ export function PremiumPage({ products, onSelectProductToCheckout }: PremiumPage
   const currentStep = selectedProduct ? 3 : targetContact.trim().length >= 5 ? 2 : 1;
 
   return (
-    <div className="max-w-[1000px] mx-auto px-4 sm:px-6 py-6 pb-28 space-y-6">
+    <div className="app-container py-5 sm:py-6 pb-nav-safe space-y-6">
       <div className="space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-gold-500/15 text-gold-300 border border-gold-500/35">
           <Crown size={13} />

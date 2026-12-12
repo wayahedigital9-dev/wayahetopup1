@@ -17,6 +17,7 @@ import { TopProgressBar, triggerTopLoading } from './components/TopProgressBar';
 import { AuthCenterLoader } from './components/AuthCenterLoader';
 import { useTheme } from './context/ThemeContext';
 import { CategoryMaintenanceNotice } from './components/CategoryMaintenanceNotice';
+import { useViewportProfile } from './hooks/useViewportProfile';
 
 // Pages
 import { HomePage } from './pages/HomePage';
@@ -59,6 +60,9 @@ const getRouteFromUrl = (): string => {
 };
 
 export default function App() {
+  // Auto-sync device profile (xs/mobile/tablet/desktop/wide + orientation + virtual keyboard)
+  useViewportProfile();
+
   // Navigation with URL synchronization
   const [activeTab, setActiveTab] = useState<string>(() => getRouteFromUrl());
   const [akunAuthRole, setAkunAuthRole] = useState<'LOGIN' | 'REGISTER'>(() => {
@@ -286,7 +290,7 @@ export default function App() {
           onShowToast={addToast}
         />
         {/* Toast Notifikasi */}
-        <div className="fixed top-4 right-4 z-[9999] space-y-2 max-w-sm w-full pointer-events-none">
+        <div className="fixed top-4 left-3 right-3 sm:left-auto sm:right-4 z-[9999] space-y-2 sm:max-w-sm pointer-events-none">
           {toasts.map(toast => (
             <div
               key={toast.id}

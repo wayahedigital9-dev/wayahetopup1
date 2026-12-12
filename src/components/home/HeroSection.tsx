@@ -117,13 +117,13 @@ export function HeroSection({ slides, banners = [], onNavigate }: HeroSectionPro
             )}
             <div className="absolute inset-0 bg-gradient-to-r from-ink-950/95 via-ink-950/75 to-ink-950/20" />
 
-            <div className="relative z-10 px-5 sm:px-10 py-6 max-w-2xl space-y-2.5 sm:space-y-3.5">
+            <div className="relative z-10 px-4 sm:px-8 md:px-10 py-5 sm:py-6 max-w-2xl space-y-2 sm:space-y-3.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase bg-gold-500/15 text-gold-300 border border-gold-500/35">
                 <Sparkles size={12} className="text-gold-400" />
                 {current.badge}
               </span>
 
-              <h1 className="font-display font-bold text-xl sm:text-3xl lg:text-4xl leading-tight text-fg">
+              <h1 className="font-display font-bold text-fluid-hero text-fg">
                 {current.title}
               </h1>
 

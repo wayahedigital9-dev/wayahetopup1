@@ -41,7 +41,7 @@ export function HomePage({
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 space-y-7 sm:space-y-9">
+    <div className="app-container py-5 sm:py-7 pb-nav-safe space-y-6 sm:space-y-9">
       <HeroSection slides={heroSlides} banners={banners} onNavigate={onNavigate} />
 
       <QuickTopUpSection

@@ -77,16 +77,16 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
   };
 
   return (
-    <div className="fixed bottom-24 lg:bottom-6 right-4 sm:right-6 z-40">
+    <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 right-3 sm:right-6 z-40">
       {/* POPUP FLYOUT WINDOW */}
       {isOpen && (
         <div 
-          className={`absolute bottom-16 right-0 w-[92vw] sm:w-[380px] rounded-3xl shadow-2xl border transition-all animate-in fade-in slide-in-from-bottom-5 duration-200 overflow-hidden flex flex-col ${
+          className={`absolute bottom-16 right-0 w-[min(92vw,380px)] rounded-3xl shadow-2xl border transition-all animate-in fade-in slide-in-from-bottom-5 duration-200 overflow-hidden flex flex-col ${
             isDark 
               ? 'bg-[#0E131F] border-[#1E293B] text-[#F8FAFC]' 
               : 'bg-white border-slate-200 text-slate-800 shadow-slate-300/50'
           }`}
-          style={{ maxHeight: 'calc(100vh - 120px)' }}
+          style={{ maxHeight: 'min(540px, calc(100dvh - 150px))' }}
         >
           {/* Header CS Programmer */}
           <div className="p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between relative overflow-hidden">
