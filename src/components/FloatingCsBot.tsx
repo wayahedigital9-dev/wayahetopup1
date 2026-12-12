@@ -95,10 +95,14 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
             </div>
 
             <div className="flex items-center gap-3 relative z-10">
-              {/* Robot Programmer Avatar with Coding Badge */}
+              {/* Mascot CS Avatar */}
               <div className="relative">
-                <div className="w-11 h-11 rounded-2xl bg-slate-900 border-2 border-emerald-300 flex items-center justify-center text-emerald-400 shadow-md">
-                  <Bot size={24} className="animate-pulse" />
+                <div className="w-11 h-11 rounded-2xl bg-slate-900/80 border-2 border-emerald-300/80 flex items-center justify-center shadow-md overflow-hidden p-0.5">
+                  <img
+                    src="/icons/cs-mascot.png"
+                    alt="CS WayaheDigital"
+                    className="w-full h-full object-contain animate-cs-float"
+                  />
                 </div>
                 {/* 24H Live beacon badge */}
                 <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-900" />
@@ -252,32 +256,25 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
         </div>
       )}
 
-      {/* FLOATING TRIGGER BUTTON (PROGRAMMER ROBOT WITH HEADSET & CODING GLOW) */}
+      {/* FLOATING TRIGGER BUTTON (ANIMATED 3D CS MASCOT) */}
       <div className="relative group">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          aria-label="Hubungi CS Programmer 24 Jam"
-          className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl sm:rounded-3xl bg-gradient-to-tr from-emerald-700 via-teal-600 to-emerald-500 text-white shadow-xl shadow-emerald-900/40 hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center border-2 border-emerald-300 cursor-pointer overflow-hidden"
+          aria-label="Hubungi CS 24 Jam"
+          className="relative w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-transparent hover:scale-110 active:scale-95 transition-transform duration-300 flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
         >
-          {/* Subtle circuit pattern glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:8px_8px] opacity-15" />
+          {/* Soft ambient glow behind mascot */}
+          <span className="absolute inset-2 rounded-full bg-gold-500/20 blur-md group-hover:bg-gold-400/35 transition-colors pointer-events-none" />
 
-          {/* Robot Programmer Character Design */}
-          <div className="relative z-10 flex flex-col items-center justify-center">
-            <div className="relative">
-              <Bot size={26} className="text-white drop-shadow-md" />
-              {/* Terminal Code brackets overlay badge */}
-              <span className="absolute -bottom-1 -right-2 text-[8px] font-mono font-black bg-slate-950 text-emerald-400 px-1 py-0.2 rounded border border-emerald-400">
-                &lt;/&gt;
-              </span>
-            </div>
-            <span className="text-[8px] font-space font-black uppercase tracking-tighter mt-0.5 text-emerald-100">
-              CS 24H
-            </span>
-          </div>
+          {/* Animated transparent mascot */}
+          <img
+            src="/icons/cs-mascot.png"
+            alt="CS WayaheDigital 24 Jam"
+            className="relative z-10 w-full h-full object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,0.45)] animate-cs-float select-none pointer-events-none"
+          />
 
           {/* Online green indicator pulse */}
-          <span className="absolute top-1.5 right-1.5 flex h-3 w-3">
+          <span className="absolute top-1 right-1 z-20 flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
             <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border border-slate-900" />
           </span>

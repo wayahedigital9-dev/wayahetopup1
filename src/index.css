@@ -308,6 +308,26 @@
   100% { background-position: 0% 50%; }
 }
 
+@keyframes csFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-5px) rotate(-2.5deg) scale(1.03);
+  }
+  50% {
+    transform: translateY(-8px) rotate(0deg) scale(1.05);
+  }
+  75% {
+    transform: translateY(-4px) rotate(2.5deg) scale(1.03);
+  }
+}
+
+.animate-cs-float {
+  animation: csFloat 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
 .animate-fadeIn {
   animation: fadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
