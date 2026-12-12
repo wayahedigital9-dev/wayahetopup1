@@ -573,6 +573,47 @@ export class MongoDbService {
   }
 
   /**
+   * Refund otomatis ke Saldo Member untuk pesanan yang sudah LUNAS tapi GAGAL diproses.
+   * Idempoten: satu pesanan hanya bisa di-refund sekali (penanda refundedAt).
+   */
+  async refundOrderToBalance(orderId: string, reason: string): Promise<{ refunded: boolean; amount?: number; userId?: string; reason?: string }> {
+    const client = await this.getClient();
+    if (!client) return { refunded: false, reason: 'DB_UNAVAILABLE' };
+    const db = client.db(this.getPrimaryDbName());
+    const col = db.collection(this.getTransCollectionName() || 'orders');
+    const order: any = await col.findOne({ id: orderId });
+    if (!order) return { refunded: false, reason: 'NOT_FOUND' };
+    if (order.refundedAt) return { refunded: false, reason: 'ALREADY_REFUNDED' };
+    if (!['PAID', 'REFUNDED'].includes(String(order.paymentStatus || '').toUpperCase())) return { refunded: false, reason: 'NOT_PAID' };
+    const amount = Math.round(Number(order.totalAmount || 0));
+    if (!order.userId || amount <= 0) return { refunded: false, reason: 'NO_OWNER' };
+    const now = new Date().toISOString();
+    const lock = await col.updateOne(
+      { id: orderId, refundedAt: { $exists: false } },
+      { $set: { refundedAt: now, refundAmount: amount, refundMethod: 'BALANCE', refundReason: reason, paymentStatus: 'REFUNDED', updatedAt: now } },
+    );
+    if (lock.modifiedCount !== 1) return { refunded: false, reason: 'ALREADY_REFUNDED' };
+    const refundPatch = { refundedAt: now, refundAmount: amount, refundMethod: 'BALANCE', refundReason: reason, paymentStatus: 'REFUNDED', updatedAt: now };
+    if ((this.getTransCollectionName() || 'orders') !== 'orders') {
+      await db.collection('orders').updateOne({ id: orderId }, { $set: refundPatch }).catch(() => {});
+    }
+    const userWrite = await db.collection('users').updateOne({ id: order.userId }, { $inc: { balance: amount }, $set: { updatedAt: now } });
+    if (userWrite.matchedCount !== 1) {
+      await col.updateOne({ id: orderId }, { $set: { refundMethod: 'MANUAL_REQUIRED', refundNote: 'Akun member tidak ditemukan; admin wajib refund manual.' } });
+      return { refunded: false, reason: 'USER_NOT_FOUND', amount, userId: order.userId };
+    }
+    await db.collection('balance_ledger').insertOne({ type: 'REFUND', orderId, invoiceNumber: order.invoiceNumber, userId: order.userId, amount, reason, createdAt: now }).catch(() => {});
+    try {
+      const local = this.loadLocalFile();
+      const lo = (local.orders || []).find((o: any) => o.id === orderId);
+      if (lo) Object.assign(lo, { refundedAt: now, refundAmount: amount, refundMethod: 'BALANCE', refundReason: reason, paymentStatus: 'REFUNDED' });
+      this.saveLocalFile(local);
+    } catch (_) {}
+    console.log(`💸 [REFUND] ${order.invoiceNumber}: Rp${amount} dikembalikan ke saldo ${order.userId}`);
+    return { refunded: true, amount, userId: order.userId };
+  }
+
+  /**
    * Direct User Persistence (Registration / Update)
    */
   async saveUser(user: any): Promise<{ success: boolean; error?: string }> {

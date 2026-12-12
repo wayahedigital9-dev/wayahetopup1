@@ -78,10 +78,16 @@ class KipayService {
       {
         headers: { 'Content-Type': 'application/json' },
         timeout: 15000,
+        validateStatus: () => true,
       }
     );
 
     const d = resp.data;
+    if (resp.status >= 400) {
+      const raw = String(d?.error || d?.message || '');
+      if (/amount/i.test(raw) && /1000/.test(raw)) throw new Error('Minimal pembayaran QRIS Rp 1.000');
+      throw new Error(raw || `KiPay menolak transaksi (HTTP ${resp.status})`);
+    }
     if (!d || !d.trx_id) {
       throw new Error(d?.message || d?.error || 'Gagal membuat transaksi KiPay');
     }

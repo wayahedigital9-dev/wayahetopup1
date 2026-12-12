@@ -164,7 +164,7 @@ export const generateDynamicQRIS = (params: {
 }) => {
   const enc = (tag: string, val: string) => tag + String(val.length).padStart(2, '0') + val;
   const gateway = (params.gateway || '').toUpperCase();
-    const isQiospay = gateway === 'QIOSPAY';
+    const isKlikqris = gateway === 'KLIKQRIS';
 
   const inv = (params.invoiceNumber || `INV${Date.now()}`).replace(/[^a-zA-Z0-9]/g, '');
   const invSuffix = inv.slice(-8).padStart(8, '0');
@@ -172,7 +172,7 @@ export const generateDynamicQRIS = (params: {
   let tag26 = '';
   let tag51 = '';
 
-  if (isQiospay) {
+  if (isKlikqris) {
     // Qiospay QRIS: Menggunakan Acquirer Nobu Bank dan NMID Qiospay
     tag26 = enc('00', 'COM.NOBUBANK.WWW') + 
             enc('01', '936005030000090718') + 
@@ -195,7 +195,7 @@ export const generateDynamicQRIS = (params: {
   }
 
   // Nama merchant resmi sesuai gateway yang aktif
-  const defaultMerchant = isQiospay 
+  const defaultMerchant = isKlikqris 
     ? 'WAROENG DIGITAL QP48797' 
     : ('WAYAHE DIGITAL');
   const merchantName = (params.merchantName || defaultMerchant).substring(0, 25).toUpperCase();

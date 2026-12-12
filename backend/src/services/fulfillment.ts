@@ -43,6 +43,12 @@ export class FulfillmentService {
     catch (_) { console.warn(`[Fulfillment] Prisma mirror unavailable for ${orderId}; canonical state preserved.`); }
     try { await supabaseService.saveOrder(state); } catch (_) {}
 
+    // Gagal final → dana otomatis kembali ke Saldo Member (sekali saja).
+    if (state.fulfillmentStatus === 'FAILED') {
+      await mongoDbService.refundOrderToBalance(orderId, String(data.errorReason || 'Transaksi gagal')).catch((e: any) =>
+        console.warn('[REFUND] gagal diproses:', e?.message));
+    }
+
     // Emit event terpusat dengan order kanonis lengkap dari MongoDB
     if (typeof emitOrderEvent === 'function') {
       if (state.fulfillmentStatus === 'SUCCESS') {
@@ -358,7 +364,7 @@ export class FulfillmentService {
     });
     if (!voucher) {
       await this.persistOrderState(order.id, {
-        fulfillmentStatus: 'MANUAL_REVIEW', errorReason: 'Stok voucher WiFi kosong atau tidak sesuai produk/varian.',
+        fulfillmentStatus: 'FAILED', errorReason: 'Stok voucher WiFi habis. Dana dikembalikan ke saldo.',
       });
       return;
     }
@@ -380,7 +386,7 @@ export class FulfillmentService {
     });
     if (!allocation) {
       await this.persistOrderState(order.id, {
-        fulfillmentStatus: 'MANUAL_REVIEW', errorReason: 'Stok akun/kode premium kosong atau tidak sesuai produk/varian.',
+        fulfillmentStatus: 'FAILED', errorReason: 'Stok akun/kode premium habis. Dana dikembalikan ke saldo.',
       });
       return;
     }
@@ -399,7 +405,7 @@ export class FulfillmentService {
     const prodId = String(product?.providerProductId || order?.providerProductId || product?.supplierSku || product?.sku || '').trim();
     if (!prodId) {
       await this.persistOrderState(order.id, {
-        fulfillmentStatus: 'MANUAL_REVIEW',
+        fulfillmentStatus: 'FAILED',
         errorReason: 'Produk Xaviera tidak memiliki providerProductId yang valid.',
       });
       return;
@@ -409,7 +415,7 @@ export class FulfillmentService {
     const cfg = loadXavieraConfig(settings || {});
     if (!cfg.apiKey) {
       await this.persistOrderState(order.id, {
-        fulfillmentStatus: 'MANUAL_REVIEW',
+        fulfillmentStatus: 'FAILED',
         errorReason: 'API key Xaviera belum dikonfigurasi di dashboard admin.',
       });
       return;

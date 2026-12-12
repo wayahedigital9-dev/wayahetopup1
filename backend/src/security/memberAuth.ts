@@ -155,5 +155,25 @@ export function createMemberAuth(getDb: () => Promise<Db>, secure = true, orderC
   router.post('/logout', async (req, res) => {
     try { const db = await database(); if (token(req)) await db.collection('member_sessions').deleteOne({ _id: digest(token(req)) as any }); res.clearCookie(COOKIE, { ...cookieOptions, maxAge: undefined }); return res.json({ success: true }); } catch { return unavailable(res); }
   });
-  return { router, getMember };
+  /** Login otomatis untuk pengguna Telegram Mini App (tanpa daftar). ID sama dengan pembeli via bot: tg_<id>. */
+  async function loginTelegramUser(req: Request, res: Response, tgUser: any) {
+    const tgId = String(tgUser?.id || '').trim();
+    if (!/^\d{3,20}$/.test(tgId)) throw new Error('invalid telegram user');
+    const db = await database();
+    const id = 'tg_' + tgId;
+    const name = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim().slice(0, 100) || 'Member Telegram';
+    const username = ('tg' + tgId).toLowerCase();
+    await db.collection('users').updateOne(
+      { id },
+      {
+        $set: { name, telegramId: tgId, telegramUsername: tgUser.username ? '@' + tgUser.username : '', updatedAt: new Date().toISOString() },
+        $setOnInsert: { id, username, usernameKey: username, email: '', role: 'CUSTOMER', memberTier: 'MEMBER', balance: 0, rewardPoints: 0, isGmailVerified: false, source: 'telegram', createdAt: new Date().toISOString() },
+      },
+      { upsert: true },
+    );
+    const user = await db.collection('users').findOne({ id });
+    await session(req, res, db, user);
+    return memberDto(user);
+  }
+  return { router, getMember, loginTelegramUser };
 }

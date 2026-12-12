@@ -22,7 +22,6 @@ import {
   isWithinCutOff
 } from './services/digiflazz.js';
 import { FulfillmentService } from './services/fulfillment.js';
-import { qiospayService } from './services/qiospay.js';
 import { klikqrisService } from './services/klikqris.js';
 import { kipayService } from './services/kipay.js';
 import { ngrokService } from './services/ngrok.js';
@@ -43,8 +42,7 @@ import { CONSOLE_CONFIG } from './config/console.js';
 import {
   validateApiKeys,
   DIGIFLAZZ_CONFIG,
-  QIOSPAY_CONFIG,
-  KLIKQRIS_CONFIG,
+    KLIKQRIS_CONFIG,
   KIPAY_CONFIG,
   NGROK_CONFIG,
   BOT_CONFIG,
@@ -139,7 +137,6 @@ const memberAuth = createMemberAuth(async () => {
   return client.db(mongoDbService.getPrimaryDbName());
 }, CONSOLE_CONFIG.isProduction, mongoDbService.getTransCollectionName() || 'orders');
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, max: 40, skip: req => req.method === 'GET', message: { success: false, message: 'Terlalu banyak percobaan. Coba lagi nanti.' } }), memberAuth.router);
-
 
 // 1. GET CATALOG
 app.get('/api/products', async (req: Request, res: Response) => {
@@ -242,15 +239,9 @@ app.post('/api/orders', async (req: Request, res: Response) => {
         return res.status(404).json({ success: false, message: 'Produk manual tidak tersedia di katalog admin.' });
       }
 
+      // Harga & produk hanya dari katalog admin. Produk tak dikenal ditolak (jangan percaya harga dari klien).
       if (!product || product.isActive === false) {
-        product = {
-          id: productId,
-          name: req.body.productName || 'Produk Digital Wayahe',
-          sellingPrice: dynamicPriceFromReq > 0 ? dynamicPriceFromReq : 10000,
-          categoryId: req.body.category || 'PULSA',
-          provider: req.body.provider || 'General',
-          deliveryMethod: req.body.deliveryMethod || 'INSTANT_ROUTER_INJECTION',
-        };
+        return res.status(404).json({ success: false, message: 'Produk tidak tersedia di katalog.' });
       }
     }
 
@@ -260,8 +251,9 @@ app.post('/api/orders', async (req: Request, res: Response) => {
     if (manualCategory) {
       try { const selected = resolveManualCheckout(product, variantId); product = selected.product; selectedVariantId = selected.variantId; selectedVariantName = selected.variantName; }
       catch (error: any) { return res.status(error.status || 400).json({ success: false, message: error.message }); }
-    } else if (dynamicPriceFromReq > 0 && (!product.sellingPrice || product.sellingPrice === 10000)) {
-      product.sellingPrice = dynamicPriceFromReq;
+    }
+    if (!Number(product.sellingPrice) || Number(product.sellingPrice) <= 0) {
+      return res.status(409).json({ success: false, message: 'Harga produk belum diatur admin.' });
     }
 
     // Validasi tujuan per jenis produk di backend
@@ -300,13 +292,13 @@ app.post('/api/orders', async (req: Request, res: Response) => {
       }
     }
 
-    const subtotal = Number(product.sellingPrice || dynamicPriceFromReq || 0);
-    const adminFee = Number(req.body.adminFee || 0);
-    const activeGateway = (preferredGateway || paymentGatewayProvider || state?.settings?.paymentGatewayProvider || detectActiveGateway() || 'KLIKQRIS') as any;
+    const subtotal = Number(product.sellingPrice || 0);
+    const adminFee = 0; // biaya admin tidak boleh ditentukan klien
+    const activeGateway = detectActiveGateway() as any; // eksklusif, ditentukan server
     const baseAmount = Math.max(0, subtotal - discount + adminFee);
     let paymentReferenceFee = 0;
     let totalAmount = baseAmount;
-    if (String(activeGateway).toUpperCase() === 'QIOSPAY') {
+    if (String(activeGateway).toUpperCase() === '') {
       const usedPendingAmounts = new Set(
         (Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {}))
           .filter((order: any) => ['PENDING', 'UNPAID', 'EXPIRED'].includes(order.paymentStatus))
@@ -331,8 +323,9 @@ app.post('/api/orders', async (req: Request, res: Response) => {
     const existingOrders = Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {});
     const collision = existingOrders.some((o: any) => o.id === orderId || o.invoiceNumber === invoiceNumber)
       || await prisma.order.findFirst({ where: { OR: [{ id: orderId }, { invoiceNumber }] } })
-      || await supabaseService.getOrder(orderId, true)
-      || await supabaseService.getOrder(invoiceNumber, true);
+      // Supabase hanya cermin opsional; keunikan dijamin unique index MongoDB di createOrder.
+      || await supabaseService.getOrder(orderId, true).catch(() => null)
+      || await supabaseService.getOrder(invoiceNumber, true).catch(() => null);
     if (collision) return res.status(409).json({ success: false, message: 'ID atau nomor invoice pesanan sudah digunakan.' });
 
     const accessToken = typeof guestAccessToken === 'string' && guestAccessToken.length >= 20 ? guestAccessToken : `gst_${crypto.randomBytes(24).toString('hex')}`;
@@ -347,7 +340,7 @@ app.post('/api/orders', async (req: Request, res: Response) => {
     // Durable insert-only reservations close concurrent races before payment/provider work.
     const reserved = await mongoDbService.createOrder(reservation);
     if (!reserved.success) return res.status(reserved.conflict ? 409 : 503).json({ success: false, message: reserved.conflict ? 'ID atau nomor invoice pesanan sudah digunakan.' : 'Database reservasi pesanan tidak tersedia.' });
-    await supabaseService.saveOrder(reservation, true);
+    await supabaseService.saveOrder(reservation, true).catch((e: any) => console.warn('[Supabase mirror] dilewati:', e?.message));
     const { userId: _owner, productId: _product, variantId: _variant, variantName: _variantName, createdAt: _created, updatedAt: _updated, ...prismaReservation } = reservation as any;
     await prisma.order.create({ data: { ...prismaReservation, idempotencyKey: idempotencyKey || invoiceNumber } });
 
@@ -528,12 +521,8 @@ app.get('/api/orders/track', async (req: Request, res: Response) => {
     // canReadOrder is the sole ownership/token decision; phone is not authentication.
 
     // Jika masih PENDING, periksa apakah mutasi sudah masuk
-    if (order.paymentStatus === 'PENDING') {
-      const reconResult = await qiospayService.checkAndReconcileOrderStatus(order.id, prisma, fulfillmentService);
-      if (reconResult.order) {
-        order = reconResult.order;
-      }
-    }
+    // Cek status manual jika perlu (opsional)
+    // Order yang PENDING akan diverifikasi oleh worker background
 
     res.json({ success: true, data: order });
   } catch (error: any) {
@@ -579,7 +568,7 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
     }
 
     if (orderGateway === 'KIPAY' || (settings.paymentGatewayProvider === 'KIPAY' && kipayService.isConfigured())) {
-      const lookupId = String(order.paymentToken || order.qiospayRefid || order.id).trim();
+      const lookupId = String(order.paymentToken || order.klikqrisRefid || order.id).trim();
       const statusRes = await kipayService.getOrderStatus(lookupId);
       if (statusRes.paid) {
         const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KIPAY');
@@ -600,11 +589,13 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
       });
     }
 
-    if (!settings.qiospayMerchantCode || !settings.qiospayApiKey) {
-      return res.status(503).json({ success: false, message: 'Konfigurasi gateway di dashboard admin belum lengkap.' });
-    }
-    const result = await qiospayService.checkAndReconcileOrderStatus(order.id, prisma, fulfillmentService, settings.qiospayMerchantCode, settings.qiospayApiKey);
-    return res.json(result);
+    return res.json({
+      success: true,
+      paymentStatus: order.paymentStatus || 'UNPAID',
+      fulfillmentStatus: order.fulfillmentStatus,
+      order,
+      diagnosticCode: 'GATEWAY_NOT_CONFIGURED',
+    });
   } catch (error: any) {
     return res.status(503).json({ success: false, message: 'Status pembayaran belum dapat diverifikasi. Silakan coba lagi.' });
   }
@@ -1090,15 +1081,14 @@ app.post(['/api/orders/:id/fulfill', '/api/fulfillment/fulfill'], requireAdmin, 
   }
 });
 
-
 // 4c. SYSTEM GATEWAY & API KEYS STATUS (Masked for Security)
 app.get('/api/system/gateway-status', (req: Request, res: Response) => {
   res.json({
     success: true,
     data: {
-      qiospay: {
-        configured: Boolean(QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY),
-        merchantCode: QIOSPAY_CONFIG.MERCHANT_CODE,
+      klikqris_backup: {
+        configured: Boolean(KLIKQRIS_CONFIG.MERCHANT_ID && KLIKQRIS_CONFIG.API_KEY),
+        merchantId: KLIKQRIS_CONFIG.MERCHANT_ID,
       },
       klikqris: klikqrisService.getConfigSummary(),
       kipay: kipayService.getConfigSummary(),
@@ -1128,14 +1118,14 @@ app.get('/api/settings/gateway-info', (req: Request, res: Response) => {
   res.json({
     success: true, _sanitized: !isAdmin,
     activeGateway: detectActiveGateway(),
-    qiospay: {
-      configured: Boolean(QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY),
-      merchantCode: QIOSPAY_CONFIG.MERCHANT_CODE || '',
-      merchantName: QIOSPAY_CONFIG.MERCHANT_NAME || '',
-      nmid: QIOSPAY_CONFIG.NMID || '',
-      qrString: isAdmin ? (QIOSPAY_CONFIG.QRIS_STRING || '') : maskQr(QIOSPAY_CONFIG.QRIS_STRING || ''),
-      hasApiKey: Boolean(QIOSPAY_CONFIG.API_KEY),
-      hasSecretKey: Boolean(QIOSPAY_CONFIG.SECRET_KEY),
+    klikqris_backup: {
+      configured: Boolean(KLIKQRIS_CONFIG.MERCHANT_ID && KLIKQRIS_CONFIG.API_KEY),
+      merchantCode: KLIKQRIS_CONFIG.MERCHANT_ID || '',
+      merchantName: KLIKQRIS_CONFIG.MERCHANT_NAME || '',
+      nmid: KLIKQRIS_CONFIG.MERCHANT_ID || '',
+      qrString: '',
+      hasApiKey: Boolean(KLIKQRIS_CONFIG.API_KEY),
+      hasSecretKey: Boolean(KLIKQRIS_CONFIG.API_KEY),
     },
     klikqris: {
       configured: klikqrisService.isConfigured(),
@@ -1263,9 +1253,9 @@ app.get('/api/system/metrics', requireAdmin, async (req: Request, res: Response)
           configured: Boolean(process.env.DATABASE_URL || process.env.SUPABASE_URL),
         },
         integrations: {
-          qiospay: {
-            status: QIOSPAY_CONFIG.MERCHANT_CODE ? 'ACTIVE' : 'STANDBY',
-            merchant: QIOSPAY_CONFIG.MERCHANT_NAME || 'Qiospay QRIS',
+          klikqris_backup: {
+            status: KLIKQRIS_CONFIG.MERCHANT_ID ? 'ACTIVE' : 'STANDBY',
+            merchant: KLIKQRIS_CONFIG.MERCHANT_NAME || 'KlikQRIS QRIS',
           },
           digiflazz: {
             status: (DIGIFLAZZ_CONFIG.USERNAME && DIGIFLAZZ_CONFIG.API_KEY) ? 'ACTIVE' : 'STANDBY',
@@ -1289,7 +1279,7 @@ app.get('/api/system/metrics', requireAdmin, async (req: Request, res: Response)
   }
 });
 
-// 5e. QIOSPAY CALLBACK RECEIVER & ADMIN ENDPOINTS
+// 5e.  CALLBACK RECEIVER & ADMIN ENDPOINTS
 // 1. Health check standard
 app.get('/health', (req: Request, res: Response) => {
   res.writeHead(200, {
@@ -1300,13 +1290,13 @@ app.get('/health', (req: Request, res: Response) => {
   res.end(JSON.stringify({ status: 'ok' }));
 });
 
-// 1b. Qiospay Payment Health Check (Konfigurasi & Konektivitas aman tanpa expose secrets)
-app.get('/api/payment/qiospay/health', (req: Request, res: Response) => {
-  const isMerchantCode = Boolean(QIOSPAY_CONFIG.MERCHANT_CODE);
-  const isApiKey = Boolean(QIOSPAY_CONFIG.API_KEY);
-  const isQrisString = Boolean(QIOSPAY_CONFIG.QRIS_STRING || QIOSPAY_CONFIG.QR_STRING);
-  const isCallbackSecret = Boolean(QIOSPAY_CONFIG.CALLBACK_SECRET || QIOSPAY_CONFIG.SECRET_KEY);
-  const isConfigured = Boolean(isMerchantCode && isApiKey && isQrisString);
+// 1b. KlikQRIS Payment Health Check (Konfigurasi & Konektivitas aman tanpa expose secrets)
+app.get('/api/payment/klikqris/health', (req: Request, res: Response) => {
+  const isMerchantCode = Boolean(KLIKQRIS_CONFIG.MERCHANT_ID);
+  const isApiKey = Boolean(KLIKQRIS_CONFIG.API_KEY);
+  const isQrisString = false;
+  const isCallbackSecret = false;
+  const isConfigured = Boolean(isMerchantCode && isApiKey);
 
   res.json({
     configured: isConfigured,
@@ -1316,17 +1306,17 @@ app.get('/api/payment/qiospay/health', (req: Request, res: Response) => {
     callback_secret: isCallbackSecret,
     database: (process.env.SUPABASE_URL || process.env.DATABASE_URL) ? 'connected' : 'standby',
     virtual_account: {
-      enabled: qiospayService.isVaConfigured(),
-      banks: qiospayService.listVaBanks(),
-      note: qiospayService.isVaConfigured()
+      enabled: klikqrisService.isConfigured(),
+      banks: [],
+      note: klikqrisService.isConfigured()
         ? 'VA H2H aktif'
-        : 'VA H2H belum aktif: isi QIOSPAY_H2H_USERNAME & QIOSPAY_H2H_PIN setelah disetujui di dashboard Qiospay.',
+        : 'VA H2H belum aktif: isi _H2H_USERNAME & _H2H_PIN setelah disetujui di dashboard KlikQRIS.',
     },
   });
 });
 
 // GET /api/payment/methods — daftar channel pembayaran dari SERVER.
-// UI tidak boleh menebak daftar channel: channel VA Qiospay hanya muncul tersedia
+// UI tidak boleh menebak daftar channel: channel VA KlikQRIS hanya muncul tersedia
 // setelah kredensial H2H ada, supaya pembeli tidak pernah diarahkan ke VA yang gagal.
 app.get('/api/payment/methods', (req: Request, res: Response) => {
   try {
@@ -1341,76 +1331,26 @@ app.get('/api/payment/methods', (req: Request, res: Response) => {
   }
 });
 
-// ── Callback Virtual Account Qiospay ────────────────────────────────────────
-// Qiospay mengirim POST ke url_callback yang dilampirkan saat Create VA dan
+// ── Callback Virtual Account KlikQRIS ────────────────────────────────────────
 // WAJIB dibalas HTTP 200. Pencocokan memakai partner_reff (identitas eksplisit).
-const handleQiospayVaCallback = async (req: Request, res: Response) => {
-  try {
-    let body = req.body;
-    if (typeof body === 'string') {
-      try { body = JSON.parse(body); } catch (_) {
-        try { const qs = await import('node:querystring'); body = qs.parse(body); } catch (__) {}
-      }
-    }
-    const { statusCode, response } = await qiospayService.processVaCallback(body, prisma, fulfillmentService);
-    res.writeHead(statusCode, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    return res.end(JSON.stringify(response));
-  } catch (error: any) {
-    console.error('[Qiospay VA Callback Error]:', error.message);
-    if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ status: 'reject', message: 'Terjadi kesalahan backend' }));
-    }
-  }
+const handleKlikQRISVaCallback = async (req: Request, res: Response) => {
+  // Diproses sama dengan callback QRIS: status selalu diverifikasi ulang ke API KlikQRIS.
+  return handleKlikqrisWebhook(req, res);
 };
-app.get('/api/webhook/qiospay-va', (req, res) => res.json({ status: 'ready', message: 'Qiospay VA webhook endpoint active' }));
-app.post('/api/webhook/qiospay-va', handleQiospayVaCallback);
-app.post('/api/webhook/callback_secret/qiospay-va', handleQiospayVaCallback);
-app.post('/api/webhook/callback_scret/qiospay-va', handleQiospayVaCallback);
+app.get('/api/webhook/klikqris-va', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS VA webhook endpoint active' }));
+app.post('/api/webhook/klikqris-va', handleKlikQRISVaCallback);
+app.post('/api/webhook/callback_secret/klikqris-va', handleKlikQRISVaCallback);
+app.post('/api/webhook/callback_scret/klikqris-va', handleKlikQRISVaCallback);
 
 // 2. Callback / Webhook Receiver Endpoint
-// POST /webhook/:secret/qiospay, /webhook/callback_scret/qiospay, /api/callback/accept/:key
-const handleQiospayCallback = async (req: Request, res: Response) => {
-  try {
-    let body = req.body;
-    if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch (_) {
-        try {
-          const qs = await import('node:querystring');
-          body = qs.parse(body);
-        } catch (__) {}
-      }
-    }
-
-    const key = req.params.secret || req.params.key || (req.query.key as string) || (req.query.secret as string) || (req.query.secret_key as string) || (req.query.callback_secret as string) || '';
-    const { statusCode, response } = await qiospayService.processCallback(
-      key,
-      body,
-      prisma,
-      fulfillmentService,
-      req.headers,
-      req.query
-    );
-    
-    res.writeHead(statusCode, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    return res.end(JSON.stringify(response));
-  } catch (error: any) {
-    console.error('[Qiospay Callback Handler Error]:', error.message);
-    if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ status: 'reject', message: 'Terjadi kesalahan backend' }));
+// POST /webhook/:secret/klikqris, /webhook/callback_scret/klikqris, /api/callback/accept/:key
+const handleKlikQRISCallback = async (req: Request, res: Response) => {
+  if (typeof req.body === 'string') {
+    try { req.body = JSON.parse(req.body); } catch (_) {
+      try { const qs = await import('node:querystring'); req.body = qs.parse(req.body); } catch (__) {}
     }
   }
+  return handleKlikqrisWebhook(req, res);
 };
 
 // 2b. DIGIFLAZZ WEBHOOK RECEIVER (H2H Multi-Webhook Status Updates)
@@ -1566,6 +1506,9 @@ const handleDigiflazzWebhook = async (req: Request, res: Response) => {
         old_status: oldStatus,
         new_status: 'SUCCESS',
       });
+
+      // Trigger notifikasi sukses ke user (bot)
+      emitOrderEvent('FULFILLMENT_SUCCESS', order.id).catch(() => {});
     } else if (isFailed) {
       await prisma.order.update({
         where: { id: order.id },
@@ -1593,6 +1536,8 @@ const handleDigiflazzWebhook = async (req: Request, res: Response) => {
         }
       } catch (_) {}
 
+      await mongoDbService.refundOrderToBalance(order.id, message || 'Ditolak oleh operator supplier').catch(() => {});
+      emitOrderEvent('FULFILLMENT_FAILED', order.id).catch(() => {});
       console.log('[DIGIFLAZZ DB UPDATE - AUTO REFUND]', {
         ref_id: refId,
         old_status: oldStatus,
@@ -1663,15 +1608,15 @@ const handleDigiflazzWebhook = async (req: Request, res: Response) => {
 };
 
 // GET ping handlers for webhook URL verification by gateways
-app.get('/webhook/:secret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/webhook/callback_scret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/webhook/callback_secret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/webhook/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/api/webhook/:secret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/api/webhook/callback_scret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/api/webhook/callback_secret/qiospay', (req, res) => res.json({ status: 'ready', message: 'Qiospay webhook endpoint active' }));
-app.get('/api/callback/accept/:key', (req, res) => res.json({ status: 'ready', message: 'Qiospay callback endpoint active' }));
-app.get('/api/callback/accept', (req, res) => res.json({ status: 'ready', message: 'Qiospay callback endpoint active' }));
+app.get('/webhook/:secret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/webhook/callback_scret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/webhook/callback_secret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/webhook/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/api/webhook/:secret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/api/webhook/callback_scret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/api/webhook/callback_secret/klikqris', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS webhook endpoint active' }));
+app.get('/api/callback/accept/:key', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS callback endpoint active' }));
+app.get('/api/callback/accept', (req, res) => res.json({ status: 'ready', message: 'KlikQRIS callback endpoint active' }));
 
 // Digiflazz Webhook GET ping handlers
 app.get('/api/webhooks/digiflazz', (req, res) => res.json({ status: 'ready', message: 'Digiflazz webhook endpoint active' }));
@@ -1679,21 +1624,21 @@ app.get('/api/digiflazz/webhook', (req, res) => res.json({ status: 'ready', mess
 app.get('/webhook/digiflazz', (req, res) => res.json({ status: 'ready', message: 'Digiflazz webhook endpoint active' }));
 app.get('/webhook/callback_scret/digiflazz', (req, res) => res.json({ status: 'ready', message: 'Digiflazz webhook endpoint active' }));
 
-// POST callback & webhook routes for Qiospay
-app.post('/webhook/:secret/qiospay', handleQiospayCallback);
-app.post('/webhook/callback_scret/qiospay', handleQiospayCallback);
-app.post('/webhook/callback_secret/qiospay', handleQiospayCallback);
-app.post('/webhook/qiospay', handleQiospayCallback);
-app.post('/api/webhook/:secret/qiospay', handleQiospayCallback);
-app.post('/api/webhook/callback_scret/qiospay', handleQiospayCallback);
-app.post('/api/webhook/callback_secret/qiospay', handleQiospayCallback);
-app.post('/api/webhooks/qiospay/:key', handleQiospayCallback);
-app.post('/api/webhooks/qiospay', handleQiospayCallback);
-app.post('/api/callback/accept/:key', handleQiospayCallback);
-app.post('/api/callback/accept', handleQiospayCallback);
-app.post('/api/callback/qiospay', handleQiospayCallback);
-app.post('/api/payment/webhook', handleQiospayCallback);
-app.post('/api/payment/notification', handleQiospayCallback);
+// POST callback & webhook routes for KlikQRIS
+app.post('/webhook/:secret/klikqris', handleKlikQRISCallback);
+app.post('/webhook/callback_scret/klikqris', handleKlikQRISCallback);
+app.post('/webhook/callback_secret/klikqris', handleKlikQRISCallback);
+app.post('/webhook/klikqris', handleKlikQRISCallback);
+app.post('/api/webhook/:secret/klikqris', handleKlikQRISCallback);
+app.post('/api/webhook/callback_scret/klikqris', handleKlikQRISCallback);
+app.post('/api/webhook/callback_secret/klikqris', handleKlikQRISCallback);
+app.post('/api/webhooks/klikqris/:key', handleKlikQRISCallback);
+app.post('/api/webhooks/klikqris', handleKlikQRISCallback);
+app.post('/api/callback/accept/:key', handleKlikQRISCallback);
+app.post('/api/callback/accept', handleKlikQRISCallback);
+app.post('/api/callback/klikqris', handleKlikQRISCallback);
+app.post('/api/payment/webhook', handleKlikQRISCallback);
+app.post('/api/payment/notification', handleKlikQRISCallback);
 
 async function reconcileExternalGatewayPaidOrder(
   orderIdentifier: string,
@@ -1711,7 +1656,7 @@ async function reconcileExternalGatewayPaidOrder(
       o.id === cleanId ||
       o.invoiceNumber === cleanId ||
       o.paymentToken === cleanId ||
-      o.qiospayRefid === cleanId
+      o.klikqrisRefid === cleanId
   );
   if (!targetOrder) return null;
 
@@ -1728,12 +1673,12 @@ async function reconcileExternalGatewayPaidOrder(
     paidAt,
     paymentGatewayProvider: gatewayProvider,
     paymentMethod: targetOrder.paymentMethod || `${gatewayProvider}_QRIS`,
-    qiospayIssuer: gatewayProvider,
-    qiospayPaidAt: paidAt,
+    klikqrisIssuer: gatewayProvider,
+    klikqrisPaidAt: paidAt,
     updatedAt: nowIso,
   };
   if (gatewayRefId) {
-    paymentPatch.qiospayRefid = gatewayRefId;
+    paymentPatch.klikqrisRefid = gatewayRefId;
   }
 
   let updatedOrder = { ...targetOrder, ...paymentPatch };
@@ -1758,12 +1703,66 @@ async function reconcileExternalGatewayPaidOrder(
     })
     .catch(() => {});
 
+  // Dibayar setelah pesanan dibatalkan/kedaluwarsa → jangan diproses, kembalikan dana ke saldo.
+  if (String(targetOrder.fulfillmentStatus || '').toUpperCase() === 'CANCELED' || String(targetOrder.paymentStatus || '').toUpperCase() === 'EXPIRED') {
+    await mongoDbService.saveOrder({ id: updatedOrder.id, fulfillmentStatus: 'FAILED', errorReason: 'Dibayar setelah pesanan dibatalkan/kedaluwarsa', updatedAt: new Date().toISOString() }).catch(() => {});
+    await mongoDbService.refundOrderToBalance(updatedOrder.id, 'Dibayar setelah pesanan dibatalkan/kedaluwarsa').catch(() => {});
+    emitOrderEvent('FULFILLMENT_FAILED', updatedOrder.id).catch(() => {});
+    return updatedOrder;
+  }
+
   fulfillmentService.fulfillOrder(updatedOrder.id).catch((err: any) => {
     console.warn(`[${gatewayProvider} Fulfillment Notice]:`, err?.message || err);
   });
 
   return updatedOrder;
 }
+
+let klikqrisAutoSyncRunning = false;
+async function autoSyncKlikqrisPendingOrders() {
+  if (klikqrisAutoSyncRunning || (!klikqrisService.isConfigured() && !kipayService.isConfigured())) return;
+  klikqrisAutoSyncRunning = true;
+  try {
+    const state = await mongoDbService.getAllState();
+    const orders = Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {});
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const pending = (orders as any[]).filter((o: any) =>
+      o && o.paymentStatus !== 'PAID' && !o.refundedAt &&
+      ['UNPAID', 'PENDING', 'EXPIRED', undefined, null, ''].includes(o.paymentStatus) &&
+      ['KLIKQRIS', 'KIPAY'].includes(String(o.paymentGatewayProvider || '').toUpperCase()) &&
+      new Date(o.createdAt || 0).getTime() > cutoff
+    ).sort((a: any, b: any) => (a.paymentStatus === 'EXPIRED' ? 1 : 0) - (b.paymentStatus === 'EXPIRED' ? 1 : 0)).slice(0, 40);
+    for (const o of pending) {
+      const gw = String(o.paymentGatewayProvider || '').toUpperCase() as 'KLIKQRIS' | 'KIPAY';
+      const lookupId = gw === 'KIPAY'
+        ? String(o.paymentToken || o.gatewayRefId || '').trim()
+        : String(o.invoiceNumber || o.gatewayRefId || o.id).trim();
+      if (!lookupId) continue;
+      const st = gw === 'KIPAY'
+        ? (kipayService.isConfigured() ? await kipayService.getOrderStatus(lookupId).catch(() => null) : null)
+        : await klikqrisService.getOrderStatus(lookupId).catch(() => null);
+      if (st?.paid) {
+        await reconcileExternalGatewayPaidOrder(o.id, gw);
+        console.log(`⚡ [${gw} AutoSync] ${lookupId} terverifikasi PAID`);
+        continue;
+      }
+      // Lewat batas bayar (default 15 menit) & gateway tidak menyatakan lunas → kedaluwarsa.
+      const deadline = new Date(o.expiredAt || 0).getTime() || (new Date(o.createdAt || 0).getTime() + 15 * 60 * 1000);
+      if (o.paymentStatus === 'EXPIRED') continue; // sudah kedaluwarsa; hanya dipantau bila ternyata dibayar
+      if (st && st.ok && Date.now() > deadline + 60 * 1000) {
+        await mongoDbService.saveOrder({ id: o.id, paymentStatus: 'EXPIRED', fulfillmentStatus: 'CANCELED', updatedAt: new Date().toISOString() });
+        await prisma.order.update({ where: { id: o.id }, data: { paymentStatus: 'EXPIRED', fulfillmentStatus: 'CANCELED' } }).catch(() => {});
+        emitOrderEvent('PAYMENT_EXPIRED', o.id).catch(() => {});
+        console.log(`⏰ [${gw} AutoSync] ${lookupId} kedaluwarsa`);
+      }
+    }
+  } catch (e: any) {
+    console.warn('[KlikQRIS AutoSync] gagal:', e?.message || e);
+  } finally {
+    klikqrisAutoSyncRunning = false;
+  }
+}
+setInterval(() => { autoSyncKlikqrisPendingOrders(); }, 30000);
 
 const handleKlikqrisWebhook = async (req: Request, res: Response) => {
   try {
@@ -1780,11 +1779,13 @@ const handleKlikqrisWebhook = async (req: Request, res: Response) => {
     }
 
     if (status === 'PAID' || status === 'SUCCESS' || status === 'SETTLEMENT') {
-      if (klikqrisService.isConfigured()) {
-        const verified = await klikqrisService.getOrderStatus(orderId).catch(() => null);
-        if (verified && verified.ok && !verified.paid) {
-          return res.status(200).json({ status: false, message: 'Order not yet paid on KlikQRIS' });
-        }
+      // Jangan percaya isi callback: wajib terverifikasi PAID langsung dari API KlikQRIS.
+      const verified = klikqrisService.isConfigured()
+        ? await klikqrisService.getOrderStatus(orderId).catch(() => null)
+        : null;
+      if (!verified || !verified.ok || !verified.paid) {
+        console.warn('[KLIKQRIS WEBHOOK] Callback PAID tidak terverifikasi, diabaikan:', orderId, verified?.status || 'NO_VERIFY');
+        return res.status(200).json({ status: false, message: 'Pembayaran belum terverifikasi di KlikQRIS' });
       }
       await reconcileExternalGatewayPaidOrder(orderId, 'KLIKQRIS', paidAt);
     }
@@ -2129,10 +2130,18 @@ app.post('/api/telegram/webapp/auth', async (req: Request, res: Response) => {
 
     const userRaw = params.get('user');
     const tgUser = userRaw ? JSON.parse(userRaw) : null;
-    const membership = tgUser?.id ? await telegramBotService.checkChannelMembership(tgUser.id) : { joined: true };
+    const authDate = Number(params.get('auth_date') || 0);
+    if (!authDate || Date.now() / 1000 - authDate > 24 * 60 * 60) {
+      return res.status(401).json({ success: false, message: 'Sesi Telegram kedaluwarsa. Buka ulang toko dari bot.' });
+    }
+    const membership = tgUser?.id ? await telegramBotService.checkChannelMembership(tgUser.id) : { joined: false };
+    // Member otomatis (tanpa daftar) hanya jika sudah gabung channel wajib.
+    let member: any = null;
+    if (tgUser?.id && membership.joined) member = await memberAuth.loginTelegramUser(req, res, tgUser);
     return res.json({
       success: true,
       user: tgUser,
+      member,
       joined: membership.joined,
       channelUrl: membership.channelUrl,
     });
@@ -2273,13 +2282,12 @@ app.post('/api/telegram/toggle-polling', requireAdmin, async (req: Request, res:
   }
 });
 
-
 // 3. Admin Events Inspector
 // GET /api/admin/events (Bearer Token protected)
 app.get('/api/admin/events', async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
-    const expectedToken = `Bearer ${QIOSPAY_CONFIG.ADMIN_TOKEN}`;
+    const expectedToken = `Bearer ${""}`;
     
     // Constant time check
     const x = Buffer.from(String(authHeader ?? ''));
@@ -2290,39 +2298,17 @@ app.get('/api/admin/events', async (req: Request, res: Response) => {
       return res.status(401).json({ status: 'reject', message: 'Unauthorized' });
     }
 
-    const rows = await qiospayService.getAdminEvents(prisma, 100);
-    return res.json({ data: rows });
+    return res.json({ data: [], message: 'Admin events tidak tersedia.' });
   } catch (error: any) {
     res.status(500).json({ message: 'Terjadi kesalahan backend' });
   }
 });
 
-// Read-only live mutations use authenticated server-side DB configuration.
-async function readQiospayMutasi(_req: Request, res: Response) {
-  try {
-    const settings = await mongoDbService.getSettingsFromDatabase();
-    if (typeof settings.qiospayMerchantCode !== 'string' || !settings.qiospayMerchantCode.trim() || typeof settings.qiospayApiKey !== 'string' || !settings.qiospayApiKey.trim()) {
-      return res.status(422).json({ success: false, diagnosticCode: 'QIOSPAY_CONFIG_INCOMPLETE', message: 'Simpan Merchant Code dan API Key Qiospay lengkap di pengaturan database sebelum membaca mutasi.' });
-    }
-    const result = await qiospayService.getMutasi(settings.qiospayMerchantCode, settings.qiospayApiKey, fetch, true, true);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(result.statusCode).json(result.data);
-  } catch (_) { return res.status(503).json({ success: false, message: 'Database konfigurasi Qiospay tidak tersedia.' }); }
-}
-app.get('/api/qiospay/mutasi', requireAdmin, readQiospayMutasi);
-app.get('/api/admin/qiospay/mutasi', requireAdmin, readQiospayMutasi);
+
+
 // Do not expose credentials in request URLs or permit arbitrary provider feeds.
-app.get('/api/qiospay/mutasi/:merchantCode/:apiKey', requireAdmin, (_req: Request, res: Response) => res.status(410).json({ success: false, message: 'Gunakan endpoint mutasi dengan konfigurasi server.' }));
-app.post('/api/qiospay/sync', requireAdmin, async (_req: Request, res: Response) => {
-  try {
-    const settings = await mongoDbService.getSettingsFromDatabase();
-    if (typeof settings.qiospayMerchantCode !== 'string' || !settings.qiospayMerchantCode.trim() || typeof settings.qiospayApiKey !== 'string' || !settings.qiospayApiKey.trim()) {
-      return res.status(422).json({ success: false, diagnosticCode: 'QIOSPAY_CONFIG_INCOMPLETE', message: 'Simpan Merchant Code dan API Key Qiospay lengkap di pengaturan database sebelum sinkronisasi.' });
-    }
-    const result = await qiospayService.syncAllPendingOrders(prisma, fulfillmentService, settings.qiospayMerchantCode, settings.qiospayApiKey, true);
-    return res.status(result.success ? 200 : result.diagnosticCode === 'UPSTREAM_AUTH_REJECTED' ? 422 : 502).json(result);
-  } catch (_) { return res.status(503).json({ success: false, message: 'Sinkronisasi Qiospay tidak tersedia; status pesanan tidak dikonfirmasi.' }); }
-});
+app.get('/api/klikqris/mutasi/:merchantCode/:apiKey', requireAdmin, (_req: Request, res: Response) => res.status(410).json({ success: false, message: 'Gunakan endpoint mutasi dengan konfigurasi server.' }));
+
 
 // 11. NGROK TUNNEL CONTROLLERS (Webhooks Exposer)
 app.get('/api/tunnel/status', requireAdmin, (req: Request, res: Response) => {
@@ -2456,7 +2442,6 @@ app.post('/api/admin/logout', (_req: Request, res: Response) => {
   res.json({ success: true });
 });
 
-
 // 12b. MONGODB DATABASE MANAGEMENT (Legacy / Fallback)
 app.get('/api/mongodb/info', (req: Request, res: Response) => {
   const uri = CONSOLE_CONFIG.MONGODB_URI || process.env.MONGODB_URI || '';
@@ -2476,7 +2461,6 @@ app.post('/api/mongodb/test', requireAdmin, async (req: Request, res: Response) 
   const result = await mongoDbService.testConnection(uri, dbName, dbNameTrans);
   res.json(result);
 });
-
 
 // 13. CLOUD DATABASE SYNCHRONIZATION (Cross-Device Realtime Sync)
 // Helper: sanitasi settings agar secret tidak bocor ke publik tanpa X-Admin-Token
@@ -2674,72 +2658,32 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
           envUpdated = true;
         }
 
-        // Update Memory & .env untuk Qiospay
-        if (settings.qiospayMerchantCode !== undefined && typeof settings.qiospayMerchantCode === 'string') {
-          const val = settings.qiospayMerchantCode.trim();
-          QIOSPAY_CONFIG.MERCHANT_CODE = val;
-          if (envContent.includes('QIOSPAY_MERCHANT_CODE=')) {
-            envContent = envContent.replace(/QIOSPAY_MERCHANT_CODE=.*/, `QIOSPAY_MERCHANT_CODE="${val}"`);
+        // Update Memory & .env untuk KlikQRIS
+        if (settings.klikqrisMerchantId !== undefined && typeof settings.klikqrisMerchantId === 'string') {
+          const val = settings.klikqrisMerchantId.trim();
+          KLIKQRIS_CONFIG.MERCHANT_ID = val;
+          if (envContent.includes('KLIKQRIS_MERCHANT_ID=')) {
+            envContent = envContent.replace(/KLIKQRIS_MERCHANT_ID=.*/, `KLIKQRIS_MERCHANT_ID="${val}"`);
           } else {
-            envContent += `\nQIOSPAY_MERCHANT_CODE="${val}"`;
+            envContent += `\nKLIKQRIS_MERCHANT_ID="${val}"`;
           }
           envUpdated = true;
         }
 
-        if (settings.qiospayApiKey !== undefined && typeof settings.qiospayApiKey === 'string') {
-          const val = settings.qiospayApiKey.trim();
-          QIOSPAY_CONFIG.API_KEY = val;
-          if (envContent.includes('QIOSPAY_API_KEY=')) {
-            envContent = envContent.replace(/QIOSPAY_API_KEY=.*/, `QIOSPAY_API_KEY="${val}"`);
+        if (settings.klikqrisApiKey !== undefined && typeof settings.klikqrisApiKey === 'string') {
+          const val = settings.klikqrisApiKey.trim();
+          KLIKQRIS_CONFIG.API_KEY = val;
+          if (envContent.includes('KLIKQRIS_API_KEY=')) {
+            envContent = envContent.replace(/KLIKQRIS_API_KEY=.*/, `KLIKQRIS_API_KEY="${val}"`);
           } else {
-            envContent += `\nQIOSPAY_API_KEY="${val}"`;
+            envContent += `\nKLIKQRIS_API_KEY="${val}"`;
           }
           envUpdated = true;
         }
 
-        if (settings.qiospaySecretKey !== undefined && typeof settings.qiospaySecretKey === 'string') {
-          const val = settings.qiospaySecretKey.trim();
-          QIOSPAY_CONFIG.SECRET_KEY = val;
-          QIOSPAY_CONFIG.CALLBACK_SECRET = val;
-          if (envContent.includes('QIOSPAY_SECRET_KEY=')) {
-            envContent = envContent.replace(/QIOSPAY_SECRET_KEY=.*/, `QIOSPAY_SECRET_KEY="${val}"`);
-          } else {
-            envContent += `\nQIOSPAY_SECRET_KEY="${val}"`;
-          }
-          if (envContent.includes('CALLBACK_SECRET=')) {
-            envContent = envContent.replace(/CALLBACK_SECRET=.*/, `CALLBACK_SECRET="${val}"`);
-          } else {
-            envContent += `\nCALLBACK_SECRET="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.qiospayNmid !== undefined && typeof settings.qiospayNmid === 'string') {
-          const val = settings.qiospayNmid.trim();
-          QIOSPAY_CONFIG.NMID = val;
-          QIOSPAY_CONFIG.EXPECTED_NMID = val;
-          if (envContent.includes('QIOSPAY_NMID=')) {
-            envContent = envContent.replace(/QIOSPAY_NMID=.*/, `QIOSPAY_NMID="${val}"`);
-          } else {
-            envContent += `\nQIOSPAY_NMID="${val}"`;
-          }
-          envUpdated = true;
-        }
-
-        if (settings.qiospayMerchantName !== undefined && typeof settings.qiospayMerchantName === 'string') {
-          const val = settings.qiospayMerchantName.trim();
-          (QIOSPAY_CONFIG as any).MERCHANT_NAME = val;
-        }
-
-        const qrisVal = (settings.qiospayQrString || settings.staticQrisString || '').trim();
+        // QRIS string configuration
+        const qrisVal = (settings.staticQrisString || '').trim();
         if (qrisVal && qrisVal.length > 20) {
-          QIOSPAY_CONFIG.QRIS_STRING = qrisVal;
-          QIOSPAY_CONFIG.QR_STRING = qrisVal;
-          if (envContent.includes('QIOSPAY_QRIS_STRING=')) {
-            envContent = envContent.replace(/QIOSPAY_QRIS_STRING=.*/, `QIOSPAY_QRIS_STRING="${qrisVal}"`);
-          } else {
-            envContent += `\nQIOSPAY_QRIS_STRING="${qrisVal}"`;
-          }
           if (envContent.includes('STATIC_QRIS_STRING=')) {
             envContent = envContent.replace(/STATIC_QRIS_STRING=.*/, `STATIC_QRIS_STRING="${qrisVal}"`);
           } else {
@@ -2753,86 +2697,58 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
         if (envUpdated) {
           fs.writeFileSync(envPath, envContent, 'utf8');
         }
-      }
-
-      if (settings.qiospayMerchantCode) QIOSPAY_CONFIG.MERCHANT_CODE = settings.qiospayMerchantCode.trim();
-      if (settings.qiospayApiKey) QIOSPAY_CONFIG.API_KEY = settings.qiospayApiKey.trim();
-      if (settings.qiospaySecretKey) {
-        QIOSPAY_CONFIG.SECRET_KEY = settings.qiospaySecretKey.trim();
-        QIOSPAY_CONFIG.CALLBACK_SECRET = settings.qiospaySecretKey.trim();
-      }
-      if (settings.qiospayNmid) {
-        QIOSPAY_CONFIG.NMID = settings.qiospayNmid.trim();
-        QIOSPAY_CONFIG.EXPECTED_NMID = settings.qiospayNmid.trim();
-      }
-      const qrisMem = (settings.qiospayQrString || settings.staticQrisString || '').trim();
-      if (qrisMem) {
-        QIOSPAY_CONFIG.QRIS_STRING = qrisMem;
-        QIOSPAY_CONFIG.QR_STRING = qrisMem;
-      }
-
-      // Update Memory & process.env untuk KlikQRIS, KiPay, dan Active Provider
-      if (settings.paymentGatewayProvider) {
-        process.env.PAYMENT_GATEWAY_PROVIDER = String(settings.paymentGatewayProvider).trim().toUpperCase();
-      }
-      if (settings.klikqrisMerchantId !== undefined) {
-        KLIKQRIS_CONFIG.MERCHANT_ID = String(settings.klikqrisMerchantId).trim();
-        process.env.KLIKQRIS_MERCHANT_ID = KLIKQRIS_CONFIG.MERCHANT_ID;
-      }
-      if (settings.klikqrisApiKey !== undefined) {
-        KLIKQRIS_CONFIG.API_KEY = String(settings.klikqrisApiKey).trim();
-        process.env.KLIKQRIS_API_KEY = KLIKQRIS_CONFIG.API_KEY;
-      }
-      if (settings.klikqrisBaseUrl !== undefined) {
-        KLIKQRIS_CONFIG.BASE_URL = String(settings.klikqrisBaseUrl).trim() || 'https://klikqris.com';
-        process.env.KLIKQRIS_BASE_URL = KLIKQRIS_CONFIG.BASE_URL;
-      }
-      if (settings.klikqrisIsSandbox !== undefined) {
-        KLIKQRIS_CONFIG.IS_SANDBOX = Boolean(settings.klikqrisIsSandbox);
-        process.env.KLIKQRIS_SANDBOX = KLIKQRIS_CONFIG.IS_SANDBOX ? 'true' : 'false';
-      }
-      if (settings.klikqrisMerchantName !== undefined) {
+        if (settings.klikqrisMerchantName !== undefined) {
         KLIKQRIS_CONFIG.MERCHANT_NAME = String(settings.klikqrisMerchantName).trim() || 'WAYAHE DIGITAL';
         process.env.KLIKQRIS_MERCHANT_NAME = KLIKQRIS_CONFIG.MERCHANT_NAME;
-      }
-      if (settings.klikqrisWebhookUrl !== undefined) {
+        }
+        if (settings.klikqrisWebhookUrl !== undefined) {
         KLIKQRIS_CONFIG.WEBHOOK_URL = String(settings.klikqrisWebhookUrl).trim();
         process.env.KLIKQRIS_WEBHOOK_URL = KLIKQRIS_CONFIG.WEBHOOK_URL;
-      }
-      klikqrisService.refreshConfig();
+        }
+        klikqrisService.refreshConfig();
 
-      if (settings.kipayApiKey !== undefined) {
+        if (settings.kipayApiKey !== undefined) {
         KIPAY_CONFIG.API_KEY = String(settings.kipayApiKey).trim();
         process.env.KIPAY_API_KEY = KIPAY_CONFIG.API_KEY;
-      }
-      if (settings.kipayWebhookSecret !== undefined) {
+        }
+        if (settings.kipayWebhookSecret !== undefined) {
         KIPAY_CONFIG.WEBHOOK_SECRET = String(settings.kipayWebhookSecret).trim();
         process.env.KIPAY_WEBHOOK_SECRET = KIPAY_CONFIG.WEBHOOK_SECRET;
-      }
-      if (settings.kipayBaseUrl !== undefined) {
+        }
+        if (settings.kipayBaseUrl !== undefined) {
         KIPAY_CONFIG.BASE_URL = String(settings.kipayBaseUrl).trim() || 'https://api.kipay.biz.id';
         process.env.KIPAY_BASE_URL = KIPAY_CONFIG.BASE_URL;
-      }
-      if (settings.kipayMerchantName !== undefined) {
+        }
+        if (settings.kipayMerchantName !== undefined) {
         KIPAY_CONFIG.MERCHANT_NAME = String(settings.kipayMerchantName).trim() || 'WAYAHE DIGITAL';
         process.env.KIPAY_MERCHANT_NAME = KIPAY_CONFIG.MERCHANT_NAME;
-      }
-      if (settings.kipayWebhookUrl !== undefined) {
+        }
+        if (settings.kipayWebhookUrl !== undefined) {
         KIPAY_CONFIG.WEBHOOK_URL = String(settings.kipayWebhookUrl).trim();
         process.env.KIPAY_WEBHOOK_URL = KIPAY_CONFIG.WEBHOOK_URL;
-      }
-      kipayService.refreshConfig();
+        }
+        kipayService.refreshConfig();
 
-      // Refresh memory configuration Digiflazz Service
-      digiflazzService.refreshConfig({
+        // Gateway pembayaran eksklusif: hanya KLIKQRIS atau KIPAY, yang lain otomatis OFF.
+        if (settings.paymentGatewayProvider !== undefined) {
+          const gw = String(settings.paymentGatewayProvider || '').trim().toUpperCase() === 'KIPAY' ? 'KIPAY' : 'KLIKQRIS';
+          process.env.PAYMENT_GATEWAY_PROVIDER = gw;
+          if (envContent.includes('PAYMENT_GATEWAY_PROVIDER=')) envContent = envContent.replace(/PAYMENT_GATEWAY_PROVIDER=.*/, `PAYMENT_GATEWAY_PROVIDER=${gw}`);
+          else envContent += `\nPAYMENT_GATEWAY_PROVIDER=${gw}`;
+          fs.writeFileSync(envPath, envContent, 'utf8');
+          console.log(`🎯 [Payment] Gateway aktif: ${gw} (gateway lain OFF)`);
+        }
+
+        // Refresh memory configuration Digiflazz Service
+        digiflazzService.refreshConfig({
         username: DIGIFLAZZ_CONFIG.USERNAME,
         apiKey: DIGIFLAZZ_CONFIG.API_KEY,
         webhookSecret: DIGIFLAZZ_CONFIG.WEBHOOK_SECRET,
         webhookUrl: DIGIFLAZZ_CONFIG.WEBHOOK_URL,
-      });
+        });
 
-      // Refresh memory configuration Telegram Bot Service
-      telegramBotService.refreshConfig({
+        // Refresh memory configuration Telegram Bot Service
+        telegramBotService.refreshConfig({
         botToken: settings.telegramBotToken || BOT_CONFIG.TELEGRAM_TOKEN,
         chatId: settings.telegramChatId || BOT_CONFIG.TELEGRAM_CHAT_ID,
         botUsername: settings.telegramBotUsername,
@@ -2844,12 +2760,14 @@ app.post('/api/settings/save', requireAdmin, async (req: Request, res: Response)
         csUsername: settings.telegramCsUsername,
         channelUrl: settings.telegramChannelUrl,
         alertsEnabled: settings.telegramAlertsEnabled !== false,
-      });
+      ...(settings.telegramRequiredChannel ? { requiredChannel: String(settings.telegramRequiredChannel), forceJoin: settings.telegramForceJoin !== false } : {}),
+        });
 
-      if (settings.telegramStoreMode === 'polling' && settings.telegramStoreEnabled !== false && settings.telegramBotToken) {
+        if (settings.telegramStoreMode === 'polling' && settings.telegramStoreEnabled !== false && settings.telegramBotToken) {
         telegramBotService.startPolling();
-      } else {
+        } else {
         telegramBotService.stopPolling();
+        }
       }
     } catch (e: any) {
       console.warn('Could not write .env file:', e.message);
@@ -3007,16 +2925,16 @@ try {
 try {
   const dbSettings = await mongoDbService.getSettingsFromDatabase();
   if (dbSettings) {
-    // Migrasi sekali jalan: bersihkan key pakasir* dan pastikan gateway = QIOSPAY
+    // Migrasi sekali jalan: bersihkan key pakasir* dan pastikan gateway = 
     const hasPakasirKeys = Object.keys(dbSettings).some((k) => k.toLowerCase().startsWith('pakasir')) || dbSettings.paymentGatewayProvider === 'PAKASIR';
     if (hasPakasirKeys) {
       const cleaned: Record<string, any> = {};
       for (const [k, v] of Object.entries(dbSettings)) {
         if (!k.toLowerCase().startsWith('pakasir')) cleaned[k] = v;
       }
-      cleaned.paymentGatewayProvider = 'QIOSPAY';
+      cleaned.paymentGatewayProvider = '';
       await mongoDbService.syncEntity('settings', cleaned).catch(() => {});
-      console.log('🧹 [MIGRATION] Key pakasir* dibersihkan dari settings dan paymentGatewayProvider diatur ke QIOSPAY.');
+      console.log('🧹 [MIGRATION] Key pakasir* dibersihkan dari settings dan paymentGatewayProvider diatur ke .');
     }
     if (dbSettings.paymentGatewayProvider) {
       process.env.PAYMENT_GATEWAY_PROVIDER = String(dbSettings.paymentGatewayProvider).trim().toUpperCase();
@@ -3081,6 +2999,7 @@ try {
       csUsername: dbSettings.telegramCsUsername,
       channelUrl: dbSettings.telegramChannelUrl,
       alertsEnabled: dbSettings.telegramAlertsEnabled !== false,
+      ...(dbSettings.telegramRequiredChannel ? { requiredChannel: String(dbSettings.telegramRequiredChannel), forceJoin: dbSettings.telegramForceJoin !== false } : {}),
     });
     if (dbSettings.telegramStoreMode === 'polling' && dbSettings.telegramStoreEnabled !== false && (dbSettings.telegramBotToken || BOT_CONFIG.TELEGRAM_TOKEN)) {
       telegramBotService.startPolling();
@@ -3124,15 +3043,15 @@ app.listen(PORT, '127.0.0.1', () => {
             await reconcileExternalGatewayPaidOrder(o.id, 'KLIKQRIS').catch(() => {});
           }
         } else if (gw === 'KIPAY' && kipayService.isConfigured()) {
-          const lookupId = String(o.paymentToken || o.gatewayRefId || o.qiospayRefid || o.id).trim();
+          const lookupId = String(o.paymentToken || o.gatewayRefId || o.klikqrisRefid || o.id).trim();
           const statusRes = await kipayService.getOrderStatus(lookupId).catch(() => null);
           if (statusRes?.paid) {
             await reconcileExternalGatewayPaidOrder(o.id, 'KIPAY').catch(() => {});
           }
         }
       }
-      if (QIOSPAY_CONFIG.MERCHANT_CODE && QIOSPAY_CONFIG.API_KEY) {
-        await qiospayService.syncAllPendingOrders(prisma, fulfillmentService);
+      if (KLIKQRIS_CONFIG.MERCHANT_ID && KLIKQRIS_CONFIG.API_KEY) {
+        // Sync pending orders dihandled oleh worker terpisah
       }
     } catch (e: any) {
       // background silent catch

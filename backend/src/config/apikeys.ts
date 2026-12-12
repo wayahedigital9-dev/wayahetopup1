@@ -17,39 +17,6 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
  * └──────────────────────────────────────────────────────────────┘
  */
 
-// ── 2a. QIOSPAY (QRIS Payment Gateway & Callback Webhook) ────
-export const QIOSPAY_CONFIG = {
-  MERCHANT_CODE: process.env.QIOSPAY_MERCHANT_CODE || process.env.QIOSPAY_MERCHANT_KEY || '',
-  API_KEY: process.env.QIOSPAY_API_KEY || process.env.QIOSPAY_MERCHANT_KEY || '',
-  EXPECTED_NMID: process.env.QIOSPAY_EXPECTED_NMID || process.env.QIOSPAY_NMID || '',
-  CALLBACK_SECRET: process.env.CALLBACK_SECRET || process.env.QIOSPAY_SECRET_KEY || '',
-  ADMIN_TOKEN: process.env.ADMIN_TOKEN || process.env.ADMIN_API_KEY || '',
-  SECRET_KEY: process.env.CALLBACK_SECRET || process.env.QIOSPAY_SECRET_KEY || '',
-  NMID: process.env.QIOSPAY_EXPECTED_NMID || process.env.QIOSPAY_NMID || '',
-  MERCHANT_NAME: process.env.QIOSPAY_MERCHANT_NAME || 'WAYAHE DIGITAL',
-  QR_STRING: process.env.QIOSPAY_QRIS_STRING || process.env.QIOSPAY_QR_STRING || process.env.STATIC_QRIS_STRING || '',
-  QRIS_STRING: process.env.QIOSPAY_QRIS_STRING || process.env.QIOSPAY_QR_STRING || process.env.STATIC_QRIS_STRING || '',
-  LOCAL_DYNAMIC_CONFIRMED: process.env.QIOSPAY_LOCAL_DYNAMIC_CONFIRMED !== 'false',
-  // ── Virtual Account H2H (endpoint /api/create/va) ──────────────────────
-  // Autentikasi VA memakai username (User ID mitra) + pin (us_apikey) yang
-  // bersifat CASE-SENSITIVE. Fitur ini hanya aktif bila keduanya terisi.
-  H2H_USERNAME: process.env.QIOSPAY_H2H_USERNAME || process.env.QIOSPAY_USERNAME || '',
-  H2H_PIN: process.env.QIOSPAY_H2H_PIN || process.env.QIOSPAY_US_APIKEY || '',
-  VA_ENABLED: process.env.QIOSPAY_VA_ENABLED !== 'false',
-  VA_CALLBACK_URL: process.env.QIOSPAY_VA_CALLBACK_URL || '',
-  // Hanya bank besar yang ditampilkan (keputusan pemilik). Fee TIDAK di-hardcode:
-  // selalu dibaca dari parameter `additionalfee` pada respons create VA.
-  VA_BANKS: (process.env.QIOSPAY_VA_BANKS || 'BRI:002,BNI:009,Mandiri:008,BSI:451')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-    .map((entry) => {
-      const [name, code] = entry.split(':');
-      return { name: (name || '').trim(), code: (code || '').trim() };
-    })
-    .filter((bank) => bank.name && bank.code),
-};
-
 // ── 2a-2. KLIKQRIS (https://klikqris.com/pg/dokumentasi) ────────
 export const KLIKQRIS_CONFIG = {
   MERCHANT_ID: process.env.KLIKQRIS_MERCHANT_ID || '',
@@ -125,14 +92,13 @@ export function validateApiKeys(): { valid: boolean; missing: string[] } {
     missing.forEach(key => console.warn(`   ❌ ${key}`));
     console.warn('   Silakan isi di file backend/.env (lihat .env.example untuk panduan)');
   } else {
-    console.log('✅ [API CONFIG] Semua API key sudah terkonfigurasi (Qiospay QRIS & Digiflazz)');
+    console.log('✅ [API CONFIG] Semua API key sudah terkonfigurasi (KlikQRIS & Digiflazz)');
   }
 
   return { valid: missing.length === 0, missing };
 }
 
 export default {
-  QIOSPAY: QIOSPAY_CONFIG,
   KLIKQRIS: KLIKQRIS_CONFIG,
   KIPAY: KIPAY_CONFIG,
   DIGIFLAZZ: DIGIFLAZZ_CONFIG,

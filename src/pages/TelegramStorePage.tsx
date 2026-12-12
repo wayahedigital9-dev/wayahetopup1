@@ -76,6 +76,8 @@ export function TelegramStorePage({
       if (json?.success) {
         if (json.user) setVerifiedTgUser(json.user);
         setForceJoinGate({ blocked: json.joined === false, channelUrl: json.channelUrl });
+        // Login member otomatis dari akun Telegram (tanpa daftar).
+        if (json.member) await storage.hydrateMemberFromBackend().catch(() => null);
       }
     } catch {
       // Ignore outside Telegram
@@ -231,6 +233,11 @@ export function TelegramStorePage({
           finalPrice = v.sellingPrice;
           variantName = v.name;
         }
+      }
+
+      // Pastikan sesi member Telegram aktif (login otomatis) sebelum membuat pesanan.
+      if (!storage.getUser?.()) {
+        await verifyTelegramSession();
       }
 
       // Buat order via backend API adapter

@@ -223,7 +223,7 @@ export class SupabaseService {
         'wifi_batches', 'wifi_voucher_items', 'promo_codes',
         'warranties', 'claims', 'monitoring', 'dispatched_accounts',
         'notifications', 'app_settings', 'settings', 'digiflazz_logs',
-        'audit_logs', 'qiospay_events', 'admin_push_subscriptions'
+        'audit_logs', 'gateway_events', 'admin_push_subscriptions'
       ];
       const tablePromises = checkTables.map(async (t) => {
         try {
@@ -233,7 +233,7 @@ export class SupabaseService {
           // Pilih kolom primary key minimal (id, key, nmid) dengan limit 1
           let col = 'id';
           if (t === 'app_settings' || t === 'settings') col = 'key';
-          if (t === 'qiospay_events') col = 'nmid';
+          if (t === 'gateway_events') col = 'nmid';
 
           const { data, error } = await testClient.from(t).select(col).limit(1);
 
@@ -408,10 +408,10 @@ export class SupabaseService {
         const rawData = {
           ...(order.raw_data && typeof order.raw_data === 'object' ? order.raw_data : {}),
           paidAt: order.paidAt || order.paid_at || null,
-          qiospayRefid: order.qiospayRefid || order.qiospay_refid || null,
-          qiospayNmid: order.qiospayNmid || order.qiospay_nmid || null,
-          qiospayIssuer: order.qiospayIssuer || order.qiospay_issuer || null,
-          qiospayPaidAt: order.qiospayPaidAt || order.qiospay_paid_at || null,
+          gatewayRefid: order.gatewayRefId || order.gateway_refid || null,
+          gatewayNmid: order.gatewayNmid || order.gateway_nmid || null,
+          gatewayIssuer: order.gatewayIssuer || order.gateway_issuer || null,
+          gatewayPaidAt: order.gatewayPaidAt || order.gateway_paid_at || null,
           wifiVoucherCode: order.wifiVoucherCode || null,
           wifiPassword: order.wifiPassword || null,
           errorReason: order.errorReason || null,
@@ -751,7 +751,7 @@ export class SupabaseService {
             if (existing?.data?.value && !existing.error) existingVal = existing.data.value as any;
             if (typeof existingVal === 'string') existingVal = JSON.parse(existingVal);
           } catch (_) {}
-          const SECRET_KEYS2 = ['supabaseSecretKey','supabaseServiceRoleKey','qiospayApiKey','qiospaySecretKey','digiflazzApiKey','digiflazzProductionKey','digiflazzSecretCode','digiflazzWebhookSecret'];
+          const SECRET_KEYS2 = ['supabaseSecretKey','supabaseServiceRoleKey','klikqrisApiKey','','digiflazzApiKey','digiflazzProductionKey','digiflazzSecretCode','digiflazzWebhookSecret'];
           const mergedSupabase: any = { ...(existingVal || {}) };
           for (const [k, v] of Object.entries(data || {})) {
             const isSecret = SECRET_KEYS2.includes(k);
@@ -1053,14 +1053,11 @@ ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMPTZ DEFAU
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMPTZ DEFAULT NOW();
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS qiospay_refid TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS qiospay_nmid TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS qiospay_issuer TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS qiospay_paid_at TIMESTAMPTZ;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "qiospayRefid" TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "qiospayNmid" TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "qiospayIssuer" TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "qiospayPaidAt" TIMESTAMPTZ;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "gatewayRefid" TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "gatewayNmid" TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "gatewayIssuer" TEXT;
+ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "gatewayPaidAt" TIMESTAMPTZ;
 
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS order_id TEXT;
 ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS "orderId" TEXT;
@@ -1327,7 +1324,7 @@ CREATE TABLE IF NOT EXISTS public.audit_logs (
     "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS public.qiospay_events (
+CREATE TABLE IF NOT EXISTS public.gateway_events (
     nmid TEXT NOT NULL,
     refid TEXT NOT NULL,
     payload JSONB NOT NULL,
@@ -1355,7 +1352,7 @@ CREATE INDEX IF NOT EXISTS idx_claims_orderId ON public.claims("orderId");
 CREATE INDEX IF NOT EXISTS idx_claims_status ON public.claims(status);
 CREATE INDEX IF NOT EXISTS idx_monitoring_orderId ON public.monitoring("orderId");
 CREATE INDEX IF NOT EXISTS idx_dispatched_orderId ON public.dispatched_accounts("orderId");
-CREATE INDEX IF NOT EXISTS idx_qiospay_received ON public.qiospay_events("receivedAt");
+CREATE INDEX IF NOT EXISTS idx_qiospay_received ON public.gateway_events("receivedAt");
 
 -- =========================================================================
 -- 12. REPLICA IDENTITY FULL (Wajib untuk Supabase Realtime WebSocket)
@@ -1377,7 +1374,7 @@ ALTER TABLE public.notifications REPLICA IDENTITY FULL;
 ALTER TABLE public.app_settings REPLICA IDENTITY FULL;
 ALTER TABLE public.digiflazz_logs REPLICA IDENTITY FULL;
 ALTER TABLE public.audit_logs REPLICA IDENTITY FULL;
-ALTER TABLE public.qiospay_events REPLICA IDENTITY FULL;
+ALTER TABLE public.gateway_events REPLICA IDENTITY FULL;
 
 -- =========================================================================
 -- 13. ROW LEVEL SECURITY (RLS) & UNIFIED ACCESS POLICIES
@@ -1447,7 +1444,7 @@ BEGIN
       'promo_banners', 'warranties', 'claims', 'monitoring',
       'dispatched_accounts', 'notifications', 'app_settings',
       'settings', 'users', 'admin_push_subscriptions',
-      'audit_logs', 'digiflazz_logs', 'qiospay_events'
+      'audit_logs', 'digiflazz_logs', 'gateway_events'
     ])
   LOOP
     IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = tbl) THEN
@@ -1467,11 +1464,11 @@ ALTER TABLE public.app_settings ADD COLUMN IF NOT EXISTS "categoryStatus" JSONB 
 ALTER TABLE public.settings ADD COLUMN IF NOT EXISTS "categoryStatus" JSONB DEFAULT '{"pulsa":true,"kuota":true,"game":true,"premium":true,"wifi":true,"smm":true,"gateway_tambahan":true,"pln":true}'::jsonb;
 
 INSERT INTO public.app_settings (key, value, "updatedAt")
-VALUES ('main_settings', '{"siteName":"WayaheDigital","activeGateway":"QIOSPAY"}'::jsonb, NOW())
+VALUES ('main_settings', '{"siteName":"WayaheDigital","activeGateway":"KLIKQRIS"}'::jsonb, NOW())
 ON CONFLICT (key) DO NOTHING;
 
 INSERT INTO public.settings (key, value, updated_at)
-VALUES ('main_settings', '{"siteName":"WayaheDigital","activeGateway":"QIOSPAY"}'::jsonb, NOW())
+VALUES ('main_settings', '{"siteName":"WayaheDigital","activeGateway":"KLIKQRIS"}'::jsonb, NOW())
 ON CONFLICT (key) DO NOTHING;
 
 -- 16. RELOAD SCHEMA CACHE SUPABASE POSTGREST

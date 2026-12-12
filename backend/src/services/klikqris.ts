@@ -101,7 +101,14 @@ class KlikqrisService {
     const resp = await axios.post(url, payload, {
       headers: this.getHeaders(),
       timeout: 15000,
+      validateStatus: () => true,
     });
+    if (resp.status >= 400) {
+      const msg = resp.data?.error === 'OFFLINE_HOURS'
+        ? 'Pembayaran QRIS sedang tutup (00:00 - 05:59 WIB). Silakan coba lagi mulai pukul 06:00 WIB'
+        : (resp.data?.message || `KlikQRIS menolak transaksi (HTTP ${resp.status})`);
+      throw new Error(msg);
+    }
 
     const body = resp.data;
     if (!body || body.status === false || !body.data) {

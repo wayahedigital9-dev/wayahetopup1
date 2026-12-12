@@ -79,7 +79,7 @@ try {
 
 interface DbState {
   orders: Record<string, any>;
-  qiospayEvents: Record<string, any>;
+  gatewayEvents: Record<string, any>;
   auditLogs: any[];
   products: Record<string, any>;
   wifiVoucherItems: Record<string, any>;
@@ -133,7 +133,7 @@ function loadFileDb(): DbState {
 
       return {
         orders: ordersMap,
-        qiospayEvents: raw.qiospayEvents || {},
+        gatewayEvents: raw.gatewayEvents || {},
         auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : [],
         products: productsMap,
         wifiVoucherItems: cleanWifiVoucherItems(raw.wifiVoucherItems || {}),
@@ -152,7 +152,7 @@ function loadFileDb(): DbState {
 
   return {
     orders: {},
-    qiospayEvents: {},
+    gatewayEvents: {},
     auditLogs: [],
     products: {},
     wifiVoucherItems: {},
@@ -357,15 +357,15 @@ const fallbackStore = {
       return list.length;
     },
   },
-  qiospayEvent: {
+  gatewayEvent: {
     findUnique: async ({ where }: any = {}) => {
       const nmid = where?.nmid_refid?.nmid;
       const refid = where?.nmid_refid?.refid;
       const key = `${nmid}_${refid}`;
-      return inMemoryState.qiospayEvents[key] || null;
+      return inMemoryState.gatewayEvents[key] || null;
     },
     findMany: async ({ where, orderBy, take }: any = {}) => {
-      let list = Object.values(inMemoryState.qiospayEvents);
+      let list = Object.values(inMemoryState.gatewayEvents);
       if (where?.amount) {
         list = list.filter(e => e.amount === where.amount);
       }
@@ -387,7 +387,7 @@ const fallbackStore = {
     create: async ({ data }: any) => {
       const key = `${data.nmid}_${data.refid}`;
       const event = { id: 'ev-' + Date.now(), ...data };
-      inMemoryState.qiospayEvents[key] = event;
+      inMemoryState.gatewayEvents[key] = event;
       saveFileDb();
       return event;
     },
@@ -395,13 +395,13 @@ const fallbackStore = {
       const nmid = where?.nmid_refid?.nmid;
       const refid = where?.nmid_refid?.refid;
       const key = `${nmid}_${refid}`;
-      if (inMemoryState.qiospayEvents[key]) {
-        inMemoryState.qiospayEvents[key] = {
-          ...inMemoryState.qiospayEvents[key],
+      if (inMemoryState.gatewayEvents[key]) {
+        inMemoryState.gatewayEvents[key] = {
+          ...inMemoryState.gatewayEvents[key],
           ...data,
         };
         saveFileDb();
-        return inMemoryState.qiospayEvents[key];
+        return inMemoryState.gatewayEvents[key];
       }
       return null;
     },

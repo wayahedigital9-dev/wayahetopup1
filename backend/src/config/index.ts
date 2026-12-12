@@ -18,7 +18,7 @@
 
 export { CONSOLE_CONFIG } from './console.js';
 export {
-  QIOSPAY_CONFIG,
+  KLIKQRIS_CONFIG,
   DIGIFLAZZ_CONFIG,
   NGROK_CONFIG,
   BOT_CONFIG,

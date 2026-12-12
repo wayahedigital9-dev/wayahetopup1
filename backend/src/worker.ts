@@ -1,7 +1,6 @@
 import { db as prisma } from './db/client.js';
 import { FulfillmentService } from './services/fulfillment.js';
 import { digiflazzService } from './services/digiflazz.js';
-import { qiospayService } from './services/qiospay.js';
 import { hydrateDigiflazzRuntime } from './services/digiflazzRuntime.js';
 
 const fulfillmentService = new FulfillmentService(prisma);
@@ -145,28 +144,11 @@ async function expireStaleOrders() {
   }
 }
 
-/**
- * Worker 4: Sinkronisasi Mutasi Pembayaran Qiospay QRIS Otomatis
- * Memeriksa mutasi live dari Qiospay dan mencocokkan dengan pesanan pending
- */
-async function autoSyncQiospayMutasi() {
-  try {
-    const result = await qiospayService.syncAllPendingOrders(prisma, fulfillmentService);
-    if (result.syncedCount > 0) {
-      console.log(`⚡ [Worker Qiospay] Berhasil melunasi ${result.syncedCount} order via Mutasi: ${result.reconciledInvoices.join(', ')}`);
-    }
-  } catch (error: any) {
-    // Silent notice
-  }
-}
-
 // Main execution loop
 async function runWorkerLoop() {
   console.log('🚀 WayaheDigital Worker started. Listening for background jobs...');
 
-  setInterval(async () => {
-    await autoSyncQiospayMutasi();
-  }, 15000); // setiap 15 detik cek mutasi Qiospay
+  // Sinkronisasi pembayaran KlikQRIS berjalan di proses API (autoSyncKlikqrisPendingOrders).
 
   setInterval(async () => {
     await processPaidOrdersQueue();

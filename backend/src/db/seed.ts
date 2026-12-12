@@ -274,7 +274,7 @@ export async function seedDatabase() {
   try {
     let currentDbState: any = {
       orders: {},
-      qiospayEvents: {},
+      gatewayEvents: {},
       auditLogs: [],
       products: {},
       wifiVoucherItems: {},

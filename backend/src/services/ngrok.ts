@@ -1,5 +1,5 @@
 import ngrok from '@ngrok/ngrok';
-import { NGROK_CONFIG, QIOSPAY_CONFIG } from '../config/apikeys.js';
+import { NGROK_CONFIG, KLIKQRIS_CONFIG } from '../config/apikeys.js';
 
 export interface NgrokTunnelState {
   isActive: boolean;
@@ -8,7 +8,7 @@ export interface NgrokTunnelState {
   error?: string | null;
   webhooks: {
     digiflazz: string | null;
-    qiospay: string | null;
+    klikqris: string | null;
   };
 }
 
@@ -60,7 +60,7 @@ export const ngrokService = {
         publicUrl: null,
         startedAt: null,
         error: err.message,
-        webhooks: { digiflazz: null, qiospay: null },
+        webhooks: { digiflazz: null, klikqris: null },
       };
     }
   },
@@ -98,7 +98,7 @@ export const ngrokService = {
       error: lastError,
       webhooks: {
         digiflazz: isLive ? `${currentPublicUrl}/api/webhooks/digiflazz` : null,
-        qiospay: isLive ? `${currentPublicUrl}/api/callback/accept/${QIOSPAY_CONFIG.CALLBACK_SECRET || QIOSPAY_CONFIG.SECRET_KEY || 'callback_scret'}` : null,
+        klikqris: isLive ? `${currentPublicUrl}/api/callback/accept/${KLIKQRIS_CONFIG.WEBHOOK_URL || "callback"}` : null,
       },
     };
   },

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { mongoDbService } from './mongodbService.js';
 import { supabaseService } from './supabaseService.js';
+import { digiflazzService, DigiflazzPriceListItem } from './digiflazz.js';
 import { createPaymentSession, detectActiveGateway } from './paymentRouter.js';
 import { BOT_CONFIG } from '../config/apikeys.js';
 import { resolveManualCheckout } from './manualCheckout.js';
@@ -43,6 +44,7 @@ interface UserShoppingSession {
   category?: string;
   provider?: string;
   productId?: string;
+  variantId?: string;
   productName?: string;
   price?: number;
   lastInvoice?: string;
@@ -83,7 +85,7 @@ export class TelegramBotService {
       channelUrl: process.env.TELEGRAM_CHANNEL_URL || '',
       alertsEnabled: true,
       requiredChannel: process.env.TELEGRAM_REQUIRED_CHANNEL || '',
-      forceJoin: false,
+      forceJoin: process.env.TELEGRAM_FORCE_JOIN === 'true',
       notifyChannelId: process.env.TELEGRAM_NOTIFY_CHANNEL_ID || '',
       notifyChannelPaid: true,
       notifyChannelSuccess: true,
@@ -188,6 +190,7 @@ export class TelegramBotService {
         { command: 'menu', description: 'Tampilkan menu kategori' },
         { command: 'pulsa', description: 'Top Up Pulsa semua operator' },
         { command: 'kuota', description: 'Paket Data / Kuota Internet' },
+        { command: 'cekkuota', description: 'Cek kuota per provider dari Digiflazz' },
         { command: 'game', description: 'Top Up Diamond & Voucher Game' },
         { command: 'pln', description: 'Token Listrik PLN Prabayar' },
         { command: 'ewallet', description: 'Saldo DANA, OVO, GoPay, ShopeePay' },
@@ -210,21 +213,48 @@ export class TelegramBotService {
     }
   }
 
+  /** Simpan channel wajib-gabung (ID numerik) ke config + database. */
+  public async registerRequiredChannel(channelId: string, title?: string) {
+    this.config.requiredChannel = channelId;
+    this.config.forceJoin = true;
+    this.joinCache.clear();
+    const current = (await mongoDbService.getSettingsFromDatabase().catch(() => null)) || {};
+    await mongoDbService.syncEntity('settings', {
+      ...current,
+      telegramRequiredChannel: channelId,
+      telegramRequiredChannelTitle: title || '',
+      telegramForceJoin: true,
+    }).catch(() => {});
+    console.log(`✅ [TelegramBot] Wajib gabung channel aktif: ${title || ''} (${channelId})`);
+  }
+
   public async checkChannelMembership(userId: string | number): Promise<{ joined: boolean; channelUrl?: string }> {
     const channel = String(this.config.requiredChannel || '').trim();
     if (!this.config.forceJoin || !channel || !this.isConfigured()) {
       return { joined: true };
     }
+    const channelUrl = this.config.channelUrl || `https://t.me/${channel.replace(/^@/, '')}`;
     const cacheKey = `${channel}:${userId}`;
     const cached = this.joinCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
-      return { joined: cached.joined, channelUrl: this.config.channelUrl || `https://t.me/${channel.replace(/^@/, '')}` };
+      return { joined: cached.joined, channelUrl };
     }
     const res = await this.callApi('getChatMember', { chat_id: channel, user_id: userId });
+    if (!res?.ok) {
+      const desc = String(res?.description || '');
+      if (/PARTICIPANT_ID_INVALID|USER_NOT_PARTICIPANT|member not found|user not found/i.test(desc)) {
+        return { joined: false, channelUrl };
+      }
+      console.warn('[TelegramBot] Cek channel gagal (pastikan bot admin di channel):', desc);
+      const fallbackUrl = this.config.channelUrl || `https://t.me/${channel.replace(/^@/, '')}`;
+      return { joined: true, channelUrl: fallbackUrl };
+    }
     const status = String(res?.result?.status || '');
     const isMember = ['creator', 'administrator', 'member'].includes(status) || (status === 'restricted' && res?.result?.is_member === true);
-    this.joinCache.set(cacheKey, { joined: isMember, expiresAt: Date.now() + 10 * 60 * 1000 });
-    return { joined: isMember, channelUrl: this.config.channelUrl || `https://t.me/${channel.replace(/^@/, '')}` };
+    if (isMember) {
+      this.joinCache.set(cacheKey, { joined: true, expiresAt: Date.now() + 10 * 60 * 1000 });
+    }
+    return { joined: isMember, channelUrl };
   }
 
   private async getSession(chatId: string | number): Promise<UserShoppingSession | undefined> {
@@ -299,6 +329,19 @@ export class TelegramBotService {
     });
   }
 
+  public async deleteMessage(chatId: string | number, messageId: number): Promise<any> {
+    return await this.callApi('deleteMessage', { chat_id: chatId, message_id: messageId });
+  }
+
+  /** Hapus pesan QRIS pesanan (dipakai saat dibatalkan / kedaluwarsa). */
+  private async removeQrisMessage(order: any, fallbackChatId?: string | number, fallbackMessageId?: number): Promise<boolean> {
+    const chatId = order?.metadata?.telegramQrisChatId || fallbackChatId;
+    const messageId = Number(order?.metadata?.telegramQrisMessageId || fallbackMessageId || 0);
+    if (!chatId || !messageId) return false;
+    const r = await this.deleteMessage(chatId, messageId).catch(() => null);
+    return Boolean(r?.ok);
+  }
+
   public async editMessageText(chatId: string | number, messageId: number, text: string, options: any = {}): Promise<any> {
     return await this.callApi('editMessageText', {
       chat_id: chatId,
@@ -337,6 +380,15 @@ export class TelegramBotService {
   public async handleUpdate(update: any) {
     if (!update) return;
 
+    // Bot dijadikan admin di channel → simpan ID channel untuk wajib-gabung.
+    if (update.my_chat_member?.chat?.type === 'channel') {
+      const ch = update.my_chat_member.chat;
+      const st = String(update.my_chat_member.new_chat_member?.status || '');
+      console.log(`[TelegramBot] Status bot di channel "${ch.title}" (${ch.id}): ${st}`);
+      if (st === 'administrator') await this.registerRequiredChannel(String(ch.id), ch.title).catch(() => {});
+      return;
+    }
+
     // Handle Callback Query (tombol inline ditekan)
     if (update.callback_query) {
       await this.processCallbackQuery(update.callback_query);
@@ -368,13 +420,19 @@ export class TelegramBotService {
       if (!joined) {
         const startParam = text.startsWith('/start ') ? text.slice(7).trim() : undefined;
         await this.saveSession(chatId, { step: 'IDLE', pendingStartParam: startParam, updatedAt: Date.now() });
+        // Fetch fresh invite link dari Telegram API (link bisa berubah/rotate)
+        let inviteUrl = this.config.channelUrl;
+        try {
+          const inviteRes = await this.callApi('exportChatInviteLink', { chat_id: this.config.requiredChannel });
+          if (inviteRes?.ok && inviteRes?.result) inviteUrl = inviteRes.result;
+        } catch {}
         await this.sendMessage(
           chatId,
           `📢 <b>Gabung Channel Terlebih Dahulu</b>\n\nHalo <b>${firstName}</b>! Untuk menggunakan layanan toko & promo otomatis, silakan gabung channel resmi kami terlebih dahulu.`,
           {
             reply_markup: {
               inline_keyboard: [
-                [{ text: '📢 Gabung Channel', url: channelUrl || 'https://t.me' }],
+                [{ text: '📢 Gabung Channel', url: inviteUrl || 'https://t.me' }],
                 [{ text: '✅ Saya Sudah Gabung', callback_data: 'check_join' }],
               ],
             },
@@ -410,6 +468,7 @@ export class TelegramBotService {
     }
     if (text === '/pulsa') return await this.sendCellularProviders(chatId, 'pulsa');
     if (text === '/kuota') return await this.sendCellularProviders(chatId, 'kuota');
+    if (text === '/cekkuota') return await this.sendDigiflazzKuotaPerProvider(chatId);
 
     // Deteksi nomor HP otomatis di chat jika pengguna langsung mengetik 08xx / +628xx
     const detectedOp = detectCellularOperator(text);
@@ -571,6 +630,16 @@ export class TelegramBotService {
     }
 
     if (data === 'nav_cat_pulsa') {
+      const text = `📱 <b>Pulsa & Paket Data</b>\n\nSilakan pilih jenis produk:`;
+      const keyboard = [
+        [{ text: '📱 Pulsa', callback_data: 'nav_cell_pulsa' }, { text: '📶 Paket Data / Kuota', callback_data: 'nav_cat_kuota' }],
+        [{ text: '◀️ Menu Utama', callback_data: 'nav_home' }],
+      ];
+      if (messageId) await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+      else await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+      return;
+    }
+    if (data === 'nav_cell_pulsa') {
       await this.sendCellularProviders(chatId, 'pulsa', messageId);
       return;
     }
@@ -592,6 +661,41 @@ export class TelegramBotService {
 
     if (data === 'nav_cat_wifi') {
       await this.sendWifiSelection(chatId, messageId);
+      return;
+    }
+
+    // Kategori Premium (baru)
+    if (data.startsWith('premium_cat_')) {
+      const category = data.replace('premium_cat_', '');
+      await this.sendPremiumCategory(chatId, category, messageId);
+      return;
+    }
+
+    // Semua produk premium
+    if (data === 'premium_all') {
+      await this.sendPremiumAll(chatId, messageId);
+      return;
+    }
+
+    // Kategori WiFi (baru)
+    if (data === 'wifi_cat_durasi') {
+      await this.sendWifiByDurasi(chatId, messageId);
+      return;
+    }
+
+    if (data === 'wifi_cat_kecepatan') {
+      await this.sendWifiByKecepatan(chatId, messageId);
+      return;
+    }
+
+    if (data === 'wifi_all') {
+      await this.sendWifiAll(chatId, messageId);
+      return;
+    }
+
+    // Kecepatan WiFi spesifik
+    if (data.startsWith('wifi_speed_')) {
+      await this.sendWifiBySpeed(chatId, data.replace('wifi_speed_', ''), messageId);
       return;
     }
 
@@ -647,6 +751,12 @@ export class TelegramBotService {
     }
 
     // Batalkan Pembelian
+    if (data.startsWith('cancel_') && data !== 'cancel_buy') {
+      this.sessions.delete(String(chatId));
+      const invoice = data.replace('cancel_', '');
+      await this.cancelTelegramOrder(chatId, invoice, messageId);
+      return;
+    }
     if (data.startsWith('cancel_')) {
       this.sessions.delete(String(chatId));
       await this.sendMessage(chatId, '❌ <i>Pesanan dibatalkan. Anda dapat memilih produk lainnya kapan saja dari menu.</i>', {
@@ -801,51 +911,6 @@ export class TelegramBotService {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // MENU AKUN & APLIKASI PREMIUM (DENGAN CEK STOK REALTIME)
-  // ─────────────────────────────────────────────────────────────
-  private async sendPremiumSelection(chatId: string | number, messageId?: number) {
-    const products = await this.getWebsiteProducts();
-    const premiumList = products.filter((p: any) => p.categoryId === 'premium');
-
-    const text =
-      `👑 <b>Katalog Akun & Langganan Premium</b>\n` +
-      `Private akun & garansi resmi 100% anti on-screen sharing:\n\n` +
-      `Silakan pilih produk premium di bawah ini:`;
-
-    const keyboard: any[][] = [];
-
-    // Batasi 8 produk teratas
-    const displayList = premiumList.slice(0, 10);
-    for (let i = 0; i < displayList.length; i += 2) {
-      const row: any[] = [];
-      const p1 = displayList[i];
-      const p2 = displayList[i + 1];
-
-      const stock1 = p1.stock !== undefined ? (p1.stock > 0 ? `(Stok ${p1.stock})` : '(Habis)') : '';
-      row.push({
-        text: `${p1.name.slice(0, 16)} ${formatRupiah(p1.sellingPrice)}`,
-        callback_data: `prod_${p1.id}`,
-      });
-
-      if (p2) {
-        row.push({
-          text: `${p2.name.slice(0, 16)} ${formatRupiah(p2.sellingPrice)}`,
-          callback_data: `prod_${p2.id}`,
-        });
-      }
-      keyboard.push(row);
-    }
-
-    keyboard.push([{ text: '◀️ Kembali ke Menu Utama', callback_data: 'nav_home' }]);
-
-    if (messageId) {
-      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
-    } else {
-      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
-    }
-  }
-
-  // ─────────────────────────────────────────────────────────────
   // MENU PLN & TOKEN LISTRIK
   // ─────────────────────────────────────────────────────────────
   private async sendPlnSelection(chatId: string | number, messageId?: number) {
@@ -886,29 +951,349 @@ export class TelegramBotService {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // MENU WIFI VOUCHER
+  // MENU KATALOG PREMIUM (dikelompokkan per kategori)
+  // ─────────────────────────────────────────────────────────────
+  private async sendPremiumSelection(chatId: string | number, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const premiumList = products.filter((p: any) => p.categoryId === 'premium');
+
+    const text =
+      `👑 <b>Katalog Akun & Langganan Premium</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `Akun premium resmi & garansi 100% anti on-screen sharing.\n` +
+      `Kategori tersedia:\n\n` +
+      `🟣 <b>Streaming</b> - Netflix, Disney+, Viu, Vidio, YouTube Premium\n` +
+      `🟢 <b>AI Tools</b> - ChatGPT, Claude, DeepSeek, Gemini, Midjourney, API Key\n` +
+      `🔵 <b>Music</b> - Spotify, Apple Music\n` +
+      `🟠 <b>Design & Creative</b> - Canva Pro, CapCut, Lightroom, Grammarly\n` +
+      `🔒 <b>VPN & Security</b> - NordVPN, ExpressVPN\n` +
+      `⚪ <b>Productivity</b> - Microsoft 365, Google One, Duolingo\n\n` +
+      `Pilih kategori di bawah:`;
+
+    // Kelompokkan produk per kategori berdasarkan provider
+    const categories: { label: string; emoji: string; filter: (p: any) => boolean }[] = [
+      { label: 'Streaming', emoji: '🟣', filter: (p) => ['Netflix', 'Disney+ Hotstar', 'Viu', 'Vidio', 'YouTube'].includes(p.provider) },
+      { label: 'AI Tools', emoji: '🟢', filter: (p) => ['ChatGPT', 'Claude', 'OpenAI', 'DeepSeek', 'Google Gemini', 'Midjourney'].includes(p.provider) },
+      { label: 'Music', emoji: '🔵', filter: (p) => ['Spotify', 'Apple Music'].includes(p.provider) },
+      { label: 'Design & Creative', emoji: '🟠', filter: (p) => ['Canva', 'CapCut', 'Adobe Lightroom', 'Grammarly'].includes(p.provider) },
+      { label: 'VPN & Security', emoji: '🔒', filter: (p) => ['NordVPN', 'ExpressVPN'].includes(p.provider) },
+      { label: 'Productivity', emoji: '⚪', filter: (p) => ['Microsoft 365', 'Google One', 'Duolingo'].includes(p.provider) },
+    ];
+
+    const keyboard: any[][] = [];
+
+    for (const cat of categories) {
+      const items = premiumList.filter(cat.filter);
+      if (items.length > 0) {
+        keyboard.push([
+          {
+            text: `${cat.emoji} ${cat.label} (${items.length})`,
+            callback_data: `premium_cat_${cat.label.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+          },
+        ]);
+      }
+    }
+
+    // Semua produk premium (tanpa kategori)
+    keyboard.push([
+      { text: '📦 Semua Produk Premium', callback_data: 'premium_all' },
+    ]);
+
+    keyboard.push([{ text: '◀️ Kembali ke Menu Utama', callback_data: 'nav_home' }]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // Tampilkan produk dalam kategori premium tertentu
+  private async sendPremiumCategory(chatId: string | number, category: string, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const premiumList = products.filter((p: any) => p.categoryId === 'premium');
+
+    const categoryMap: Record<string, { label: string; emoji: string; filter: (p: any) => boolean }> = {
+      streaming: { label: 'Streaming', emoji: '🟣', filter: (p) => ['Netflix', 'Disney+ Hotstar', 'Viu', 'Vidio', 'YouTube'].includes(p.provider) },
+      ai_tools: { label: 'AI Tools', emoji: '🟢', filter: (p) => ['ChatGPT', 'Claude', 'OpenAI', 'DeepSeek', 'Google Gemini', 'Midjourney'].includes(p.provider) },
+      music: { label: 'Music', emoji: '🔵', filter: (p) => ['Spotify', 'Apple Music'].includes(p.provider) },
+      'design_creative': { label: 'Design & Creative', emoji: '🟠', filter: (p) => ['Canva', 'CapCut', 'Adobe Lightroom', 'Grammarly'].includes(p.provider) },
+      'vpn_security': { label: 'VPN & Security', emoji: '🔒', filter: (p) => ['NordVPN', 'ExpressVPN'].includes(p.provider) },
+      productivity: { label: 'Productivity', emoji: '⚪', filter: (p) => ['Microsoft 365', 'Google One', 'Duolingo'].includes(p.provider) },
+    };
+
+    const catInfo = categoryMap[category];
+    if (!catInfo) {
+      // fallback ke semua produk
+      return await this.sendPremiumAll(chatId, messageId);
+    }
+
+    const items = premiumList.filter(catInfo.filter);
+
+    const text =
+      `${catInfo.emoji} <b>${catInfo.label}</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `${items.length} produk tersedia:\n\n` +
+      items.map((p: any, i: number) =>
+        `${i + 1}. <b>${p.name}</b>\n` +
+        `   Provider: ${p.provider}\n` +
+        `   Harga: ${formatRupiah(p.sellingPrice)}\n` +
+        (p.duration ? `   Durasi: ${p.duration}\n` : '') +
+        (p.description ? `   ${p.description.split('\n')[0]}\n` : '') +
+        `   ${p.stock !== undefined && p.stock > 0 ? `✅ Stok: ${p.stock}` : '❌ Stok Habis'}\n`
+      ).join('\n');
+
+    const keyboard: any[][] = [];
+    for (let i = 0; i < items.length; i += 2) {
+      const row: any[] = [];
+      const p1 = items[i];
+      row.push({
+        text: `${p1.name.slice(0, 20)} - ${formatRupiah(p1.sellingPrice)}`,
+        callback_data: `prod_${p1.id}`,
+      });
+      if (items[i + 1]) {
+        const p2 = items[i + 1];
+        row.push({
+          text: `${p2.name.slice(0, 20)} - ${formatRupiah(p2.sellingPrice)}`,
+          callback_data: `prod_${p2.id}`,
+        });
+      }
+      keyboard.push(row);
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kategori Premium', callback_data: 'nav_cat_premium' },
+    ]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // Tampilkan semua produk premium (tanpa kategori)
+  private async sendPremiumAll(chatId: string | number, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const premiumList = products.filter((p: any) => p.categoryId === 'premium');
+
+    const text =
+      `📦 <b>Semua Produk Premium</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `${premiumList.length} produk:\n\n` +
+      premiumList.slice(0, 15).map((p: any, i: number) =>
+        `${i + 1}. <b>${p.name}</b> - ${formatRupiah(p.sellingPrice)}` +
+        (p.stock !== undefined && p.stock > 0 ? ` ✅` : ` ❌`) +
+        (p.duration ? ` (${p.duration})` : '')
+      ).join('\n');
+
+    const keyboard: any[][] = [];
+    for (let i = 0; i < Math.min(premiumList.length, 16); i += 2) {
+      const row: any[] = [];
+      const p1 = premiumList[i];
+      row.push({
+        text: `${p1.name.slice(0, 18)} ${formatRupiah(p1.sellingPrice)}`,
+        callback_data: `prod_${p1.id}`,
+      });
+      if (premiumList[i + 1]) {
+        const p2 = premiumList[i + 1];
+        row.push({
+          text: `${p2.name.slice(0, 18)} ${formatRupiah(p2.sellingPrice)}`,
+          callback_data: `prod_${p2.id}`,
+        });
+      }
+      keyboard.push(row);
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kategori Premium', callback_data: 'nav_cat_premium' },
+    ]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  // MENU WIFI VOUCHER (dikelompokkan per kategori)
   // ─────────────────────────────────────────────────────────────
   private async sendWifiSelection(chatId: string | number, messageId?: number) {
     const products = await this.getWebsiteProducts();
     const wifiList = products.filter((p: any) => p.categoryId === 'wifi');
 
+    // Kelompokkan WiFi berdasarkan durasi dan kecepatan
     const text =
-      `📶 <b>Voucher WiFi RT/RW Net</b>\n\n` +
-      `Pilih paket voucher internet kilat:`;
+      `📶 <b>Voucher WiFi RT/RW Net</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `Pilih paket voucher internet:\n\n` +
+      `⏱️ <b>By Durasi</b> - 1 Jam, 1 Hari, 3 Hari, 7 Hari, 30 Hari\n` +
+      `🚀 <b>By Kecepatan</b> - 1 Mbps, 5 Mbps, 10 Mbps, Unlimited\n\n` +
+      `Pilih kategori:`;
 
     const keyboard: any[][] = [];
-    const list = wifiList.slice(0, 6);
 
-    for (const item of list) {
-      keyboard.push([
-        {
-          text: `${item.name} (${item.duration || 'Aktif'}) - ${formatRupiah(item.sellingPrice)}`,
-          callback_data: `prod_${item.id}`,
-        },
-      ]);
-    }
+    // Kategori by durasi
+    keyboard.push([{
+      text: '⏱️ By Durasi',
+      callback_data: 'wifi_cat_durasi',
+    }]);
+
+    // Kategori by kecepatan
+    keyboard.push([{
+      text: '🚀 By Kecepatan',
+      callback_data: 'wifi_cat_kecepatan',
+    }]);
+
+    // Semua produk WiFi
+    keyboard.push([{
+      text: '📦 Semua Voucher WiFi',
+      callback_data: 'wifi_all',
+    }]);
 
     keyboard.push([{ text: '◀️ Kembali ke Menu Utama', callback_data: 'nav_home' }]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // Tampilkan WiFi oleh durasi
+  private async sendWifiByDurasi(chatId: string | number, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const wifiList = products.filter((p: any) => p.categoryId === 'wifi');
+
+    // Urutkan berdasarkan durasi
+    const sorted = [...wifiList].sort((a: any, b: any) => {
+      const durA = a.duration || '';
+      const durB = b.duration || '';
+      if (durA.includes('Jam') && !durB.includes('Jam')) return -1;
+      if (!durA.includes('Jam') && durB.includes('Jam')) return 1;
+      if (durA.includes('Hari') && !durB.includes('Hari')) return -1;
+      if (!durA.includes('Hari') && durB.includes('Hari')) return 1;
+      return 0;
+    });
+
+    const text =
+      `⏱️ <b>Voucher WiFi By Durasi</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `${sorted.length} paket tersedia:\n\n` +
+      sorted.map((p: any, i: number) =>
+        `${i + 1}. <b>${p.name}</b>\n` +
+        `   ${p.duration || 'Aktif'} - ${formatRupiah(p.sellingPrice)}\n` +
+        (p.description ? `   ${p.description.split('\n')[0]}\n` : '') +
+        `   ${p.stock !== undefined && p.stock > 0 ? `✅ Stok: ${p.stock}` : '❌ Stok Habis'}\n`
+      ).join('\n');
+
+    const keyboard: any[][] = [];
+    for (let i = 0; i < Math.min(sorted.length, 12); i += 2) {
+      const row: any[] = [];
+      const p1 = sorted[i];
+      row.push({
+        text: `${p1.name.slice(0, 18)} - ${formatRupiah(p1.sellingPrice)}`,
+        callback_data: `prod_${p1.id}`,
+      });
+      if (sorted[i + 1]) {
+        const p2 = sorted[i + 1];
+        row.push({
+          text: `${p2.name.slice(0, 18)} - ${formatRupiah(p2.sellingPrice)}`,
+          callback_data: `prod_${p2.id}`,
+        });
+      }
+      keyboard.push(row);
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kategori WiFi', callback_data: 'nav_cat_wifi' },
+    ]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // Tampilkan WiFi oleh kecepatan
+  private async sendWifiByKecepatan(chatId: string | number, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const wifiList = products.filter((p: any) => p.categoryId === 'wifi');
+
+    // Kelompokkan berdasarkan kecepatan
+    const speedGroups: { label: string; filter: (p: any) => boolean }[] = [
+      { label: '1 Mbps', filter: (p) => (p.name || '').toLowerCase().includes('1 mbps') || (p.name || '').toLowerCase().includes('1mbps') },
+      { label: '5 Mbps', filter: (p) => (p.name || '').toLowerCase().includes('5 mbps') || (p.name || '').toLowerCase().includes('5mbps') },
+      { label: '10 Mbps', filter: (p) => (p.name || '').toLowerCase().includes('10 mbps') || (p.name || '').toLowerCase().includes('10mbps') },
+      { label: 'Unlimited', filter: (p) => (p.name || '').toLowerCase().includes('unlimited') || (p.name || '').toLowerCase().includes('tanpa batas') },
+    ];
+
+    const text =
+      `🚀 <b>Voucher WiFi By Kecepatan</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `Pilih kecepatan:\n\n` +
+      speedGroups.map((g, i) => `  ${i + 1}. ${g.label}`).join('\n') + '\n';
+
+    const keyboard: any[][] = [];
+    for (const g of speedGroups) {
+      const items = wifiList.filter(g.filter);
+      if (items.length > 0) {
+        keyboard.push([{
+          text: `${g.label} (${items.length})`,
+          callback_data: `wifi_speed_${g.label.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+        }]);
+      }
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kategori WiFi', callback_data: 'nav_cat_wifi' },
+    ]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+    }
+  }
+
+  // Semua voucher WiFi
+  private async sendWifiAll(chatId: string | number, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const wifiList = products.filter((p: any) => p.categoryId === 'wifi');
+
+    const text =
+      `📦 <b>Semua Voucher WiFi</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `${wifiList.length} paket tersedia:\n\n` +
+      wifiList.slice(0, 15).map((p: any, i: number) =>
+        `${i + 1}. <b>${p.name}</b> - ${formatRupiah(p.sellingPrice)}` +
+        (p.duration ? ` (${p.duration})` : '') +
+        (p.stock !== undefined && p.stock > 0 ? ` ✅` : ` ❌`)
+      ).join('\n');
+
+    const keyboard: any[][] = [];
+    for (let i = 0; i < Math.min(wifiList.length, 16); i += 2) {
+      const row: any[] = [];
+      const p1 = wifiList[i];
+      row.push({
+        text: `${p1.name.slice(0, 18)} ${formatRupiah(p1.sellingPrice)}`,
+        callback_data: `prod_${p1.id}`,
+      });
+      if (wifiList[i + 1]) {
+        const p2 = wifiList[i + 1];
+        row.push({
+          text: `${p2.name.slice(0, 18)} ${formatRupiah(p2.sellingPrice)}`,
+          callback_data: `prod_${p2.id}`,
+        });
+      }
+      keyboard.push(row);
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kategori WiFi', callback_data: 'nav_cat_wifi' },
+    ]);
 
     if (messageId) {
       await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
@@ -958,9 +1343,51 @@ export class TelegramBotService {
   // ─────────────────────────────────────────────────────────────
   // PEMILIHAN PRODUK & INSTRUKSI TARGET
   // ─────────────────────────────────────────────────────────────
-  private async handleProductSelection(chatId: string | number, productId: string) {
+  /** Produk manual (WiFi / Premium stok admin) harus melewati validasi yang sama dengan website. */
+  private isManualStockProduct(p: any): boolean {
+    const cat = String(p?.categoryId || '').toLowerCase();
+    return ['wifi', 'premium'].includes(cat) && !p?.isDigiflazzSynced && !p?.sellerName && !p?.providerProductId && !p?.providerServiceId;
+  }
+
+  private async handleProductSelection(chatId: string | number, productIdRaw: string) {
+    const [productId, variantId] = String(productIdRaw).split('~');
     const products = await this.getWebsiteProducts();
     const product = products.find((p: any) => p.id === productId);
+
+    if (product && this.isManualStockProduct(product)) {
+      const variants = (Array.isArray(product.variants) ? product.variants : []).filter((v: any) => v.isActive !== false);
+      if (variants.length && !variantId) {
+        const keyboard = variants.slice(0, 12).map((v: any) => {
+          const stok = Array.isArray(v.voucherCodes) ? v.voucherCodes.filter((c: any) => typeof c === 'string' && c.trim()).length : 0;
+          return [{ text: `${v.name} - ${formatRupiah(Number(v.sellingPrice || 0))} ${stok > 0 ? `(Stok ${stok})` : '(Habis)'}`, callback_data: `prod_${product.id}~${v.id}`.slice(0, 64) }];
+        });
+        keyboard.push([{ text: '◀️ Kembali', callback_data: String(product.categoryId).toLowerCase() === 'wifi' ? 'nav_cat_wifi' : 'nav_cat_premium' }]);
+        await this.sendMessage(chatId, `🧾 <b>${product.name}</b>\n\nSilakan pilih paket:`, { reply_markup: { inline_keyboard: keyboard } });
+        return;
+      }
+      try {
+        const resolved = resolveManualCheckout(product, variantId || undefined);
+        this.sessions.set(String(chatId), {
+          step: 'AWAITING_TARGET', productId: product.id, variantId: resolved.variantId,
+          productName: resolved.product.name, price: resolved.product.sellingPrice,
+          category: product.categoryId, provider: product.provider, updatedAt: Date.now(),
+        });
+        const isWifi = String(product.categoryId).toLowerCase() === 'wifi';
+        await this.sendMessage(chatId,
+          `🛒 <b>KONFIRMASI PEMBELIAN</b>\n━━━━━━━━━━━━━━━━━━━━━\n` +
+          `📦 Produk: <b>${resolved.product.name}</b>\n💰 Harga: <b>${formatRupiah(resolved.product.sellingPrice)}</b>\n` +
+          `📦 Stok: ${resolved.product.stock}\n━━━━━━━━━━━━━━━━━━━━━\n\n` +
+          (isWifi
+            ? `Ketik <b>Nomor WhatsApp</b> Anda (kode voucher dikirim otomatis di chat ini setelah lunas):\nContoh: <code>081234567890</code>`
+            : `Ketik <b>Email atau WhatsApp</b> untuk menerima detail akun:\nContoh: <code>user@gmail.com</code>`),
+          { reply_markup: { inline_keyboard: [[{ text: '❌ Batalkan', callback_data: 'cancel_buy' }]] } });
+      } catch (e: any) {
+        await this.sendMessage(chatId, `⚠️ ${e?.message || 'Produk tidak tersedia.'}`, {
+          reply_markup: { inline_keyboard: [[{ text: '🛍️ Pilih Produk Lain', callback_data: 'nav_home' }]] },
+        });
+      }
+      return;
+    }
 
     if (!product) {
       await this.sendMessage(chatId, '❌ Produk tidak ditemukan atau telah dinonaktifkan.');
@@ -1065,7 +1492,17 @@ export class TelegramBotService {
     try {
       const invoiceNumber = `INV/${new Date().toISOString().slice(0, 10).replace(/-/g, '')}/WD/${Math.floor(1000 + Math.random() * 9000)}`;
       const orderId = `ord_tg_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-      const totalAmount = product.sellingPrice;
+      // Harga selalu dari katalog admin (server), bukan dari supplier/klien.
+      let productName = product.name;
+      let variantId: string | undefined;
+      let totalAmount = Number(product.sellingPrice || 0);
+      if (this.isManualStockProduct(product)) {
+        const resolved = resolveManualCheckout(product, session.variantId); // validasi stok & varian ulang
+        productName = resolved.product.name;
+        variantId = resolved.variantId;
+        totalAmount = Number(resolved.product.sellingPrice);
+      }
+      if (!Number.isFinite(totalAmount) || totalAmount <= 0) throw new Error('Harga produk belum diatur admin');
 
       // Buat reservation di database
       const orderRecord = {
@@ -1074,6 +1511,9 @@ export class TelegramBotService {
         userId: `tg_${from.id || chatId}`,
         guestAccessToken: `gst_tg_${crypto.randomBytes(16).toString('hex')}`,
         productId: product.id,
+        ...(variantId ? { variantId } : {}),
+        productName,
+        items: [{ productId: product.id, ...(variantId ? { variantId } : {}), productName, quantity: 1, price: totalAmount, category: product.categoryId }],
         targetDestination: targetText.trim(),
         customerName: from.first_name || 'Member Telegram',
         customerPhone: targetText.replace(/[^0-9]/g, '') || '',
@@ -1098,8 +1538,10 @@ export class TelegramBotService {
       };
 
       // Simpan ke MongoDB kanonis
-      await mongoDbService.createOrder(orderRecord);
-      await supabaseService.saveOrder(orderRecord, true);
+      const reserved: any = await mongoDbService.createOrder(orderRecord);
+      if (reserved && reserved.success === false) throw new Error('Database pesanan tidak tersedia');
+      // Supabase hanya cermin opsional; MongoDB adalah database utama.
+      await supabaseService.saveOrder(orderRecord, true).catch((e: any) => console.warn('[Supabase mirror] dilewati:', e?.message));
 
       // Buat Payment Session QRIS
       const activeGateway = detectActiveGateway();
@@ -1110,7 +1552,7 @@ export class TelegramBotService {
         customerPhone: targetText.replace(/[^0-9]/g, '') || '',
         preferredGateway: activeGateway,
         paymentMethod: 'qris',
-        items: [{ id: product.id, name: product.name, price: totalAmount, quantity: 1 }],
+        items: [{ id: product.id, name: productName, price: totalAmount, quantity: 1 }],
       });
 
       const qrString = paymentResult.qrString || (paymentResult as any).qr_string || '';
@@ -1139,7 +1581,7 @@ export class TelegramBotService {
         `🧾 <b>INVOICE PEMBAYARAN WAYAHEDIGITAL</b>\n` +
         `━━━━━━━━━━━━━━━━━━━━━\n` +
         `No. Invoice: <code>${invoiceNumber}</code>\n` +
-        `Layanan: <b>${product.name}</b>\n` +
+        `Layanan: <b>${productName}</b>\n` +
         `Tujuan: <code>${targetText}</code>\n` +
         `Total Bayar: <b>${formatRupiah(finalAmount)}</b>\n` +
         `Metode: <b>QRIS Realtime (Semua E-Wallet/Bank)</b>\n` +
@@ -1155,6 +1597,7 @@ export class TelegramBotService {
         ],
       ];
 
+      let qrisSent: any = null;
       // Buat atau kirim gambar QRIS (support qrString lokal maupun qrImage data URL / URL dari KlikQRIS)
       if (qrString) {
         await this.sendChatAction(chatId, 'upload_photo');
@@ -1165,12 +1608,12 @@ export class TelegramBotService {
           qrString,
         }).catch(() => null);
         if (qrisPng) {
-          await this.sendPhotoBuffer(chatId, qrisPng, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
+          qrisSent = await this.sendPhotoBuffer(chatId, qrisPng, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
             reply_markup: { inline_keyboard: actionButtons },
             disable_notification: false,
           });
         } else {
-          await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
+          qrisSent = await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
         }
       } else if (qrImage) {
         await this.sendChatAction(chatId, 'upload_photo');
@@ -1185,15 +1628,24 @@ export class TelegramBotService {
           }
         }
         if (qrBuf) {
-          await this.sendPhotoBuffer(chatId, qrBuf, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
+          qrisSent = await this.sendPhotoBuffer(chatId, qrBuf, `QRIS-${invoiceNumber}.png`, invoiceCaption, {
             reply_markup: { inline_keyboard: actionButtons },
             disable_notification: false,
           });
         } else {
-          await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
+          qrisSent = await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
         }
       } else {
-        await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
+        qrisSent = await this.sendMessage(chatId, invoiceCaption, { reply_markup: { inline_keyboard: actionButtons } });
+      }
+
+      // Simpan ID pesan QRIS agar bisa dihapus saat pesanan dibatalkan / kedaluwarsa.
+      const qrisMessageId = qrisSent?.result?.message_id;
+      if (qrisMessageId) {
+        await mongoDbService.saveOrder({
+          id: orderRecord.id,
+          metadata: { ...orderRecord.metadata, telegramQrisChatId: String(chatId), telegramQrisMessageId: qrisMessageId },
+        }).catch(() => {});
       }
 
       // Notifikasi ke Admin jika alert diaktifkan
@@ -1201,15 +1653,25 @@ export class TelegramBotService {
         const adminAlert =
           `🔔 <b>ORDER BARU VIA TELEGRAM BOT!</b>\n` +
           `• Invoice: <code>${invoiceNumber}</code>\n` +
-          `• Produk: <b>${product.name}</b>\n` +
+          `• Produk: <b>${productName}</b>\n` +
           `• Tujuan: <code>${targetText}</code>\n` +
           `• Total: <b>${formatRupiah(totalAmount)}</b>\n` +
           `• Pembeli: ${from.first_name || ''} (@${from.username || '-'})`;
         await this.sendMessage(this.config.chatId, adminAlert);
       }
     } catch (err: any) {
-      console.error('[TelegramBot] Gagal membuat pesanan:', err);
-      await this.sendMessage(chatId, `❌ Gagal membuat pesanan: ${err.message || 'Terjadi kesalahan sistem'}. Silakan coba lagi.`);
+      console.error('[TelegramBot] Gagal membuat pesanan:', err?.message || err);
+      // Pesanan yang QRIS-nya gagal dibuat tidak boleh menggantung.
+      try {
+        const st = await mongoDbService.getAllState();
+        const mine = (Array.isArray(st?.orders) ? st.orders : []).find((o: any) =>
+          o.userId === `tg_${from.id || chatId}` && o.paymentStatus === 'UNPAID' && !o.paymentToken &&
+          Date.now() - new Date(o.createdAt || 0).getTime() < 2 * 60 * 1000);
+        if (mine) await mongoDbService.saveOrder({ id: mine.id, paymentStatus: 'EXPIRED', fulfillmentStatus: 'CANCELED', errorReason: String(err?.message || 'QRIS gagal dibuat'), updatedAt: new Date().toISOString() });
+      } catch (_) {}
+      await this.sendMessage(chatId, `❌ Gagal membuat pesanan: ${err.message || 'Terjadi kesalahan sistem'}. Silakan coba lagi.`, {
+        reply_markup: { inline_keyboard: [[{ text: '🛍️ Menu Utama', callback_data: 'nav_home' }]] },
+      });
     }
   }
 
@@ -1332,6 +1794,8 @@ export class TelegramBotService {
 
   private async resolveBuyerTelegramChatId(order: any): Promise<string | null> {
     if (order?.metadata?.telegramChatId) return String(order.metadata.telegramChatId);
+    // QRIS payment menyimpan chatId sebagai telegramQrisChatId
+    if (order?.metadata?.telegramQrisChatId) return String(order.metadata.telegramQrisChatId);
     if (order?.userId) {
       try {
         const state = await mongoDbService.getAllState();
@@ -1351,6 +1815,7 @@ export class TelegramBotService {
 
     if (buyerChatId) {
       const caption =
+        `✅ <b>STATUS: PEMBAYARAN LUNAS</b>\n` +
         `✅ <b>PEMBAYARAN DITERIMA (LUNAS)!</b>\n` +
         `Invoice: <code>${order.invoiceNumber}</code>\n` +
         `Produk: <b>${prodName}</b>\n` +
@@ -1365,6 +1830,15 @@ export class TelegramBotService {
       }
     }
 
+    // Hapus QRIS message otomatis setelah pembayaran berhasil
+    if (order?.metadata?.telegramQrisChatId && order?.metadata?.telegramQrisMessageId) {
+      const qrisChatId = String(order.metadata.telegramQrisChatId);
+      const qrisMsgId = Number(order.metadata.telegramQrisMessageId);
+      if (qrisMsgId > 0) {
+        await this.deleteMessage(qrisChatId, qrisMsgId).catch(() => {});
+      }
+    }
+
     if (this.config.alertsEnabled && this.config.chatId) {
       const adminMsg =
         `💰 <b>PEMBAYARAN MASUK (QRIS LUNAS)</b>\n` +
@@ -1376,10 +1850,15 @@ export class TelegramBotService {
       await this.sendMessage(this.config.chatId, adminMsg, { disable_notification: false });
     }
 
-    const chId = this.config.notifyChannelId;
+    const chId = this.config.notifyChannelId || this.config.requiredChannel;
     if (chId && this.config.notifyChannelPaid !== false) {
       const pubPng = await renderInvoiceImage(order, { variant: 'paid', audience: 'public', botUsername: this.config.botUsername }).catch(() => null);
-      const chCaption = `💳 <b>Transaksi Baru Lunas!</b>\nProduk: <b>${prodName}</b>\nTotal: <b>${formatRupiah(order.totalAmount)}</b>`;
+      const chCaption =
+        `💳 <b>Transaksi Baru Lunas!</b>\n` +
+        `👤 Pelanggan: <b>${order.customerName || 'Tamu'}</b>\n` +
+        `📞 Nomor: <code>${order.targetDestination}</code>\n` +
+        `📦 Produk: <b>${prodName}</b>\n` +
+        `💰 Total: <b>${formatRupiah(order.totalAmount)}</b>`;
       if (pubPng) {
         await this.sendPhotoBuffer(chId, pubPng, 'transaksi-lunas.png', chCaption);
       }
@@ -1396,6 +1875,7 @@ export class TelegramBotService {
     if (buyerChatId) {
       const snBlock = sn ? `\n🔑 <b>SN / Kode:</b> <code>${sn}</code>\n` : '';
       const caption =
+        `✅ <b>STATUS: PESANAN SUDAH LUNAS & DIPROSES</b>\n` +
         `🎉 <b>TRANSAKSI SUKSES!</b>\n` +
         `Invoice: <code>${order.invoiceNumber}</code>\n` +
         `Produk: <b>${prodName}</b>\n` +
@@ -1429,10 +1909,15 @@ export class TelegramBotService {
       await this.sendMessage(this.config.chatId, adminMsg, { disable_notification: false });
     }
 
-    const chId = this.config.notifyChannelId;
+    const chId = this.config.notifyChannelId || this.config.requiredChannel;
     if (chId && this.config.notifyChannelSuccess !== false) {
       const pubPng = await renderInvoiceImage(order, { variant: 'success', audience: 'public', botUsername: this.config.botUsername }).catch(() => null);
-      const chCaption = `✅ <b>Transaksi Sukses Terkirim!</b>\nProduk: <b>${prodName}</b>\nTotal: <b>${formatRupiah(order.totalAmount)}</b>`;
+      const chCaption =
+        `✅ <b>Transaksi Sukses Terkirim!</b>\n` +
+        `👤 Pelanggan: <b>${order.customerName || 'Tamu'}</b>\n` +
+        `📞 Nomor: <code>${order.targetDestination}</code>\n` +
+        `📦 Produk: <b>${prodName}</b>\n` +
+        `💰 Total: <b>${formatRupiah(order.totalAmount)}</b>`;
       if (pubPng) {
         await this.sendPhotoBuffer(chId, pubPng, 'transaksi-sukses.png', chCaption);
       }
@@ -1445,7 +1930,9 @@ export class TelegramBotService {
     if (buyerChatId) {
       await this.sendMessage(
         buyerChatId,
-        `⚠️ <b>Pesanan Memerlukan Perhatian</b>\nInvoice: <code>${order.invoiceNumber}</code>\nAlasan: ${order.errorReason || 'Kendala pemrosesan supplier.'}\n\nSilakan hubungi CS kami untuk tindak lanjut.`,
+        order.refundedAt && order.refundMethod === 'BALANCE'
+          ? `❌ <b>Transaksi Gagal — Dana Dikembalikan</b>\nInvoice: <code>${order.invoiceNumber}</code>\nAlasan: ${order.errorReason || 'Ditolak supplier.'}\n\n💸 Dana <b>${formatRupiah(Number(order.refundAmount || order.totalAmount || 0))}</b> otomatis dikembalikan ke <b>Saldo Member</b> Anda.`
+          : `⚠️ <b>Pesanan Memerlukan Perhatian</b>\nInvoice: <code>${order.invoiceNumber}</code>\nAlasan: ${order.errorReason || 'Kendala pemrosesan supplier.'}\n\nSilakan hubungi CS kami untuk tindak lanjut.`,
         { disable_notification: false }
       );
     }
@@ -1458,8 +1945,40 @@ export class TelegramBotService {
     }
   }
 
+  private async cancelTelegramOrder(chatId: string | number, invoice: string, messageId?: number) {
+    const state = await mongoDbService.getAllState();
+    const orders = Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {});
+    const order: any = (orders as any[]).find((o: any) =>
+      String(o.invoiceNumber).toUpperCase() === invoice.toUpperCase().trim() || String(o.id) === invoice.trim());
+    const status = String(order?.paymentStatus || '').toUpperCase();
+
+    if (order && (status === 'PAID' || order.fulfillmentStatus === 'SUCCESS')) {
+      await this.sendMessage(chatId, `ℹ️ Invoice <code>${order.invoiceNumber}</code> sudah dibayar sehingga tidak dapat dibatalkan.`);
+      return;
+    }
+    if (order && ['PENDING', 'UNPAID', ''].includes(status)) {
+      const nowIso = new Date().toISOString();
+      const notified = Array.isArray(order.notifiedEvents) ? order.notifiedEvents : [];
+      await mongoDbService.saveOrder({
+        id: order.id,
+        paymentStatus: 'EXPIRED',
+        fulfillmentStatus: 'CANCELED',
+        canceledAt: nowIso,
+        cancelReason: 'Dibatalkan pembeli via Telegram',
+        // Cegah pesan "kedaluwarsa" dobel; pembatalan sudah dikonfirmasi di bawah.
+        notifiedEvents: notified.includes('PAYMENT_EXPIRED') ? notified : [...notified, 'PAYMENT_EXPIRED'],
+        updatedAt: nowIso,
+      }).catch(() => {});
+    }
+    await this.removeQrisMessage(order, chatId, messageId);
+    await this.sendMessage(chatId, `❌ <i>Pesanan${order ? ` <code>${order.invoiceNumber}</code>` : ''} dibatalkan dan QRIS sudah dihapus. Silakan pilih produk lain kapan saja dari menu.</i>`, {
+      reply_markup: { inline_keyboard: [[{ text: '🛍️ Buka Menu Toko', callback_data: 'nav_home' }]] },
+    });
+  }
+
   private async handleOrderExpiredEvent(order: any) {
     if (!order || !this.isConfigured()) return;
+    await this.removeQrisMessage(order);
     const buyerChatId = await this.resolveBuyerTelegramChatId(order);
     if (buyerChatId) {
       await this.sendMessage(buyerChatId, `⏰ Pembayaran untuk invoice <code>${order.invoiceNumber}</code> telah kedaluwarsa/dibatalkan.`, {
@@ -1491,7 +2010,7 @@ export class TelegramBotService {
       }));
       keyboard.push(row);
     }
-    keyboard.push([{ text: '◀️ Kembali ke Menu', callback_data: 'nav_home' }]);
+    keyboard.push([{ text: '◀️ Kembali', callback_data: 'nav_cat_pulsa' }, { text: '🏠 Menu', callback_data: 'nav_home' }]);
 
     const text = `${title}\n\n💡 <i>Atau ketik langsung nomor HP (contoh: 0812…) untuk deteksi otomatis.</i>`;
     if (messageId) {
@@ -1584,6 +2103,61 @@ export class TelegramBotService {
 
     if (messageId) await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
     else await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
+  }
+
+  /** Cek kuota per provider realtime dari Digiflazz — dipanggil via /cekkuota */
+  private async sendDigiflazzKuotaPerProvider(chatId: string | number): Promise<void> {
+    await this.sendChatAction(chatId, 'typing');
+    try {
+      const priceList = await digiflazzService.fetchPriceList({ allowCache: false });
+      const kuotaItems = priceList.filter((p: DigiflazzPriceListItem) =>
+        String(p.category).toLowerCase() === 'kuota'
+      );
+      if (kuotaItems.length === 0) {
+        await this.sendMessage(chatId, `📶 <b>Cek Kuota dari Digiflazz</b>\n\n❌ Saat ini tidak ada produk kuota yang tersedia dari Digiflazz.`);
+        return;
+      }
+
+      // Kelompokkan per brand (provider)
+      const byBrand: Record<string, DigiflazzPriceListItem[]> = {};
+      for (const item of kuotaItems) {
+        const brand = String(item.brand || 'Lainnya').trim() || 'Lainnya';
+        if (!byBrand[brand]) byBrand[brand] = [];
+        byBrand[brand].push(item);
+      }
+
+      const brandKeys = Object.keys(byBrand).sort();
+      const labelMap: Record<string, string> = {
+        telkomsel: 'Telkomsel', indosat: 'Indosat', xl: 'XL Axiata',
+        axis: 'AXIS', tri: 'TRI', smartfren: 'Smartfren', byu: 'BYU',
+      };
+
+      const lines: string[] = [];
+      for (const brand of brandKeys) {
+        const items = byBrand[brand];
+        const provLabel = labelMap[brand.toLowerCase()] || brand;
+        lines.push(`📶 <b>${provLabel}</b>`);
+        for (const item of items) {
+          const stockTxt = item.unlimited_stock ? '♾️ Stok tak terbatas' :
+            (typeof item.stock === 'number' && item.stock > 0 ? `✅ Stok: ${item.stock}` : '❌ Stok habis');
+          const name = String(item.product_name || '').trim();
+          const price = Number(item.price || 0);
+          lines.push(`  • ${name} — ${formatRupiah(price)}`);
+          lines.push(`    ${stockTxt}`);
+        }
+        lines.push('');
+      }
+
+      const text = `📶 <b>Cek Kuota dari Digiflazz</b>\n\n` +
+        `<i>Data realtime • Diambil langsung dari Digiflazz</i>\n\n` +
+        lines.join('\n') +
+        `\n✅ <b>Cara order:</b> Ketik /kuota lalu pilih provider, atau ketik nomor HP untuk deteksi otomatis.`;
+
+      await this.sendMessage(chatId, text);
+    } catch (err: any) {
+      console.error('[TelegramBot] Gagal cek kuota Digiflazz:', err);
+      await this.sendMessage(chatId, `📶 <b>Cek Kuota dari Digiflazz</b>\n\n❌ Gagal mengambil data dari Digiflazz: ${err.message || 'Koneksi bermasalah'}`);
+    }
   }
 
   private async sendProductListByCategory(chatId: string | number, cat: string) {
@@ -1730,7 +2304,7 @@ export class TelegramBotService {
       try {
         const token = this.config.botToken;
         const res = await axios.get(`https://api.telegram.org/bot${token}/getUpdates`, {
-          params: { offset: this.lastUpdateId + 1, timeout: 20 },
+          params: { offset: this.lastUpdateId + 1, timeout: 20, allowed_updates: JSON.stringify(['message', 'callback_query', 'my_chat_member']) },
           timeout: 25000,
         });
 
@@ -1760,6 +2334,57 @@ export class TelegramBotService {
     if (this.pollingTimeout) {
       clearTimeout(this.pollingTimeout);
       this.pollingTimeout = null;
+    }
+  }
+
+  // Tampilkan WiFi berdasarkan kecepatan spesifik
+  private async sendWifiBySpeed(chatId: string | number, speed: string, messageId?: number) {
+    const products = await this.getWebsiteProducts();
+    const wifiList = products.filter((p: any) => p.categoryId === 'wifi');
+
+    const speedLabel = speed.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const filtered = wifiList.filter((p: any) =>
+      (p.name || '').toLowerCase().includes(speed.toLowerCase()) ||
+      (p.name || '').toLowerCase().includes(speed.replace(/_/g, ' ').toLowerCase())
+    );
+
+    const text =
+      `🚀 <b>Voucher WiFi ${speedLabel}</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `${filtered.length} paket ${speedLabel} tersedia:\n\n` +
+      filtered.map((p: any, i: number) =>
+        `${i + 1}. <b>${p.name}</b>\n` +
+        `   ${p.duration || 'Aktif'} - ${formatRupiah(p.sellingPrice)}\n` +
+        (p.stock !== undefined && p.stock > 0 ? `✅ Stok: ${p.stock}\n` : '❌ Stok Habis\n')
+      ).join('\n');
+
+    const keyboard: any[][] = [];
+    for (let i = 0; i < Math.min(filtered.length, 12); i += 2) {
+      const row: any[] = [];
+      const p1 = filtered[i];
+      row.push({
+        text: `${p1.name.slice(0, 18)} - ${formatRupiah(p1.sellingPrice)}`,
+        callback_data: `prod_${p1.id}`,
+      });
+      if (filtered[i + 1]) {
+        const p2 = filtered[i + 1];
+        row.push({
+          text: `${p2.name.slice(0, 18)} - ${formatRupiah(p2.sellingPrice)}`,
+          callback_data: `prod_${p2.id}`,
+        });
+      }
+      keyboard.push(row);
+    }
+
+    keyboard.push([
+      { text: '◀️ Kembali ke Kecepatan', callback_data: 'wifi_cat_kecepatan' },
+      { text: '◀️ Kembali ke Kategori WiFi', callback_data: 'nav_cat_wifi' },
+    ]);
+
+    if (messageId) {
+      await this.editMessageText(chatId, messageId, text, { reply_markup: { inline_keyboard: keyboard } });
+    } else {
+      await this.sendMessage(chatId, text, { reply_markup: { inline_keyboard: keyboard } });
     }
   }
 }

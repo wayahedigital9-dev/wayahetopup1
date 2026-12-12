@@ -564,7 +564,11 @@ export function transformDigiflazzProduct(raw: DigiflazzPriceListItem, existingC
 
   // Bulatkan harga jual ke kelipatan 100
   const calculatedSelling = Math.ceil((cost + defaultMargin) / 100) * 100;
-  const sellingPrice = (existingCustomPrice && existingCustomPrice > cost) ? existingCustomPrice : calculatedSelling;
+  // Harga jual milik admin selalu dipertahankan; harga supplier hanya modal (supplierPrice).
+  const sellingPrice = (existingCustomPrice && existingCustomPrice > 0) ? existingCustomPrice : calculatedSelling;
+  if (existingCustomPrice && existingCustomPrice > 0 && existingCustomPrice <= cost) {
+    console.warn(`⚠️ [HARGA] ${raw.buyer_sku_code}: harga jual admin Rp${existingCustomPrice} ≤ modal Digiflazz Rp${cost} (rugi). Periksa di dashboard.`);
+  }
 
   const cleanSku = String(raw.buyer_sku_code || '').trim();
   const id = `df-${cleanSku.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}`;
