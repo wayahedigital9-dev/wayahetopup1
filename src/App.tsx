@@ -298,7 +298,7 @@ export default function App() {
                 toast.type === 'success' ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-100' :
                 toast.type === 'error' ? 'bg-rose-950/90 border-rose-500/40 text-rose-100' :
                 toast.type === 'warning' ? 'bg-amber-950/90 border-amber-500/40 text-amber-100' :
-                'bg-slate-900/90 border-slate-700 text-slate-100'
+                'bg-ink-900/90 border-ink-700 text-slate-100'
               }`}
             >
               <div className="flex-1 text-xs">
@@ -377,7 +377,7 @@ export default function App() {
 
       {/* SYSTEM MAINTENANCE BANNER (WHEN STOPPED) */}
       {settings.systemStatus === 'STOPPED' && (
-        <div className="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-white px-4 py-2.5 shadow-lg border-b border-rose-500/40 sticky top-0 z-50 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
+        <div className="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 text-fg px-4 py-2.5 shadow-lg border-b border-rose-500/40 sticky top-0 z-50 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold">
           <div className="flex items-center gap-2.5 max-w-[1380px] mx-auto w-full">
             <span className="p-1 rounded-lg bg-black/20 shrink-0">
               <AlertTriangle size={16} className="text-amber-200 animate-pulse" />
@@ -386,7 +386,7 @@ export default function App() {
               <span className="font-extrabold uppercase tracking-wide mr-2 bg-black/30 px-2 py-0.5 rounded text-[11px] inline-block">
                 Sistem Dijeda (Maintenance)
               </span>
-              <span className="text-white/95">
+              <span className="text-fg/95">
                 {settings.systemMaintenanceMessage || 'Sistem transaksi sedang dijeda sementara oleh Administrator untuk pemeliharaan rutin. Silakan kembali beberapa saat lagi.'}
               </span>
             </div>

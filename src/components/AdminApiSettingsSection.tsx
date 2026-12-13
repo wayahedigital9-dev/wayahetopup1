@@ -174,22 +174,22 @@ export function AdminApiSettingsSection({
     }
   };
 
-  if (!configsReady) return <div className="p-4 text-sm text-slate-400">Memuat konfigurasi provider dari database. Jika gagal, muat ulang sebelum menyimpan.</div>;
+  if (!configsReady) return <div className="p-4 text-sm text-fg-muted">Memuat konfigurasi provider dari database. Jika gagal, muat ulang sebelum menyimpan.</div>;
 
   return (
     <div className="space-y-6">
       {/* Category Tabs */}
-      <div className="bg-[#0B101E] p-2 rounded-2xl border border-slate-800/80 flex flex-wrap gap-2">
+      <div className="bg-ink-950 p-2 rounded-2xl border border-ink-800/80 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => { setActiveCategory('premium'); setSyncSummary(null); }}
           className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeCategory === 'premium'
               ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white shadow-lg shadow-indigo-600/30 border border-indigo-400/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
           }`}
         >
-          <Sparkles size={14} className={activeCategory === 'premium' ? 'text-amber-300' : 'text-slate-400'} />
+          <Sparkles size={14} className={activeCategory === 'premium' ? 'text-amber-300' : 'text-fg-muted'} />
           <span>Aplikasi Premium (Xaviera)</span>
         </button>
 
@@ -199,10 +199,10 @@ export function AdminApiSettingsSection({
           className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeCategory === 'smm'
               ? 'bg-gradient-to-r from-sky-600 to-sky-700 text-white shadow-lg shadow-sky-600/30 border border-sky-400/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
           }`}
         >
-          <Layers size={14} className={activeCategory === 'smm' ? 'text-sky-300' : 'text-slate-400'} />
+          <Layers size={14} className={activeCategory === 'smm' ? 'text-sky-300' : 'text-fg-muted'} />
           <span>SMM Gateway (Xaviera)</span>
         </button>
 
@@ -212,10 +212,10 @@ export function AdminApiSettingsSection({
           className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeCategory === 'game'
               ? 'bg-gradient-to-r from-emerald-600 to-emerald-700 text-white shadow-lg shadow-emerald-600/30 border border-emerald-400/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
           }`}
         >
-          <Send size={14} className={activeCategory === 'game' ? 'text-emerald-300' : 'text-slate-400'} />
+          <Send size={14} className={activeCategory === 'game' ? 'text-emerald-300' : 'text-fg-muted'} />
           <span>Top Up Game</span>
         </button>
 
@@ -225,16 +225,16 @@ export function AdminApiSettingsSection({
           className={`flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
             activeCategory === 'gateway_tambahan'
               ? 'bg-gradient-to-r from-purple-600 to-purple-700 text-white shadow-lg shadow-purple-600/30 border border-purple-400/30'
-              : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+              : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
           }`}
         >
-          <Key size={14} className={activeCategory === 'gateway_tambahan' ? 'text-purple-300' : 'text-slate-400'} />
+          <Key size={14} className={activeCategory === 'gateway_tambahan' ? 'text-purple-300' : 'text-fg-muted'} />
           <span>API Gateway AI (Clouvia)</span>
         </button>
       </div>
 
       {/* Main Settings Card */}
-      <div className="bg-[#0B101E] border border-slate-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
+      <div className="bg-ink-950 border border-ink-800/80 rounded-3xl p-6 shadow-2xl space-y-6">
         {/* Top Header of Selected Provider */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -251,18 +251,18 @@ export function AdminApiSettingsSection({
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h3 className="text-lg font-black text-white">
+                <h3 className="text-lg font-black text-fg">
                   Konfigurasi API: {currentConfig.providerName}
                 </h3>
                 <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                   currentConfig.isActive
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-slate-800 text-slate-400 border border-slate-700'
+                    : 'bg-slate-800 text-fg-muted border border-slate-700'
                 }`}>
                   {currentConfig.isActive ? 'Aktif' : 'Nonaktif'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 {activeCategory === 'premium' && 'Adaptor resmi Xaviera Store untuk impor katalog dan eksekusi akun premium otomatis.'}
                 {activeCategory === 'smm' && 'Adaptor SMM Xaviera Store dengan tarif per 1.000 unit dan rumus pembulatan ceil.'}
                 {activeCategory === 'game' && 'Integrasi produk top up voucher game dan nominal diamond/token.'}
@@ -323,7 +323,7 @@ export function AdminApiSettingsSection({
             <button
               type="button"
               onClick={() => setSyncSummary(null)}
-              className="text-emerald-400 hover:text-white p-1"
+              className="text-emerald-400 hover:text-fg p-1"
             >
               ✕
             </button>
@@ -331,9 +331,9 @@ export function AdminApiSettingsSection({
         )}
 
         {/* Status Indicators Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#070B14] border border-slate-800 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-ink-950 border border-ink-800 text-xs">
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Status Koneksi:</span>
+            <span className="text-[10px] text-fg-muted block uppercase font-bold tracking-wider">Status Koneksi:</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               {currentConfig.connectionStatus === 'CONNECTED' ? (
                 <span className="text-emerald-400 font-bold flex items-center gap-1">
@@ -357,7 +357,7 @@ export function AdminApiSettingsSection({
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Terakhir Sinkron:</span>
+            <span className="text-[10px] text-fg-muted block uppercase font-bold tracking-wider">Terakhir Sinkron:</span>
             <span className="font-semibold text-slate-200 block mt-0.5">
               {currentConfig.lastSyncAt ? formatDateWIB(currentConfig.lastSyncAt) : 'Belum pernah'}
             </span>
@@ -369,12 +369,12 @@ export function AdminApiSettingsSection({
           </div>
 
           <div>
-            <span className="text-[10px] text-slate-400 block uppercase font-bold tracking-wider">Penayangan Otomatis:</span>
+            <span className="text-[10px] text-fg-muted block uppercase font-bold tracking-wider">Penayangan Otomatis:</span>
             <span className="font-bold text-slate-200 flex items-center gap-1 mt-0.5">
               {currentConfig.autoPublish ? (
                 <span className="text-emerald-400">Aktif (Langsung Tayang di Toko)</span>
               ) : (
-                <span className="text-slate-400">Manual (Review Dulu)</span>
+                <span className="text-fg-muted">Manual (Review Dulu)</span>
               )}
             </span>
           </div>
@@ -392,7 +392,7 @@ export function AdminApiSettingsSection({
               value={currentConfig.providerName}
               onChange={(e) => updateCurrentConfig({ providerName: e.target.value })}
               placeholder="Contoh: Xaviera Store"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700/80 text-white text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-4 py-2.5 rounded-xl bg-ink-900 border border-ink-700/80 text-fg text-xs font-semibold focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
             />
             <p className="text-[10px] text-slate-500">
               Penyedia katalog produk resmi sesuai dokumentasi.
@@ -418,7 +418,7 @@ export function AdminApiSettingsSection({
                     ? 'https://xavierastore.com/api/v1/smm/services'
                     : 'https://api.provider.com/v1/catalog'
                 }
-                className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700/80 text-white font-mono text-xs focus:border-indigo-500"
+                className="w-full px-4 py-2.5 rounded-xl bg-ink-900 border border-ink-700/80 text-fg font-mono text-xs focus:border-indigo-500"
               />
             </div>
             <p className="text-[10px] text-slate-500">
@@ -441,7 +441,7 @@ export function AdminApiSettingsSection({
               disabled={activeCategory === 'game'}
               onChange={(e) => updateCurrentConfig({ apiKey: e.target.value })}
               placeholder={activeCategory === 'game' ? 'Gunakan username + Production/Development Key di Digiflazz Utama' : 'Masukkan API Token Provider Anda...'}
-              className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700/80 text-white font-mono text-xs focus:border-indigo-500"
+              className="w-full px-4 py-2.5 rounded-xl bg-ink-900 border border-ink-700/80 text-fg font-mono text-xs focus:border-indigo-500"
             />
             <p className="text-[10px] text-slate-500">
               {activeCategory === 'game' ? 'Bukan Bearer Token. Key kategori game dan nama provider bukan sumber kredensial H2H. Cek koneksi hanya memverifikasi akses API; pemenuhan game berbayar belum diuji. Margin kategori ini tidak digunakan oleh sinkronisasi H2H; gunakan harga produk Digiflazz.' : 'Kredensial disimpan aman di sisi server. Token tidak pernah dikirim ke browser pembeli.'}
@@ -453,12 +453,12 @@ export function AdminApiSettingsSection({
             <label className="block text-xs font-bold text-slate-300">
               Pengaturan Penayangan Toko
             </label>
-            <label className="flex items-center gap-3 p-2.5 rounded-xl bg-[#141A29] border border-slate-700/80 cursor-pointer">
+            <label className="flex items-center gap-3 p-2.5 rounded-xl bg-ink-900 border border-ink-700/80 cursor-pointer">
               <input
                 type="checkbox"
                 checked={currentConfig.autoPublish}
                 onChange={(e) => updateCurrentConfig({ autoPublish: e.target.checked })}
-                className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700"
+                className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-ink-900 border-ink-700"
               />
               <span className="text-xs text-slate-300">
                 Otomatis tampilkan produk di Toko setelah sinkronisasi berhasil
@@ -471,7 +471,7 @@ export function AdminApiSettingsSection({
         </div>
 
         {/* Pricing & Profit Margin Settings Box */}
-        <div className="p-5 rounded-2xl bg-[#070B14] border border-indigo-500/20 space-y-4">
+        <div className="p-5 rounded-2xl bg-ink-950 border border-indigo-500/20 space-y-4">
           <div className="flex items-center gap-2">
             <DollarSign size={16} className="text-indigo-400" />
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-indigo-300">
@@ -482,13 +482,13 @@ export function AdminApiSettingsSection({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Margin Type */}
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-400">
+              <label className="block text-[11px] font-bold text-fg-muted">
                 Tipe Margin Keuntungan
               </label>
               <select
                 value={currentConfig.marginType}
                 onChange={(e) => updateCurrentConfig({ marginType: e.target.value as 'PERCENTAGE' | 'NOMINAL' })}
-                className="w-full px-3 py-2 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-fg text-xs font-bold"
               >
                 <option value="PERCENTAGE">Persentase (%)</option>
                 <option value="NOMINAL">Nominal Tetap (Rp)</option>
@@ -497,26 +497,26 @@ export function AdminApiSettingsSection({
 
             {/* Margin Value */}
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-400">
+              <label className="block text-[11px] font-bold text-fg-muted">
                 Besar Margin {currentConfig.marginType === 'PERCENTAGE' ? '(%)' : '(Rp / 1.000 untuk SMM)'}
               </label>
               <input
                 type="number"
                 value={currentConfig.marginValue}
                 onChange={(e) => updateCurrentConfig({ marginValue: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-mono font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-fg text-xs font-mono font-bold"
               />
             </div>
 
             {/* Rounding Rule */}
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-bold text-slate-400">
+              <label className="block text-[11px] font-bold text-fg-muted">
                 Aturan Pembulatan
               </label>
               <select
                 value={currentConfig.roundingRule}
                 onChange={(e) => updateCurrentConfig({ roundingRule: e.target.value as 'CEIL' | 'ROUND' | 'NONE' })}
-                className="w-full px-3 py-2 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-fg text-xs font-bold"
               >
                 <option value="CEIL">Bulatkan ke Atas (Ceil Rupiah)</option>
                 <option value="ROUND">Bulatkan Standar (Ratusan)</option>
@@ -525,12 +525,12 @@ export function AdminApiSettingsSection({
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#0D1527] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+          <div className="p-3 rounded-xl bg-ink-900 border border-ink-800 text-[11px] text-fg-muted leading-relaxed">
             <span className="font-bold text-indigo-300">💡 Simulasi Perhitungan:</span>
             {activeCategory === 'smm' ? (
-              <span> Untuk rate seller Rp15.000 / 1.000 unit dengan margin {currentConfig.marginValue}{currentConfig.marginType === 'PERCENTAGE' ? '%' : ' Rp'}, harga jual pelanggan otomatis menjadi <strong className="text-white">{formatRupiah(providerIntegrationService.calculateSellingPrice(15000, currentConfig))}</strong> / 1.000 unit.</span>
+              <span> Untuk rate seller Rp15.000 / 1.000 unit dengan margin {currentConfig.marginValue}{currentConfig.marginType === 'PERCENTAGE' ? '%' : ' Rp'}, harga jual pelanggan otomatis menjadi <strong className="text-fg">{formatRupiah(providerIntegrationService.calculateSellingPrice(15000, currentConfig))}</strong> / 1.000 unit.</span>
             ) : (
-              <span> Untuk modal seller Rp25.000 dengan margin {currentConfig.marginValue}{currentConfig.marginType === 'PERCENTAGE' ? '%' : ' Rp'}, harga jual otomatis menjadi <strong className="text-white">{formatRupiah(providerIntegrationService.calculateSellingPrice(25000, currentConfig))}</strong>.</span>
+              <span> Untuk modal seller Rp25.000 dengan margin {currentConfig.marginValue}{currentConfig.marginType === 'PERCENTAGE' ? '%' : ' Rp'}, harga jual otomatis menjadi <strong className="text-fg">{formatRupiah(providerIntegrationService.calculateSellingPrice(25000, currentConfig))}</strong>.</span>
             )}
           </div>
         </div>

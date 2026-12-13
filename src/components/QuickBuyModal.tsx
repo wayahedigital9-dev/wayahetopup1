@@ -746,7 +746,7 @@ export function QuickBuyModal({
                       handleApplyPromo();
                     }
                   }}
-                  className="flex-1 bg-[#0B0F17] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-white uppercase focus:outline-none focus:border-[#F59E0B]"
+                  className="flex-1 bg-[#0B0F17] border border-[#1E293B] rounded-lg px-2.5 py-1.5 text-xs text-fg uppercase focus:outline-none focus:border-[#F59E0B]"
                 />
                 <button
                   type="button"
@@ -790,7 +790,7 @@ export function QuickBuyModal({
               className={`w-full py-3 sm:py-3.5 px-4 font-black rounded-xl sm:rounded-2xl text-xs sm:text-sm transition-all flex items-center justify-center gap-2 ${
                 isAvailable
                   ? 'bg-gradient-to-r from-[#F59E0B] via-[#FBBF24] to-[#D97706] hover:brightness-110 active:scale-[0.99] text-[#0B0F17] shadow-lg shadow-[#F59E0B]/25 cursor-pointer disabled:opacity-50'
-                  : 'bg-slate-800 text-slate-400 border border-white/10 cursor-not-allowed opacity-60'
+                  : 'bg-ink-800 text-fg-muted border border-white/10 cursor-not-allowed opacity-60'
               }`}
             >
               {isLoading ? (

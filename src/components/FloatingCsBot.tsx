@@ -89,7 +89,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
           style={{ maxHeight: 'min(540px, calc(100dvh - 150px))' }}
         >
           {/* Header CS Programmer */}
-          <div className="p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white flex items-center justify-between relative overflow-hidden">
+          <div className="p-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-fg flex items-center justify-between relative overflow-hidden">
             <div className="absolute right-0 top-0 translate-x-4 -translate-y-4 opacity-15 pointer-events-none">
               <Cpu size={110} />
             </div>
@@ -97,7 +97,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
             <div className="flex items-center gap-3 relative z-10">
               {/* Mascot CS Avatar */}
               <div className="relative">
-                <div className="w-11 h-11 rounded-2xl bg-slate-900/80 border-2 border-emerald-300/80 flex items-center justify-center shadow-md overflow-hidden p-0.5">
+                <div className="w-11 h-11 rounded-2xl bg-ink-900/80 border-2 border-emerald-300/80 flex items-center justify-center shadow-md overflow-hidden p-0.5">
                   <img
                     src="/icons/cs-mascot.png"
                     alt="CS WayaheDigital"
@@ -105,7 +105,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
                   />
                 </div>
                 {/* 24H Live beacon badge */}
-                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-900" />
+                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-ink-900" />
               </div>
 
               <div>
@@ -124,7 +124,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
 
             <button
               onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center transition-all cursor-pointer relative z-10"
+              className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/40 text-fg flex items-center justify-center transition-all cursor-pointer relative z-10"
               title="Tutup Chat"
             >
               <X size={16} />
@@ -139,7 +139,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
               onClick={() => handleOpenWhatsApp('Halo Admin, saya butuh bantuan pembelian Token API Key AI.')}
               className={`px-2.5 py-1 rounded-full whitespace-nowrap font-medium transition-all cursor-pointer flex items-center gap-1 ${
                 isDark 
-                  ? 'bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30' 
+                  ? 'bg-ink-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30' 
                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
               }`}
             >
@@ -187,14 +187,14 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
                 className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 {msg.sender === 'bot' && (
-                  <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-600 text-fg flex items-center justify-center shrink-0 mt-0.5">
                     <Bot size={15} />
                   </div>
                 )}
                 <div 
                   className={`p-3 rounded-2xl max-w-[82%] leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-emerald-600 text-white rounded-br-xs'
+                      ? 'bg-emerald-600 text-fg rounded-br-xs'
                       : isDark
                         ? 'bg-[#131927] text-[#E2E8F0] border border-[#1E293B] rounded-bl-xs'
                         : 'bg-white text-slate-800 border border-slate-200 rounded-bl-xs shadow-xs'
@@ -227,7 +227,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
             <button
               type="submit"
               disabled={!userQuery.trim()}
-              className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white transition-all cursor-pointer"
+              className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-fg transition-all cursor-pointer"
             >
               <Send size={15} />
             </button>
@@ -239,7 +239,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
           }`}>
             <button
               onClick={() => handleOpenWhatsApp()}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white font-space font-bold text-xs flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-fg font-space font-bold text-xs flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all cursor-pointer"
             >
               <MessageCircle size={16} />
               <span>Hubungi Langsung Admin CS via WhatsApp</span>
@@ -276,7 +276,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
           {/* Online green indicator pulse */}
           <span className="absolute top-1 right-1 z-20 flex h-3 w-3">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75" />
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border border-slate-900" />
+            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400 border border-ink-900" />
           </span>
         </button>
 
@@ -285,7 +285,7 @@ export const FloatingCsBot: React.FC<FloatingCsBotProps> = ({
           <div className="hidden sm:block absolute bottom-2 right-18 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
             <div className={`px-3 py-1.5 rounded-xl shadow-lg border text-xs font-space font-bold whitespace-nowrap flex items-center gap-1.5 ${
               isDark 
-                ? 'bg-slate-900 border-white/[0.1] text-emerald-400' 
+                ? 'bg-ink-900 border-white/[0.1] text-emerald-400' 
                 : 'bg-white border-slate-200 text-slate-800'
             }`}>
               <Bot size={13} className="text-emerald-500" />

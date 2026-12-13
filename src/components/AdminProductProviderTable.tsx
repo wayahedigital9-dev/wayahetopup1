@@ -265,17 +265,17 @@ export function AdminProductProviderTable({
   return (
     <div className="space-y-6 animate-fadeIn font-sans text-slate-100">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-black text-fg tracking-tight flex items-center gap-2">
               {title}
             </h2>
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
               {currentConfig?.providerName || 'Provider'}
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">{subtitle}</p>
+          <p className="text-xs text-fg-muted mt-1">{subtitle}</p>
         </div>
 
         {/* Action Buttons */}
@@ -292,7 +292,7 @@ export function AdminProductProviderTable({
           <button
             type="button"
             onClick={() => onNavigateToSettings(category)}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-ink-700 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <SettingsIcon size={14} />
             <span>Pengaturan API & Margin</span>
@@ -312,44 +312,44 @@ export function AdminProductProviderTable({
 
       {/* Quick Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-2xl p-4 shadow-lg">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Total Produk</span>
-          <span className="text-xl sm:text-2xl font-black text-white mt-1 block">{totalCount}</span>
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-2xl p-4 shadow-lg">
+          <span className="text-[10px] uppercase font-bold text-fg-muted block tracking-wider">Total Produk</span>
+          <span className="text-xl sm:text-2xl font-black text-fg mt-1 block">{totalCount}</span>
           <span className="text-[10px] text-slate-500">Tersedia di katalog</span>
         </div>
 
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-2xl p-4 shadow-lg">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Tayang di Toko</span>
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-2xl p-4 shadow-lg">
+          <span className="text-[10px] uppercase font-bold text-fg-muted block tracking-wider">Tayang di Toko</span>
           <span className="text-xl sm:text-2xl font-black text-emerald-400 mt-1 block">{activeCount}</span>
           <span className="text-[10px] text-emerald-500/80">Siap dibeli pelanggan</span>
         </div>
 
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-2xl p-4 shadow-lg">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Perlu Tinjau Harga</span>
-          <span className={`text-xl sm:text-2xl font-black mt-1 block ${reviewCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-2xl p-4 shadow-lg">
+          <span className="text-[10px] uppercase font-bold text-fg-muted block tracking-wider">Perlu Tinjau Harga</span>
+          <span className={`text-xl sm:text-2xl font-black mt-1 block ${reviewCount > 0 ? 'text-amber-400' : 'text-fg-muted'}`}>
             {reviewCount}
           </span>
           <span className="text-[10px] text-slate-500">Modal API naik</span>
         </div>
 
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-2xl p-4 shadow-lg">
-          <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Arsip / Dihapus</span>
-          <span className="text-xl sm:text-2xl font-black text-slate-400 mt-1 block">{deletedCount}</span>
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-2xl p-4 shadow-lg">
+          <span className="text-[10px] uppercase font-bold text-fg-muted block tracking-wider">Arsip / Dihapus</span>
+          <span className="text-xl sm:text-2xl font-black text-fg-muted mt-1 block">{deletedCount}</span>
           <span className="text-[10px] text-slate-500">Dikecualikan dari sinkron</span>
         </div>
       </div>
 
       {/* Empty State When Not Configured / No Products */}
       {categoryProducts.length === 0 && (
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-3xl p-8 sm:p-12 text-center shadow-2xl space-y-4 my-6">
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-3xl p-8 sm:p-12 text-center shadow-2xl space-y-4 my-6">
           <div className="w-16 h-16 rounded-3xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/10">
             <Package size={32} />
           </div>
           <div className="max-w-md mx-auto space-y-2">
-            <h3 className="text-lg font-black text-white">
+            <h3 className="text-lg font-black text-fg">
               Belum Ada Produk {title}
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               Hubungkan API untuk mengambil produk secara otomatis dari provider resmi dan menampilkannya di katalog toko.
             </p>
           </div>
@@ -366,15 +366,15 @@ export function AdminProductProviderTable({
 
       {/* Search & Filter Bar */}
       {categoryProducts.length > 0 && (
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-2xl p-3.5 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-2xl p-3.5 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
-            <Search size={15} className="absolute left-3 top-3 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-3 text-fg-muted" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama produk, provider, ID..."
-              className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs placeholder-slate-500 focus:border-indigo-500"
+              className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#141A29] border border-ink-700 text-fg text-xs placeholder-slate-500 focus:border-indigo-500"
             />
           </div>
 
@@ -383,7 +383,7 @@ export function AdminProductProviderTable({
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                statusFilter === 'ALL' ? 'bg-indigo-600 text-fg-muted' : 'bg-ink-800 text-fg-muted hover:text-fg'
               }`}
             >
               Semua ({totalCount})
@@ -392,7 +392,7 @@ export function AdminProductProviderTable({
               type="button"
               onClick={() => setStatusFilter('ACTIVE')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'ACTIVE' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                statusFilter === 'ACTIVE' ? 'bg-emerald-600 text-fg-muted' : 'bg-ink-800 text-fg-muted hover:text-fg'
               }`}
             >
               Aktif ({activeCount})
@@ -401,7 +401,7 @@ export function AdminProductProviderTable({
               type="button"
               onClick={() => setStatusFilter('INACTIVE')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === 'INACTIVE' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                statusFilter === 'INACTIVE' ? 'bg-amber-600 text-fg-muted' : 'bg-ink-800 text-fg-muted hover:text-fg'
               }`}
             >
               Nonaktif
@@ -411,7 +411,7 @@ export function AdminProductProviderTable({
                 type="button"
                 onClick={() => setStatusFilter('REVIEW')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  statusFilter === 'REVIEW' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-rose-400 hover:text-white'
+                  statusFilter === 'REVIEW' ? 'bg-rose-600 text-fg-muted' : 'bg-ink-800 text-fg-muted hover:text-fg'
                 }`}
               >
                 Tinjau ({reviewCount})
@@ -422,7 +422,7 @@ export function AdminProductProviderTable({
                 type="button"
                 onClick={() => setStatusFilter('DELETED')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                  statusFilter === 'DELETED' ? 'bg-slate-700 text-white' : 'bg-slate-800 text-slate-500 hover:text-white'
+                  statusFilter === 'DELETED' ? 'bg-slate-700 text-fg-muted' : 'bg-ink-800 text-fg-muted hover:text-fg'
                 }`}
               >
                 Arsip ({deletedCount})
@@ -434,10 +434,10 @@ export function AdminProductProviderTable({
 
       {/* Main Table */}
       {categoryProducts.length > 0 && (
-        <div className="bg-[#0B101E] border border-slate-800/80 rounded-3xl overflow-hidden shadow-2xl">
+        <div className="bg-[#0B101E] border border-ink-800/80 rounded-3xl overflow-hidden shadow-2xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#070B14] text-[11px] uppercase tracking-wider text-slate-400 font-bold border-b border-slate-800">
+              <thead className="bg-[#070B14] text-[11px] uppercase tracking-wider text-fg-muted font-bold border-b border-ink-800">
                 <tr>
                   <th className="py-3.5 px-4">Produk</th>
                   <th className="py-3.5 px-3">Kode Provider</th>
@@ -462,24 +462,24 @@ export function AdminProductProviderTable({
                     <tr 
                       key={p.id} 
                       className={`hover:bg-slate-800/30 transition-colors ${
-                        p.isDeleted ? 'opacity-50 bg-slate-900/40' : p.needsPriceReview ? 'bg-amber-500/5' : ''
+                        p.isDeleted ? 'opacity-50 bg-ink-900/40' : p.needsPriceReview ? 'bg-amber-500/5' : ''
                       }`}
                     >
                       {/* Produk */}
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
                           {p.iconUrl ? (
-                            <img src={p.iconUrl} alt={p.name} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-700" />
+                            <img src={p.iconUrl} alt={p.name} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-ink-700" />
                           ) : (
                             <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20">
                               <Package size={16} />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <span className="font-bold text-white block truncate max-w-[200px]" title={p.name}>
+                            <span className="font-bold text-fg block truncate max-w-[200px]" title={p.name}>
                               {p.name}
                             </span>
-                            <span className="text-[10px] text-slate-400 block truncate">
+                            <span className="text-[10px] text-fg-muted block truncate">
                               {p.provider || currentConfig?.providerName}
                               {p.duration && ` • ${p.duration}`}
                             </span>
@@ -525,7 +525,7 @@ export function AdminProductProviderTable({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-400">
+                          <span className="text-fg-muted">
                             {formatRupiah(p.rawSellerPrice || p.supplierPrice)}
                           </span>
                         )}
@@ -570,7 +570,7 @@ export function AdminProductProviderTable({
                             <CheckCircle2 size={12} /> Aktif
                           </span>
                         ) : (
-                          <span className="text-slate-400 text-[10px] font-bold flex items-center gap-1">
+                          <span className="text-fg-muted text-[10px] font-bold flex items-center gap-1">
                             <XCircle size={12} /> Nonaktif
                           </span>
                         )}
@@ -615,7 +615,7 @@ export function AdminProductProviderTable({
                               <button
                                 type="button"
                                 onClick={() => handleSoftDelete(p)}
-                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-fg-muted hover:text-rose-400 transition-colors cursor-pointer"
                                 title="Hapus Produk (Arsip)"
                               >
                                 <Trash2 size={13} />
@@ -636,16 +636,16 @@ export function AdminProductProviderTable({
       {/* Edit Product Modal */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-[#0B101E] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-800 text-slate-100">
-            <div className="px-6 py-4 bg-[#070B14] border-b border-slate-800 flex items-center justify-between">
+          <div className="bg-[#0B101E] rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-ink-800 text-slate-100">
+            <div className="px-6 py-4 bg-[#070B14] border-b border-ink-800 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-black text-white">Edit Produk & Harga</h3>
-                <p className="text-xs text-slate-400">ID Provider: {editingProduct.providerProductId || editingProduct.smmServiceId || editingProduct.id}</p>
+                <h3 className="text-base font-black text-fg">Edit Produk & Harga</h3>
+                <p className="text-xs text-fg-muted">ID Provider: {editingProduct.providerProductId || editingProduct.smmServiceId || editingProduct.id}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-fg-muted hover:text-fg p-1"
               >
                 <X size={18} />
               </button>
@@ -660,13 +660,13 @@ export function AdminProductProviderTable({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-semibold focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-ink-700 text-fg text-xs font-semibold focus:border-indigo-500"
                 />
               </div>
 
               {/* Reference API Seller Price (Read only) */}
-              <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Harga Asli Seller (API):</span>
+              <div className="p-3 rounded-xl bg-ink-900 border border-ink-800 flex items-center justify-between text-xs">
+                <span className="text-fg-muted">Harga Asli Seller (API):</span>
                 <span className="font-mono font-bold text-slate-200">
                   {formatRupiah(editingProduct.rawSellerPrice || editingProduct.supplierPrice)}
                   {category === 'smm' && ' / 1.000'}
@@ -687,7 +687,7 @@ export function AdminProductProviderTable({
                     setEditLocalCost(val);
                   }}
                   placeholder={`Kosongkan untuk mengikuti harga API (${formatRupiah(editingProduct.rawSellerPrice || editingProduct.supplierPrice)})`}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-mono focus:border-indigo-500"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-ink-700 text-fg text-xs font-mono focus:border-indigo-500"
                 />
               </div>
 
@@ -705,7 +705,7 @@ export function AdminProductProviderTable({
                     setEditSellingPrice(Number(e.target.value));
                     setEditPriceMode('MANUAL'); // PRD 6.2: Mengedit harga jual langsung mengubah produk ke mode Manual
                   }}
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-slate-700 text-white text-xs font-mono font-bold focus:border-indigo-500 text-emerald-400"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#141A29] border border-ink-700 text-fg text-xs font-mono font-bold focus:border-indigo-500 text-emerald-400"
                 />
               </div>
 
@@ -725,7 +725,7 @@ export function AdminProductProviderTable({
                     className={`py-2 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                       editPriceMode === 'AUTO'
                         ? 'bg-indigo-600 border-indigo-500 text-white'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                        : 'bg-ink-900 border-ink-800 text-fg-muted hover:text-fg'
                     }`}
                   >
                     Otomatis (Margin Aturan)
@@ -736,7 +736,7 @@ export function AdminProductProviderTable({
                     className={`py-2 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                       editPriceMode === 'MANUAL'
                         ? 'bg-purple-600 border-purple-500 text-white'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                        : 'bg-ink-900 border-ink-800 text-fg-muted hover:text-fg'
                     }`}
                   >
                     Manual (Harga Tetap)
@@ -746,12 +746,12 @@ export function AdminProductProviderTable({
 
               {/* Active Toggle */}
               <div className="pt-2">
-                <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                <label className="flex items-center gap-3 p-3 rounded-xl bg-ink-900 border border-ink-800 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editIsActive}
                     onChange={(e) => setEditIsActive(e.target.checked)}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-950 border-slate-700"
+                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 bg-slate-950 border-ink-700"
                   />
                   <span className="text-xs text-slate-300 font-semibold">
                     Tayangkan produk ini di Toko (Pelanggan dapat membeli)
@@ -760,11 +760,11 @@ export function AdminProductProviderTable({
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-4 border-t border-ink-800">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-fg-muted hover:text-fg hover:bg-slate-800 transition-colors"
                 >
                   Batal
                 </button>
@@ -784,16 +784,16 @@ export function AdminProductProviderTable({
       {showAddManualModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-[#0D1527] border border-amber-500/40 rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-100 my-8">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-800">
+            <div className="flex items-start justify-between pb-3 border-b border-ink-800">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center font-black">
                   <Sparkles size={20} />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base sm:text-lg text-white leading-tight">
+                  <h3 className="font-extrabold text-base sm:text-lg text-fg leading-tight">
                     Tambah Produk Manual {category === 'premium' ? 'Aplikasi Premium' : title}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Input produk langsung tanpa tergantung API eksternal
                   </p>
                 </div>
@@ -801,7 +801,7 @@ export function AdminProductProviderTable({
               <button
                 type="button"
                 onClick={() => setShowAddManualModal(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 cursor-pointer transition-colors"
+                className="p-1.5 text-fg-muted hover:text-fg rounded-xl hover:bg-slate-800 cursor-pointer transition-colors"
               >
                 <X size={18} />
               </button>
@@ -843,7 +843,7 @@ export function AdminProductProviderTable({
                       className={`p-2 rounded-xl border text-center transition-all cursor-pointer font-bold ${
                         manualForm.provider.toLowerCase() === preset.prov.toLowerCase()
                           ? 'bg-amber-500/20 border-amber-500/60 text-amber-300 shadow-xs'
-                          : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+                          : 'bg-ink-900 border-ink-800 text-slate-300 hover:bg-slate-800'
                       }`}
                     >
                       {preset.prov}
@@ -864,7 +864,7 @@ export function AdminProductProviderTable({
                     placeholder="Contoh: Netflix, Spotify, Canva"
                     value={manualForm.provider}
                     onChange={(e) => setManualForm({ ...manualForm, provider: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
 
@@ -875,7 +875,7 @@ export function AdminProductProviderTable({
                   <select
                     value={manualForm.subCategory}
                     onChange={(e) => setManualForm({ ...manualForm, subCategory: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
                   >
                     <option value="Streaming">Streaming Film & Video</option>
                     <option value="Musik">Musik & Audio</option>
@@ -900,7 +900,7 @@ export function AdminProductProviderTable({
                   placeholder="Contoh: Netflix Premium UHD 4K (1 Bulan Private Profile)"
                   value={manualForm.name}
                   onChange={(e) => setManualForm({ ...manualForm, name: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
                 />
               </div>
 
@@ -913,7 +913,7 @@ export function AdminProductProviderTable({
                     value={manualForm.duration}
                     onChange={(e) => setManualForm({ ...manualForm, duration: e.target.value })}
                     placeholder="1 Bulan / 1 Tahun"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
                 <div>
@@ -923,7 +923,7 @@ export function AdminProductProviderTable({
                     value={manualForm.accountType}
                     onChange={(e) => setManualForm({ ...manualForm, accountType: e.target.value })}
                     placeholder="Private / Shared / 4K"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
                 <div>
@@ -933,7 +933,7 @@ export function AdminProductProviderTable({
                     min="0"
                     value={manualForm.stock}
                     onChange={(e) => setManualForm({ ...manualForm, stock: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 font-bold focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -947,7 +947,7 @@ export function AdminProductProviderTable({
                     min="0"
                     value={manualForm.supplierPrice}
                     onChange={(e) => setManualForm({ ...manualForm, supplierPrice: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-mono focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 font-mono focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
                 <div>
@@ -958,18 +958,18 @@ export function AdminProductProviderTable({
                     required
                     value={manualForm.sellingPrice}
                     onChange={(e) => setManualForm({ ...manualForm, sellingPrice: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-emerald-500/60 text-emerald-300 font-bold font-mono focus:border-emerald-400 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-emerald-500/60 text-emerald-300 font-bold font-mono focus:border-emerald-400 focus:outline-hidden"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 mb-1">Harga Coret (Rp)</label>
+                  <label className="block text-[11px] font-bold text-fg-muted mb-1">Harga Coret (Rp)</label>
                   <input
                     type="number"
                     min="0"
                     value={manualForm.discountPrice || ''}
                     onChange={(e) => setManualForm({ ...manualForm, discountPrice: Number(e.target.value) })}
                     placeholder="Opsional"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-mono focus:border-amber-500 focus:outline-hidden"
+                    className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-300 font-mono focus:border-amber-500 focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -984,7 +984,7 @@ export function AdminProductProviderTable({
                   value={manualForm.description}
                   onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
                   placeholder="Contoh: Akun Private 1 Profile PIN. Garansi full 30 hari replace baru jika ada kendala."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-100 focus:border-amber-500 focus:outline-hidden"
                 />
               </div>
 
@@ -998,16 +998,16 @@ export function AdminProductProviderTable({
                   value={manualForm.iconUrl}
                   onChange={(e) => setManualForm({ ...manualForm, iconUrl: e.target.value })}
                   placeholder="https://... atau biarkan kosong"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-mono text-[11px] focus:border-amber-500 focus:outline-hidden"
+                  className="w-full px-3 py-2 rounded-xl bg-ink-900 border border-ink-700 text-slate-300 font-mono text-[11px] focus:border-amber-500 focus:outline-hidden"
                 />
               </div>
 
               {/* Tombol Simpan */}
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-ink-800">
                 <button
                   type="button"
                   onClick={() => setShowAddManualModal(false)}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-fg-muted hover:text-fg hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Batal
                 </button>

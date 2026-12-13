@@ -438,8 +438,8 @@ export function PaymentDialog({
             {isVA ? (
               <div className="w-full space-y-3">
                 <div className="text-center space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Nomor Virtual Account {order?.vaBankName || ''}</span>
-                  <div className="text-2xl font-black text-white font-mono tracking-wider select-all">{vaNumber}</div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-fg-muted block">Nomor Virtual Account {order?.vaBankName || ''}</span>
+                  <div className="text-2xl font-black text-fg font-mono tracking-wider select-all">{vaNumber}</div>
                   <button
                     type="button"
                     onClick={() => onCopyText(vaNumber, 'Nomor Virtual Account')}
@@ -448,7 +448,7 @@ export function PaymentDialog({
                     <Copy size={13} className="text-amber-400" /> Salin Nomor VA
                   </button>
                 </div>
-                <p className="text-[10.5px] text-slate-400 text-center leading-relaxed">
+                <p className="text-[10.5px] text-fg-muted text-center leading-relaxed">
                   Transfer <strong className="text-amber-300">{formatRupiah(order.totalAmount)}</strong> tepat sampai digit terakhir melalui m-Banking / ATM ke nomor di atas. Nominal yang berbeda tidak akan terverifikasi otomatis.
                 </p>
               </div>
@@ -469,7 +469,7 @@ export function PaymentDialog({
                   }}
                 />
               ) : (
-                <div className="w-44 h-44 sm:w-52 sm:h-52 flex flex-col items-center justify-center text-slate-400 gap-2">
+                <div className="w-44 h-44 sm:w-52 sm:h-52 flex flex-col items-center justify-center text-fg-muted gap-2">
                   <RefreshCw size={24} className="animate-spin text-amber-500" />
                   <span className="text-[11px] font-medium">Menyiapkan barcode...</span>
                 </div>
@@ -479,7 +479,7 @@ export function PaymentDialog({
 
             {/* Merchant Name */}
             <div className="w-full text-center px-2">
-              <div className="text-xs font-bold text-white font-mono tracking-wide">
+              <div className="text-xs font-bold text-fg font-mono tracking-wide">
                 {merchantStoreName}
               </div>
             </div>
@@ -491,7 +491,7 @@ export function PaymentDialog({
                 <a
                   href={activeQrImage}
                   download={`QRIS-${order.invoiceNumber}.png`}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-slate-300 hover:text-white border border-white/[0.08] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-slate-300 hover:text-fg border border-white/[0.08] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
                 >
                   <Download size={13} className="text-emerald-400" />
                   <span>Unduh QRIS</span>
@@ -500,7 +500,7 @@ export function PaymentDialog({
               <button
                 type="button"
                 onClick={() => onCopyText(activeQRString, 'Kode String QRIS')}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-slate-300 hover:text-white border border-white/[0.08] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-semibold text-slate-300 hover:text-fg border border-white/[0.08] flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
               >
                 <Copy size={13} className="text-amber-400" />
                 <span>Salin String QRIS</span>

@@ -120,7 +120,7 @@ export function BantuanPage() {
       {activeTab === 'FAQ' && (
         <div className="space-y-6">
           <div className="relative">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
             <input
               type="text"
               placeholder="Cari pertanyaan seputar pembayaran, voucher, atau pulsa..."
@@ -149,7 +149,7 @@ export function BantuanPage() {
                   {expandedFaq === idx ? (
                     <ChevronUp size={18} className="text-indigo-600 shrink-0" />
                   ) : (
-                    <ChevronDown size={18} className="text-slate-400 shrink-0" />
+                    <ChevronDown size={18} className="text-fg-muted shrink-0" />
                   )}
                 </button>
 

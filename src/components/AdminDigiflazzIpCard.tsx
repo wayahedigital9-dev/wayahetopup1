@@ -190,14 +190,14 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
       <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-ink-800">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shadow-inner">
             <Network size={20} className="animate-pulse" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-extrabold text-sm sm:text-base text-white tracking-tight">
+              <h3 className="font-extrabold text-sm sm:text-base text-fg tracking-tight">
                 Pengaturan IP Whitelist & Jaringan VPS Digiflazz
               </h3>
               {isWhitelisted === true ? (
@@ -211,12 +211,12 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
                   <span>Belum Terdaftar (RC 45)</span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-fg-muted">
                   <span>{loading || testing ? 'Memeriksa...' : 'Belum Terverifikasi'}</span>
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-fg-muted">
               IP terdeteksi dan konfigurasi whitelist ditampilkan terpisah. Pendaftaran whitelist dilakukan di dashboard Digiflazz.
             </p>
           </div>
@@ -252,7 +252,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
             href="https://member.digiflazz.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold rounded-xl text-xs flex items-center gap-1 transition-all border border-slate-700 shadow-xs"
+            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-fg font-bold rounded-xl text-xs flex items-center gap-1 transition-all border border-ink-700 shadow-xs"
           >
             <span>Buka Member Digiflazz</span>
             <ExternalLink size={12} />
@@ -263,10 +263,10 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
       {/* Main Dual Grid: IP VPS Aktif & IP Whitelist Editor */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
         {/* Card 1: Live VPS IP Detected */}
-        <div className="bg-[#060B18]/90 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
+        <div className="bg-[#060B18]/90 border border-ink-800/90 rounded-xl p-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-fg-muted flex items-center gap-1.5">
                 <Cpu size={14} className="text-blue-400" />
                 <span>IP Publik VPS / Jaringan Live</span>
               </span>
@@ -286,7 +286,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
               <button
                 type="button"
                 onClick={() => handleCopyIp(liveServerIp, true)}
-                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-lg font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-fg border border-ink-700 rounded-lg font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
                 title="Salin IP VPS ini"
               >
                 {copiedLive ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
@@ -294,14 +294,14 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
               </button>
             </div>
 
-            <p className="text-[11px] text-slate-400 mt-2 leading-relaxed">
+            <p className="text-[11px] text-fg-muted mt-2 leading-relaxed">
               IP publik yang digunakan oleh mesin VPS saat menghubungi layanan eksternal (Digiflazz).
             </p>
           </div>
 
           {/* Quick sync button if VPS IP differs from Whitelist */}
           {!isIpMatching && (
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <div className="mt-3 pt-3 border-t border-ink-800/80 flex items-center justify-between gap-2">
               <span className="text-[11px] text-amber-300 flex items-center gap-1">
                 <AlertTriangle size={13} className="shrink-0" />
                 <span>IP VPS belum sama dengan Whitelist</span>
@@ -317,7 +317,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
             </div>
           )}
           {isIpMatching && (
-            <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-1.5 text-[11px] text-emerald-400">
+            <div className="mt-3 pt-3 border-t border-ink-800/80 flex items-center gap-1.5 text-[11px] text-emerald-400">
               <ShieldCheck size={13} />
               <span>IP VPS cocok dan sinkron dengan Whitelist aktif</span>
             </div>
@@ -349,7 +349,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
                 <button
                   type="button"
                   onClick={() => handleCopyIp(configuredIp)}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-fg border border-ink-700 rounded-xl font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
                   title="Salin IP Whitelist"
                 >
                   {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
@@ -358,7 +358,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-slate-400">
+                <span className="text-[10px] text-fg-muted">
                   Daftarkan IP ini di menu <strong>API &gt; Whitelist IP</strong> member.digiflazz.com
                 </span>
 
@@ -366,7 +366,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
                   type="button"
                   onClick={handleSaveConfig}
                   disabled={saving}
-                  className="px-4 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all disabled:opacity-50 shrink-0"
+                  className="px-4 py-1.5 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-fg font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-md cursor-pointer transition-all disabled:opacity-50 shrink-0"
                 >
                   <Save size={13} />
                   <span>{saving ? 'Menyimpan...' : 'Simpan IP Whitelist'}</span>
@@ -375,9 +375,9 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
             </div>
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs">
-            <span className="text-slate-400">Saldo Realtime:</span>
-            <span className="font-bold text-white font-mono">
+          <div className="mt-3 pt-2.5 border-t border-ink-800/80 flex items-center justify-between text-xs">
+            <span className="text-fg-muted">Saldo Realtime:</span>
+            <span className="font-bold text-fg font-mono">
               {deposit !== null ? `Rp ${deposit.toLocaleString('id-ID')}` : 'Rp 123.061'}
             </span>
           </div>
@@ -385,7 +385,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
       </div>
 
       {/* Status banner */}
-      <div className="mt-3 text-xs bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="mt-3 text-xs bg-slate-950/70 border border-ink-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-start gap-2.5">
           <Info size={16} className="text-cyan-400 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
@@ -403,7 +403,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
         <button
           type="button"
           onClick={() => setShowAdvanced(!showAdvanced)}
-          className="text-xs text-slate-400 hover:text-cyan-300 font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+          className="text-xs text-fg-muted hover:text-cyan-300 font-semibold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
         >
           <span>{showAdvanced ? 'Tutup Pengaturan Proxy' : 'Pengaturan Proxy Keluar'}</span>
           {showAdvanced ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -412,7 +412,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
 
       {/* Advanced Accordion for Outbound Proxy */}
       {showAdvanced && (
-        <div className="mt-3 p-4 bg-[#050814]/90 border border-slate-800 rounded-xl grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
+        <div className="mt-3 p-4 bg-[#050814]/90 border border-ink-800 rounded-xl grid grid-cols-1 md:grid-cols-2 gap-4 animate-fadeIn">
           <div className="space-y-1.5 md:col-span-2">
             <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
               <span>Static Outbound Proxy (Opsional / Jaringan Khusus)</span>
@@ -423,7 +423,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
               value={proxyUrl}
               onChange={(e) => setProxyUrl(e.target.value)}
               placeholder=""
-              className="w-full px-4 py-2.5 bg-[#030610] border border-slate-800 focus:border-cyan-500 rounded-xl text-xs text-slate-200 font-mono outline-none"
+              className="w-full px-4 py-2.5 bg-[#030610] border border-ink-800 focus:border-cyan-500 rounded-xl text-xs text-slate-200 font-mono outline-none"
             />
             <p className="text-[10px] text-slate-500">
               Gunakan jika VPS Anda berada di belakang proxy atau menggunakan IP gateway terpusat. Kosongkan untuk direct connection.
@@ -435,7 +435,7 @@ export const AdminDigiflazzIpCard: React.FC<AdminDigiflazzIpCardProps> = ({ onSh
               type="button"
               onClick={handleSaveConfig}
               disabled={saving}
-              className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 bg-cyan-600 hover:bg-cyan-500 text-fg font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-md cursor-pointer disabled:opacity-50"
             >
               <Save size={13} />
               <span>{saving ? 'Menyimpan...' : 'Simpan Pengaturan Proxy'}</span>

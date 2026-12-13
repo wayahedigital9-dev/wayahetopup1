@@ -218,7 +218,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
   return (
     <div className="space-y-6">
       {/* ── 1. MAIN AREA CHART: TREND OMSET & TRANSAKSI ── */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-7 border border-slate-800 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+      <div className="bg-ink-900 text-fg rounded-3xl p-6 sm:p-7 border border-ink-800 shadow-2xl relative overflow-hidden backdrop-blur-xl">
         {/* Glow ambient background effects */}
         <div className="absolute -top-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -232,12 +232,12 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                 Live Revenue Analytics
               </span>
-              <span className="text-xs text-slate-400 font-medium">H2H Realtime</span>
+              <span className="text-xs text-fg-muted font-medium">H2H Realtime</span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-2 flex items-center gap-2">
+            <h3 className="text-xl sm:text-2xl font-black text-fg tracking-tight mt-2 flex items-center gap-2">
               Diagram Analitik & Performa Penjualan
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-fg-muted mt-1">
               Visualisasi tren omzet, transaksi sukses, dan efisiensi fulfillment otomatis.
             </p>
           </div>
@@ -250,7 +250,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   activeMetricTab === 'REVENUE'
                     ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 <DollarSign size={13} />
@@ -261,7 +261,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                   activeMetricTab === 'ORDERS'
                     ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 <ShoppingBag size={13} />
@@ -277,8 +277,8 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                   onClick={() => setTimeRange(t)}
                   className={`px-2.5 py-1.5 rounded-lg font-bold transition-all ${
                     timeRange === t
-                      ? 'bg-slate-700 text-white shadow-xs'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-ink-700 text-fg shadow-xs'
+                      : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   {t === '7D' ? '7 Hari' : '30 Hari'}
@@ -291,37 +291,37 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
         {/* Live Interactive HUD / Stats Banner */}
         <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 my-5">
           <div className="bg-slate-800/40 border border-slate-800/80 rounded-2xl p-3.5 backdrop-blur-sm">
-            <span className="text-[11px] font-semibold text-slate-400 block">Total Omzet ({timeRange})</span>
+            <span className="text-[11px] font-semibold text-fg-muted block">Total Omzet ({timeRange})</span>
             <span className="text-lg sm:text-xl font-black text-emerald-400 tracking-tight block mt-0.5">
               {formatRupiah(totalPeriodRevenue)}
             </span>
-            <span className="text-[10px] text-slate-400 block mt-1">
+            <span className="text-[10px] text-fg-muted block mt-1">
               Rata-rata: {formatRupiah(Math.round(totalPeriodRevenue / Math.max(1, timelineData.length)))}/hari
             </span>
           </div>
 
           <div className="bg-slate-800/40 border border-slate-800/80 rounded-2xl p-3.5 backdrop-blur-sm">
-            <span className="text-[11px] font-semibold text-slate-400 block">Transaksi Terverifikasi</span>
+            <span className="text-[11px] font-semibold text-fg-muted block">Transaksi Terverifikasi</span>
             <span className="text-lg sm:text-xl font-black text-cyan-400 tracking-tight block mt-0.5">
-              {totalPeriodOrders} <span className="text-xs text-slate-400 font-semibold">Order</span>
+              {totalPeriodOrders} <span className="text-xs text-fg-muted font-semibold">Order</span>
             </span>
-            <span className="text-[10px] text-slate-400 block mt-1">
+            <span className="text-[10px] text-fg-muted block mt-1">
               {timelineData.reduce((s, d) => s + d.successOrders, 0)} Sukses terkirim
             </span>
           </div>
 
           <div className="bg-slate-800/40 border border-slate-800/80 rounded-2xl p-3.5 backdrop-blur-sm">
-            <span className="text-[11px] font-semibold text-slate-400 block">Penjualan Tertinggi (Peak)</span>
+            <span className="text-[11px] font-semibold text-fg-muted block">Penjualan Tertinggi (Peak)</span>
             <span className="text-lg sm:text-xl font-black text-amber-400 tracking-tight block mt-0.5">
               {formatRupiah(peakDay?.revenue || 0)}
             </span>
-            <span className="text-[10px] text-slate-400 block mt-1 truncate">
+            <span className="text-[10px] text-fg-muted block mt-1 truncate">
               {peakDay?.label || '-'} ({peakDay?.orders || 0} order)
             </span>
           </div>
 
           <div className="bg-slate-800/40 border border-slate-800/80 rounded-2xl p-3.5 backdrop-blur-sm">
-            <span className="text-[11px] font-semibold text-slate-400 block">Fulfillment Success Rate</span>
+            <span className="text-[11px] font-semibold text-fg-muted block">Fulfillment Success Rate</span>
             <span className="text-lg sm:text-xl font-black text-teal-300 tracking-tight block mt-0.5">
               {totalPeriodOrders > 0
                 ? `${Math.round((timelineData.reduce((s, d) => s + d.successOrders, 0) / totalPeriodOrders) * 100)}%`
@@ -345,7 +345,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
               <div className="font-black text-emerald-300">
                 {activeMetricTab === 'REVENUE' ? formatRupiah(activePoint.data.revenue) : `${activePoint.data.orders} Transaksi`}
               </div>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-[10px] text-fg-muted">
                 ({activePoint.data.successOrders} Sukses)
               </span>
             </div>
@@ -587,7 +587,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
 
               {/* Center Info in Donut */}
               <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <span className="text-[10px] font-bold text-fg-muted uppercase tracking-wider">
                   Total Order
                 </span>
                 <span className="text-xl font-black text-slate-900 leading-tight">
@@ -606,7 +606,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                   <span className="w-3 h-3 rounded-full bg-emerald-500 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">Pulsa & Kuota (Digiflazz)</span>
-                    <span className="text-[10px] text-slate-400">{categoryStats.pulsa.count} Transaksi</span>
+                    <span className="text-[10px] text-fg-muted">{categoryStats.pulsa.count} Transaksi</span>
                   </div>
                 </div>
                 <div className="text-right">
@@ -620,7 +620,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                   <span className="w-3 h-3 rounded-full bg-indigo-500 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">Voucher Hotspot RT/RW</span>
-                    <span className="text-[10px] text-slate-400">{categoryStats.wifi.count} Transaksi</span>
+                    <span className="text-[10px] text-fg-muted">{categoryStats.wifi.count} Transaksi</span>
                   </div>
                 </div>
                 <div className="text-right">
@@ -634,7 +634,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                   <span className="w-3 h-3 rounded-full bg-amber-500 shrink-0" />
                   <div>
                     <span className="font-bold text-slate-800 block">Akun & Layanan Premium</span>
-                    <span className="text-[10px] text-slate-400">{categoryStats.premium.count} Transaksi</span>
+                    <span className="text-[10px] text-fg-muted">{categoryStats.premium.count} Transaksi</span>
                   </div>
                 </div>
                 <div className="text-right">
@@ -645,7 +645,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-3 mt-3 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="border-t border-white/10 pt-3 mt-3 text-[11px] text-fg-muted flex items-center justify-between">
             <span>Digiflazz H2H Multi-Webhook</span>
             <span className="font-semibold text-emerald-600">Terintegrasi</span>
           </div>
@@ -694,7 +694,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                         </div>
                         <div className="text-right">
                           <span className="font-bold text-slate-900">{formatRupiah(prov.revenue)}</span>
-                          <span className="text-[10px] text-slate-400 block">{prov.count} Order</span>
+                          <span className="text-[10px] text-fg-muted block">{prov.count} Order</span>
                         </div>
                       </div>
 
@@ -709,29 +709,29 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                   );
                 })
               ) : (
-                <div className="p-8 text-center text-xs text-slate-400">
+                <div className="p-8 text-center text-xs text-fg-muted">
                   Belum ada data provider yang tercatat.
                 </div>
               )}
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="border-t border-white/10 pt-3 text-[11px] text-fg-muted flex items-center justify-between">
             <span>Automated Provider Routing</span>
             <span className="text-indigo-600 font-bold">100% Aktif</span>
           </div>
         </div>
 
         {/* Card 2c: Gateway & Multi-Webhook Infrastructure SLA */}
-        <div className="bg-gradient-to-b from-slate-900 to-[#0e1726] text-white rounded-3xl p-6 border border-slate-800 shadow-xl flex flex-col justify-between">
+        <div className="bg-gradient-to-b from-slate-900 to-[#0e1726] text-fg rounded-3xl p-6 border border-slate-800 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
-                <h4 className="font-extrabold text-sm text-white flex items-center gap-1.5">
+                <h4 className="font-extrabold text-sm text-fg flex items-center gap-1.5">
                   <Activity size={16} className="text-teal-400" />
                   Kesehatan Integrasi & H2H
                 </h4>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-fg-muted mt-0.5">
                   Monitoring Webhook Digiflazz & Gateway
                 </p>
               </div>
@@ -743,7 +743,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
               {/* Digiflazz Status */}
               <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-700/60 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white flex items-center gap-1.5">
+                  <span className="font-bold text-fg flex items-center gap-1.5">
                     <Zap size={14} className="text-emerald-400" />
                     Digiflazz Buyer API
                   </span>
@@ -754,7 +754,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                 <div className="text-[11px] text-slate-300 font-mono bg-slate-950/60 p-1.5 rounded-lg border border-slate-800 break-all">
                   cb_url: wayahetopup.my.id/api/webhooks/digiflazz
                 </div>
-                <div className="flex justify-between text-[10px] text-slate-400 pt-0.5">
+                <div className="flex justify-between text-[10px] text-fg-muted pt-0.5">
                   <span>Signature: HMAC SHA1</span>
                   <span className="text-emerald-400 font-semibold">Idempotent</span>
                 </div>
@@ -763,7 +763,7 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
               {/* Qiospay QRIS Status */}
               <div className="bg-slate-800/60 p-3 rounded-2xl border border-slate-700/60 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white flex items-center gap-1.5">
+                  <span className="font-bold text-fg flex items-center gap-1.5">
                     <Server size={14} className="text-cyan-400" />
                     Qiospay QRIS Realtime
                   </span>
@@ -771,14 +771,14 @@ export function AdminAnalyticsChart({ orders, systemMetrics }: AdminAnalyticsCha
                     Live
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-400 block">
+                <span className="text-[11px] text-fg-muted block">
                   Mutasi auto-polling & rekonsiliasi QRIS instan
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="border-t border-slate-800 pt-3 text-[11px] text-slate-400 flex items-center justify-between">
+          <div className="border-t border-ink-800 pt-3 text-[11px] text-fg-muted flex items-center justify-between">
             <span>Uptime Server</span>
             <span className="font-bold text-emerald-400">99.98% Normal</span>
           </div>

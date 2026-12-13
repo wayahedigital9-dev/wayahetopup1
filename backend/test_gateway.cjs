@@ -1,0 +1,11 @@
+const path = require('path');
+const dotenv = require('dotenv');
+dotenv.config();
+dotenv.config({ path: path.resolve('src/config', '../../.env') });
+dotenv.config({ path: path.resolve('src/config', '../../../.env') });
+const { getSelectedGateway, detectActiveGateway } = require('./dist/services/paymentRouter.js');
+const { kipayService } = require('./dist/services/kipay.js');
+console.log('getSelectedGateway:', getSelectedGateway());
+console.log('detectActiveGateway:', detectActiveGateway());
+console.log('KIPAY configured:', kipayService.isConfigured());
+console.log('PAYMENT_GATEWAY_PROVIDER:', process.env.PAYMENT_GATEWAY_PROVIDER);

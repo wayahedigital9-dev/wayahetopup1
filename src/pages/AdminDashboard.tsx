@@ -3441,7 +3441,7 @@ export function AdminDashboard({
   });
 
   const renderApiTerminalConsole = () => (
-    <div className="bg-[#0b0f19] rounded-3xl border border-slate-800 p-5 sm:p-6 shadow-2xl space-y-6 text-slate-200 animate-fadeIn">
+    <div className="bg-[#0b0f19] rounded-3xl border border-ink-800 p-5 sm:p-6 shadow-2xl space-y-6 text-slate-200 animate-fadeIn">
       {/* Header Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div className="flex items-center gap-3">
@@ -3450,7 +3450,7 @@ export function AdminDashboard({
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-black text-sm sm:text-base text-white tracking-tight">
+              <h3 className="font-black text-sm sm:text-base text-fg tracking-tight">
                 Console & Terminal API Key Monitor
               </h3>
               {/* Status Running / Stopped Badge */}
@@ -3466,7 +3466,7 @@ export function AdminDashboard({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-[11px] text-fg-muted mt-0.5">
               Cek realtime otomatis: seluruh API Key terbaca, saling terhubung & stream status berkala
             </p>
           </div>
@@ -3499,7 +3499,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={runApiConnectivityProbe}
-            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+            className="px-3.5 py-2 bg-ink-800 hover:bg-ink-700 text-slate-200 border border-ink-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
             title="Manual Ping ke Semua Service API"
           >
             <RefreshCw size={13} />
@@ -3509,7 +3509,7 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={handleClearTerminalLogs}
-            className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 rounded-xl text-xs flex items-center gap-1 transition-all cursor-pointer"
+            className="px-3 py-2 bg-ink-800 hover:bg-ink-700 text-fg-muted hover:text-fg border border-ink-700 rounded-xl text-xs flex items-center gap-1 transition-all cursor-pointer"
             title="Bersihkan Log Terminal"
           >
             <Trash2 size={13} />
@@ -3520,16 +3520,16 @@ export function AdminDashboard({
       {/* Realtime Connectivity Grid (6 Cards including Ngrok & Drizzle) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {/* 1. Digiflazz H2H */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-teal-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-teal-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">H2H Buyer</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">H2H Buyer</span>
             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
               apiHealthMetrics.digiflazz.status === 'ONLINE' ? 'bg-teal-500/20 text-teal-400' : 'bg-amber-500/20 text-amber-400'
             }`}>
               {apiHealthMetrics.digiflazz.status}
             </span>
           </div>
-          <div className="font-black text-xs text-white">Digiflazz API</div>
+          <div className="font-black text-xs text-fg">Digiflazz API</div>
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-teal-400 font-bold">{apiHealthMetrics.digiflazz.latency}ms</span>
             <span className="text-slate-300 font-semibold">{apiHealthMetrics.digiflazz.balance}</span>
@@ -3540,16 +3540,16 @@ export function AdminDashboard({
         </div>
 
         {/* 2. Qiospay QRIS */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-amber-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-amber-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">Gateway QRIS</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">Gateway QRIS</span>
             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
               apiHealthMetrics.qiospay.status === 'ONLINE' ? 'bg-amber-500/20 text-amber-400' : 'bg-amber-500/20 text-amber-400'
             }`}>
               {apiHealthMetrics.qiospay.status}
             </span>
           </div>
-          <div className="font-black text-xs text-white">Qiospay QRIS</div>
+          <div className="font-black text-xs text-fg">Qiospay QRIS</div>
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-amber-400 font-bold">{apiHealthMetrics.qiospay.latency}ms</span>
             <span className="text-slate-300 font-semibold">{apiHealthMetrics.qiospay.balance}</span>
@@ -3560,16 +3560,16 @@ export function AdminDashboard({
         </div>
 
         {/* 3. Telegram Bot Alerts */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-sky-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-sky-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">Bot Alert</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">Bot Alert</span>
             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
               apiHealthMetrics.telegram.status === 'ONLINE' ? 'bg-sky-500/20 text-sky-400' : 'bg-amber-500/20 text-amber-400'
             }`}>
               {apiHealthMetrics.telegram.status}
             </span>
           </div>
-          <div className="font-black text-xs text-white">Telegram Alerts</div>
+          <div className="font-black text-xs text-fg">Telegram Alerts</div>
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-sky-400 font-bold">{apiHealthMetrics.telegram.latency}ms</span>
             <span className="text-slate-300 font-semibold truncate max-w-[80px]">{apiHealthMetrics.telegram.target}</span>
@@ -3580,16 +3580,16 @@ export function AdminDashboard({
         </div>
 
         {/* 4. Ngrok Webhook Tunnel */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-cyan-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-cyan-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">Public Tunnel</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">Public Tunnel</span>
             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
-              ngrokStatus.isActive ? 'bg-cyan-500/20 text-cyan-400 animate-pulse' : 'bg-slate-700/60 text-slate-400'
+              ngrokStatus.isActive ? 'bg-cyan-500/20 text-cyan-400 animate-pulse' : 'bg-slate-700/60 text-fg-muted'
             }`}>
               {ngrokStatus.isActive ? 'ONLINE' : 'STANDBY'}
             </span>
           </div>
-          <div className="font-black text-xs text-white">Ngrok Tunnel</div>
+          <div className="font-black text-xs text-fg">Ngrok Tunnel</div>
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-cyan-400 font-bold">{ngrokStatus.isActive ? '42ms' : '0ms'}</span>
             <span className="text-slate-300 font-semibold text-[10px] truncate max-w-[80px]">
@@ -3602,16 +3602,16 @@ export function AdminDashboard({
         </div>
 
         {/* 5. Supabase Cloud Database */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-emerald-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">DATABASE SUPABASE</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">DATABASE SUPABASE</span>
             <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${
-              supabaseTestResult?.success || settings.supabaseUrl ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700/60 text-slate-400'
+              supabaseTestResult?.success || settings.supabaseUrl ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-700/60 text-fg-muted'
             }`}>
               {supabaseTestResult?.success ? 'ONLINE' : (settings.supabaseUrl ? 'READY' : 'STANDBY')}
             </span>
           </div>
-          <div className="font-black text-xs text-white flex items-center gap-1.5">
+          <div className="font-black text-xs text-fg flex items-center gap-1.5">
             <span className={`w-1.5 h-1.5 rounded-full ${supabaseTestResult?.success ? 'bg-emerald-400' : 'bg-cyan-400'} animate-pulse`} />
             <span>Supabase Cloud</span>
           </div>
@@ -3629,14 +3629,14 @@ export function AdminDashboard({
         </div>
 
         {/* 6. Core Backend Server */}
-        <div className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 transition-all space-y-1.5">
+        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-800 hover:border-emerald-500/40 transition-all space-y-1.5">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold text-slate-400 uppercase tracking-wider">Daemon Server</span>
+            <span className="font-bold text-fg-muted uppercase tracking-wider">Daemon Server</span>
             <span className="px-1.5 py-0.5 rounded font-bold uppercase bg-emerald-500/20 text-emerald-400">
               ONLINE
             </span>
           </div>
-          <div className="font-black text-xs text-white">Backend Core</div>
+          <div className="font-black text-xs text-fg">Backend Core</div>
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-emerald-400 font-bold">{apiHealthMetrics.backend.latency}ms</span>
             <span className="text-slate-300 font-semibold">Port 4000</span>
@@ -3648,9 +3648,9 @@ export function AdminDashboard({
       </div>
 
       {/* Main Terminal Window */}
-      <div className="rounded-2xl border border-slate-800 bg-[#070a11] overflow-hidden shadow-2xl">
+      <div className="rounded-2xl border border-ink-800 bg-[#070a11] overflow-hidden shadow-2xl">
         {/* Terminal Titlebar */}
-        <div className="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between select-none">
+        <div className="px-4 py-2.5 bg-ink-900 border-b border-slate-800 flex items-center justify-between select-none">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
             <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
@@ -3670,8 +3670,8 @@ export function AdminDashboard({
                   onClick={() => setTerminalFilter(filter)}
                   className={`px-2 py-0.5 rounded cursor-pointer transition-colors ${
                     terminalFilter === filter
-                      ? 'bg-slate-700 text-white font-bold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-ink-700 text-fg font-bold'
+                      : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   {filter}
@@ -3717,7 +3717,7 @@ export function AdminDashboard({
               }
 
               return (
-                <div key={log.id} className="flex items-start gap-2 hover:bg-slate-900/60 px-1.5 py-0.5 rounded transition-colors">
+                <div key={log.id} className="flex items-start gap-2 hover:bg-ink-900/60 px-1.5 py-0.5 rounded transition-colors">
                   <span className="text-slate-500 select-none">[{log.timestamp}]</span>
                   <span className={`select-none ${badgeColor}`}>[{log.service}]</span>
                   <span className={`flex-1 break-all ${msgColor}`}>
@@ -3747,19 +3747,19 @@ export function AdminDashboard({
                 <Network size={17} />
               </div>
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-white flex items-center gap-2">
+                <h4 className="font-bold text-xs sm:text-sm text-fg flex items-center gap-2">
                   <span>Ngrok Webhook Tunnel</span>
                   {ngrokStatus.isActive ? (
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-mono">
                       ● LIVE
                     </span>
                   ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-mono">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-800 text-fg-muted border border-ink-700 text-[10px] font-mono">
                       ○ OFFLINE
                     </span>
                   )}
                 </h4>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-fg-muted">
                   Ekspos localhost port 4000 ke internet untuk menerima webhook Digiflazz & Qiospay QRIS
                 </p>
               </div>
@@ -3789,9 +3789,9 @@ export function AdminDashboard({
           </div>
 
           {/* Public Live URL */}
-          <div className="p-3 rounded-xl bg-[#080c14] border border-slate-800 space-y-2">
+          <div className="p-3 rounded-xl bg-[#080c14] border border-ink-800 space-y-2">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400 font-medium">Public URL Tunnel:</span>
+              <span className="text-fg-muted font-medium">Public URL Tunnel:</span>
               {ngrokStatus.publicUrl ? (
                 <a
                   href={ngrokStatus.publicUrl}
@@ -3809,7 +3809,7 @@ export function AdminDashboard({
 
             {/* Generated Callback Endpoints */}
             <div className="space-y-1.5 pt-1 text-[10px]">
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-ink-900 border border-ink-800">
                 <span className="text-teal-400 font-mono truncate max-w-[210px] sm:max-w-[270px]">
                   {ngrokStatus.publicUrl ? `${ngrokStatus.publicUrl}/api/webhooks/digiflazz` : 'https://[ngrok-url]/api/webhooks/digiflazz'}
                 </span>
@@ -3819,13 +3819,13 @@ export function AdminDashboard({
                     ngrokStatus.publicUrl ? `${ngrokStatus.publicUrl}/api/webhooks/digiflazz` : 'https://your-ngrok.app/api/webhooks/digiflazz',
                     'Digiflazz Webhook URL'
                   )}
-                  className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-bold cursor-pointer"
+                  className="px-2 py-0.5 bg-ink-800 hover:bg-ink-700 text-slate-300 rounded text-[10px] font-bold cursor-pointer"
                 >
                   Salin Digiflazz
                 </button>
               </div>
 
-              <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <div className="flex items-center justify-between p-2 rounded-lg bg-ink-900 border border-ink-800">
                 <span className="text-amber-400 font-mono truncate max-w-[210px] sm:max-w-[270px]">
                   {ngrokStatus.publicUrl ? `${ngrokStatus.publicUrl}/api/callback/accept/${settings.qiospaySecretKey || 'callback_scret'}` : 'https://[ngrok-url]/api/callback/accept/callback_scret'}
                 </span>
@@ -3835,7 +3835,7 @@ export function AdminDashboard({
                     ngrokStatus.publicUrl ? `${ngrokStatus.publicUrl}/api/callback/accept/${settings.qiospaySecretKey || 'callback_scret'}` : 'https://your-ngrok.app/api/callback/accept/callback_scret',
                     'Qiospay Webhook URL'
                   )}
-                  className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[10px] font-bold cursor-pointer"
+                  className="px-2 py-0.5 bg-ink-800 hover:bg-ink-700 text-slate-300 rounded text-[10px] font-bold cursor-pointer"
                 >
                   Salin Webhook
                 </button>
@@ -3864,7 +3864,7 @@ export function AdminDashboard({
                 // Saved explicitly with the settings form, not on each keystroke.
               }}
               placeholder="Masukkan authtoken dari dashboard.ngrok.com"
-              className="w-full px-3 py-2 text-xs rounded-xl bg-[#080c14] border border-slate-800 text-white font-mono focus:border-cyan-500 focus:outline-none"
+              className="w-full px-3 py-2 text-xs rounded-xl bg-[#080c14] border border-ink-800 text-fg font-mono focus:border-cyan-500 focus:outline-none"
             />
           </div>
         </div>
@@ -3877,13 +3877,13 @@ export function AdminDashboard({
                 <Database size={17} />
               </div>
               <div>
-                <h4 className="font-bold text-xs sm:text-sm text-white flex items-center gap-2">
+                <h4 className="font-bold text-xs sm:text-sm text-fg flex items-center gap-2">
                   <span>Supabase & PostgreSQL Database</span>
                   <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-mono">
                     ONLINE
                   </span>
                 </h4>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-fg-muted">
                   Koneksi @supabase/supabase-js v2 untuk userDB & transaksi sistem
                 </p>
               </div>
@@ -3900,22 +3900,22 @@ export function AdminDashboard({
           </div>
 
           {/* Database Info Card */}
-          <div className="p-3 rounded-xl bg-[#070b14] border border-slate-800 space-y-2.5">
+          <div className="p-3 rounded-xl bg-[#070b14] border border-ink-800 space-y-2.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400 font-medium">Supabase Project URL:</span>
+              <span className="text-fg-muted font-medium">Supabase Project URL:</span>
               <span className="font-mono text-emerald-400 font-bold text-[10px] truncate max-w-[280px]">
                 {settings.supabaseUrl || 'https://<project-id>.supabase.co (Belum diisi)'}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className="p-2 rounded-lg bg-[#0c1220] border border-slate-800/80">
-                <span className="text-slate-400 text-[10px] block">Anon API Key:</span>
+              <div className="p-2 rounded-lg bg-[#0c1220] border border-ink-800/80">
+                <span className="text-fg-muted text-[10px] block">Anon API Key:</span>
                 <span className="font-mono text-cyan-400 font-bold text-[10px]">
                   {settings.supabaseAnonKey ? `${settings.supabaseAnonKey.slice(0, 14)}...` : '(Belum disetel)'}
                 </span>
               </div>
-              <div className="p-2 rounded-lg bg-[#0c1220] border border-slate-800/80">
-                <span className="text-slate-400 text-[10px] block">Status Engine:</span>
+              <div className="p-2 rounded-lg bg-[#0c1220] border border-ink-800/80">
+                <span className="text-fg-muted text-[10px] block">Status Engine:</span>
                 <span className="font-mono text-emerald-400 font-bold text-[10px]">PostgreSQL 15 (RLS Enabled)</span>
               </div>
             </div>
@@ -3926,7 +3926,7 @@ export function AdminDashboard({
                 type="button"
                 onClick={handleTestSupabaseConnection}
                 disabled={supabaseTesting}
-                className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="flex-1 py-1.5 bg-ink-800 hover:bg-ink-700 text-slate-200 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <RefreshCw size={12} className={supabaseTesting ? 'animate-spin text-emerald-400' : ''} />
                 <span>{supabaseTesting ? 'Testing...' : 'Test Ping Supabase'}</span>
@@ -3980,7 +3980,7 @@ export function AdminDashboard({
               )}
               {!isSidebarCollapsed && (
                 <div className="min-w-0">
-                  <span className="font-extrabold text-sm text-white tracking-tight leading-none block truncate">
+                  <span className="font-extrabold text-sm text-fg tracking-tight leading-none block truncate">
                     {settings.siteName || 'WayaheDigital'}
                   </span>
                   <span className="text-[10px] font-bold text-emerald-500/80 block mt-0.5 leading-none">
@@ -3995,7 +3995,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setIsMobileDrawerOpen(false)}
-                className="lg:hidden p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition-all cursor-pointer"
+                className="lg:hidden p-1.5 text-fg-muted hover:text-fg hover:bg-white/10 rounded-lg transition-all cursor-pointer"
                 title="Tutup Menu"
               >
                 <X size={18} />
@@ -4004,7 +4004,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
-                className="hidden lg:flex p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-[#162A1C] rounded-lg transition-all cursor-pointer"
+                className="hidden lg:flex p-1.5 text-fg-muted hover:text-emerald-400 hover:bg-[#162A1C] rounded-lg transition-all cursor-pointer"
                 title={isSidebarCollapsed ? 'No Hide (Tampilkan Sidebar Penuh)' : 'Hide (Sembunyikan Sidebar)'}
               >
                 {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
@@ -4020,7 +4020,7 @@ export function AdminDashboard({
               className={`w-full py-1.5 px-2 rounded-xl text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
                 isSidebarCollapsed
                   ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'
-                  : 'bg-[#122318] border-[#1C3625] text-slate-400 hover:text-white hover:border-emerald-500/30'
+                  : 'bg-[#122318] border-[#1C3625] text-fg-muted hover:text-fg hover:border-emerald-500/30'
               }`}
               title={isSidebarCollapsed ? 'Klik untuk No Hide (Perluas Sidebar)' : 'Klik untuk Hide (Perkecil Sidebar)'}
             >
@@ -4058,10 +4058,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'OVERVIEW'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <LayoutDashboard size={16} className={activeTab === 'OVERVIEW' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <LayoutDashboard size={16} className={activeTab === 'OVERVIEW' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Dashboard</span>}
               </button>
 
@@ -4074,15 +4074,15 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'TRANSACTIONS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <ReceiptText size={16} className={activeTab === 'TRANSACTIONS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <ReceiptText size={16} className={activeTab === 'TRANSACTIONS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Semua Transaksi</span>}
                 </div>
                 {!isSidebarCollapsed && pendingOrders.length > 0 && (
-                  <span className="text-[10px] bg-amber-500 text-white px-2 py-0.2 rounded-full font-bold">
+                  <span className="text-[10px] bg-amber-500 text-fg px-2 py-0.2 rounded-full font-bold">
                     {pendingOrders.length}
                   </span>
                 )}
@@ -4100,11 +4100,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'USERS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Users size={16} className={activeTab === 'USERS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Users size={16} className={activeTab === 'USERS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Pengguna & Member</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4138,10 +4138,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PRODUCTS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <Package size={16} className={activeTab === 'PRODUCTS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <Package size={16} className={activeTab === 'PRODUCTS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Katalog & SKU Toko</span>}
               </button>
 
@@ -4154,11 +4154,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PRODUK_PREMIUM'
                     ? 'bg-[#162A1C] text-indigo-300 border border-indigo-500/40 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Sparkles size={16} className={activeTab === 'PRODUK_PREMIUM' ? 'text-amber-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Sparkles size={16} className={activeTab === 'PRODUK_PREMIUM' ? 'text-amber-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Aplikasi Premium</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4179,12 +4179,12 @@ export function AdminDashboard({
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                       premiumMode === 'MANUAL'
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                        ? 'bg-blue-600 text-fg shadow-xs'
+                        : 'text-fg-muted hover:text-fg hover:bg-white/5'
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
-                      <Box size={13} className={premiumMode === 'MANUAL' ? 'text-white' : 'text-blue-400'} />
+                      <Box size={13} className={premiumMode === 'MANUAL' ? 'text-fg' : 'text-blue-400'} />
                       <span>Produk & Stok Manual</span>
                     </div>
                     <span className="text-[9px] px-1 py-0.2 rounded bg-blue-900/60 text-blue-200">Baru</span>
@@ -4198,12 +4198,12 @@ export function AdminDashboard({
                     }}
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                       premiumMode === 'PROVIDER'
-                        ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                        ? 'bg-indigo-600 text-fg shadow-xs'
+                        : 'text-fg-muted hover:text-fg hover:bg-white/5'
                     }`}
                   >
                     <div className="flex items-center gap-1.5">
-                      <Sparkles size={13} className={premiumMode === 'PROVIDER' ? 'text-white' : 'text-amber-400'} />
+                      <Sparkles size={13} className={premiumMode === 'PROVIDER' ? 'text-fg' : 'text-amber-400'} />
                       <span>API Provider Xaviera</span>
                     </div>
                   </button>
@@ -4219,11 +4219,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PRODUK_SMM'
                     ? 'bg-[#162A1C] text-sky-300 border border-sky-500/40 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Layers size={16} className={activeTab === 'PRODUK_SMM' ? 'text-sky-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Layers size={16} className={activeTab === 'PRODUK_SMM' ? 'text-sky-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Produk SMM</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4242,11 +4242,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PRODUK_GAME'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/40 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Gamepad2 size={16} className={activeTab === 'PRODUK_GAME' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Gamepad2 size={16} className={activeTab === 'PRODUK_GAME' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Top Up Game</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4265,11 +4265,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PRODUK_GATEWAY_TAMBAHAN'
                     ? 'bg-[#162A1C] text-purple-300 border border-purple-500/40 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Key size={16} className={activeTab === 'PRODUK_GATEWAY_TAMBAHAN' ? 'text-purple-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Key size={16} className={activeTab === 'PRODUK_GATEWAY_TAMBAHAN' ? 'text-purple-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Gateway AI (Clouvia)</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4288,11 +4288,11 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'DIGIFLAZZ'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Send size={16} className={activeTab === 'DIGIFLAZZ' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Send size={16} className={activeTab === 'DIGIFLAZZ' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Produk Digiflazz</span>}
                 </div>
                 {!isSidebarCollapsed && (
@@ -4311,10 +4311,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'VOUCHERS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <Ticket size={16} className={activeTab === 'VOUCHERS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <Ticket size={16} className={activeTab === 'VOUCHERS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Stok Voucher WiFi</span>}
               </button>
             </div>
@@ -4396,7 +4396,7 @@ export function AdminDashboard({
                 type="button"
                 onClick={() => setShowMaintenanceModal(true)}
                 title={hasMaintenance ? `Maintenance Aktif (${maintenanceCount} Kategori)` : 'Status Kategori (Semua Aktif)'}
-                className="w-full flex items-center justify-center p-2.5 rounded-xl text-xs text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer relative"
+                className="w-full flex items-center justify-center p-2.5 rounded-xl text-xs text-slate-300 hover:text-fg hover:bg-white/5 transition-all cursor-pointer relative"
               >
                 <Sliders size={16} className={hasMaintenance ? 'text-amber-400 animate-pulse' : 'text-emerald-400'} />
                 <span className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${
@@ -4426,10 +4426,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'BANNERS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <ImageIcon size={16} className={activeTab === 'BANNERS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <ImageIcon size={16} className={activeTab === 'BANNERS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Banner Promo</span>}
               </button>
 
@@ -4442,16 +4442,16 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'PROMOS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                  <Tag size={16} className={activeTab === 'PROMOS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                  <Tag size={16} className={activeTab === 'PROMOS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                   {!isSidebarCollapsed && <span>Kode Promo</span>}
                 </div>
                 {!isSidebarCollapsed && (
                   <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
-                    promosList.length > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                    promosList.length > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-fg-muted'
                   }`}>
                     {promosList.filter(p => p.isActive).length} Aktif
                   </span>
@@ -4467,10 +4467,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'RECONCILIATION'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <RefreshCw size={16} className={activeTab === 'RECONCILIATION' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <RefreshCw size={16} className={activeTab === 'RECONCILIATION' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Rekonsiliasi & Log</span>}
               </button>
             </div>
@@ -4496,10 +4496,10 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-start gap-2.5 px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'SETTINGS'
                     ? 'bg-[#162A1C] text-emerald-300 border border-emerald-500/30 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
-                <SettingsIcon size={16} className={activeTab === 'SETTINGS' ? 'text-emerald-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                <SettingsIcon size={16} className={activeTab === 'SETTINGS' ? 'text-emerald-400 shrink-0' : 'text-fg-muted shrink-0'} />
                 {!isSidebarCollapsed && <span>Pengaturan API</span>}
               </button>
 
@@ -4512,12 +4512,12 @@ export function AdminDashboard({
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
                   activeTab === 'NOTIFICATIONS'
                     ? 'bg-[#162A1C] text-amber-300 border border-amber-500/40 font-extrabold shadow-xs'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5 font-semibold'
+                    : 'text-slate-300 hover:text-fg hover:bg-white/5 font-semibold'
                 }`}
               >
                 <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5'}`}>
                   <div className="relative">
-                    <Bell size={16} className={activeTab === 'NOTIFICATIONS' ? 'text-amber-400 shrink-0' : 'text-slate-400 shrink-0'} />
+                    <Bell size={16} className={activeTab === 'NOTIFICATIONS' ? 'text-amber-400 shrink-0' : 'text-fg-muted shrink-0'} />
                     {pushStatus.isSubscribed && (
                       <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                     )}
@@ -4526,7 +4526,7 @@ export function AdminDashboard({
                 </div>
                 {!isSidebarCollapsed && (
                   <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
-                    pushStatus.isSubscribed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                    pushStatus.isSubscribed ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-fg-muted'
                   }`}>
                     {pushStatus.activeDeviceCount > 0 ? `${pushStatus.activeDeviceCount} HP` : 'FCM'}
                   </span>
@@ -4541,14 +4541,14 @@ export function AdminDashboard({
           <div className={`bg-[#122318] border border-[#1C3625] rounded-2xl p-2.5 flex items-center ${isSidebarCollapsed ? 'justify-center' : 'justify-between'} shadow-xs`}>
             <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center' : 'gap-2.5 min-w-0'}`}>
               <div className="relative shrink-0">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white font-black text-xs flex items-center justify-center shadow-xs">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-fg font-black text-xs flex items-center justify-center shadow-xs">
                   {adminSession?.name ? adminSession.name.slice(0, 2).toUpperCase() : 'BU'}
                 </div>
                 <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-[#122318]" />
               </div>
               {!isSidebarCollapsed && (
                 <div className="text-left min-w-0">
-                  <span className="text-xs font-bold text-white block leading-tight truncate max-w-[110px]">
+                  <span className="text-xs font-bold text-fg block leading-tight truncate max-w-[110px]">
                     {adminSession?.name || 'Bahrul Ulum'}
                   </span>
                   <span className="text-[10px] text-emerald-400 font-medium block leading-none mt-0.5">
@@ -4561,7 +4561,7 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={onLogoutAdmin}
-              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
+              className="p-1.5 text-fg-muted hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
               title="Keluar dari sesi admin"
             >
               <LogOut size={15} />
@@ -4680,7 +4680,7 @@ export function AdminDashboard({
                   }
                   else if (activeTab === 'PROMOS') handleOpenAddPromo();
                 }}
-                className="px-4 py-2 bg-[#122218] hover:bg-[#1A3324] text-white rounded-xl text-xs font-black shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-[#122218] hover:bg-[#1A3324] text-fg rounded-xl text-xs font-black shadow-sm transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus size={14} />
                 <span>{activeTab === 'PREMIUM' ? 'Tambah Akun' : activeTab === 'DIGIFLAZZ' ? 'Tambah Produk' : activeTab === 'BANNERS' ? (bannerTabMode === 'SLIDER' ? 'Tambah Slide Promo' : 'Tambah Banner') : activeTab === 'PROMOS' ? 'Tambah Kode Promo' : 'Buat Batch Baru'}</span>
@@ -4705,7 +4705,7 @@ export function AdminDashboard({
             {/* Top 4 Metrics Cards (Sesuai Desain Screenshot) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Card 1: HERO DARK FOREST CARD (Sesuai Air Pollution Level di Screenshot) */}
-              <div className="bg-[#112117] text-white rounded-2xl p-5 border border-emerald-900/50 shadow-md relative overflow-hidden flex flex-col justify-between">
+              <div className="bg-[#112117] text-fg rounded-2xl p-5 border border-emerald-900/50 shadow-md relative overflow-hidden flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-emerald-400/90 tracking-wide">
                     Omzet Berhasil (Live)
@@ -4716,7 +4716,7 @@ export function AdminDashboard({
                 </div>
 
                 <div className="my-3">
-                  <span className="text-2xl font-black text-white tracking-tight block">
+                  <span className="text-2xl font-black text-fg tracking-tight block">
                     {formatRupiah(totalRevenue)}
                   </span>
                   <div className="flex items-center justify-between mt-1">
@@ -4735,7 +4735,7 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                <span className="text-[10px] text-slate-400 border-t border-emerald-950/80 pt-2 block">
+                <span className="text-[10px] text-fg-muted border-t border-emerald-950/80 pt-2 block">
                   Dari {successfulOrders.length} transaksi sukses tercatat
                 </span>
               </div>
@@ -4765,7 +4765,7 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                <span className="text-[10px] text-slate-400 border-t border-slate-100 pt-2 block">
+                <span className="text-[10px] text-fg-muted border-t border-slate-100 pt-2 block">
                   Selisih harga jual vs modal server
                 </span>
               </div>
@@ -4781,7 +4781,7 @@ export function AdminDashboard({
 
                 <div className="my-3">
                   <span className="text-2xl font-black text-slate-900 tracking-tight block">
-                    {totalOrders} <span className="text-sm font-semibold text-slate-400">Order</span>
+                    {totalOrders} <span className="text-sm font-semibold text-fg-muted">Order</span>
                   </span>
                   <div className="flex items-center gap-2 text-[11px] mt-1 font-bold">
                     <span className="text-emerald-600">✓ {successfulOrders.length} Sukses</span>
@@ -4789,7 +4789,7 @@ export function AdminDashboard({
                   </div>
                 </div>
 
-                <span className="text-[10px] text-slate-400 border-t border-slate-100 pt-2 block">
+                <span className="text-[10px] text-fg-muted border-t border-slate-100 pt-2 block">
                   Termasuk pending & refund
                 </span>
               </div>
@@ -4805,14 +4805,14 @@ export function AdminDashboard({
 
                 <div className="my-3">
                   <span className="text-2xl font-black text-amber-600 tracking-tight block">
-                    {lowStockWifi.length} <span className="text-sm font-semibold text-slate-400">Produk</span>
+                    {lowStockWifi.length} <span className="text-sm font-semibold text-fg-muted">Produk</span>
                   </span>
                   <span className="text-[11px] text-amber-700 font-bold block mt-1">
                     Voucher WiFi &lt; 5 pcs tersisa
                   </span>
                 </div>
 
-                <span className="text-[10px] text-slate-400 border-t border-slate-100 pt-2 block">
+                <span className="text-[10px] text-fg-muted border-t border-slate-100 pt-2 block">
                   Perlu pengisian batch baru
                 </span>
               </div>
@@ -4863,7 +4863,7 @@ export function AdminDashboard({
                           <span className="font-mono font-bold text-slate-800">{o.invoiceNumber}</span>
                           <span className="text-slate-500">• {o.items[0]?.productName}</span>
                         </div>
-                        <span className="text-[11px] text-slate-400">Tujuan: {o.targetDestination}</span>
+                        <span className="text-[11px] text-fg-muted">Tujuan: {o.targetDestination}</span>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -4899,7 +4899,7 @@ export function AdminDashboard({
               {/* Filters & Search */}
               <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3">
                 <div className="flex-1 relative">
-                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
                   <input
                     type="text"
                     placeholder="Cari Invoice, Tujuan, atau Nama Produk..."
@@ -4957,7 +4957,7 @@ export function AdminDashboard({
                       type="button"
                       onClick={handleBulkDeleteOrders}
                       disabled={isDeletingTx}
-                      className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                      className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-fg rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 size={13} />
                       <span>{isDeletingTx ? 'Menghapus...' : `Hapus ${selectedTxIds.length} Terpilih`}</span>
@@ -4998,7 +4998,7 @@ export function AdminDashboard({
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                       {filteredTxs.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-12 text-center text-slate-400">
+                          <td colSpan={7} className="py-12 text-center text-fg-muted">
                             Tidak ditemukan transaksi dengan filter yang dipilih.
                           </td>
                         </tr>
@@ -5022,7 +5022,7 @@ export function AdminDashboard({
 
                             <td className="p-3.5">
                               <span className="font-mono font-bold text-slate-900 block">{o.invoiceNumber}</span>
-                              <span className="text-[10px] text-slate-400">{formatDateWIB(o.createdAt)}</span>
+                              <span className="text-[10px] text-fg-muted">{formatDateWIB(o.createdAt)}</span>
                             </td>
 
                             <td className="p-3.5">
@@ -5097,20 +5097,20 @@ export function AdminDashboard({
           {activeTab === 'PRODUK_PREMIUM' && (
             <div className="space-y-4 animate-fadeInUp">
               {/* Subtab Switcher */}
-              <div className="bg-[#0b1324] p-1.5 rounded-2xl flex flex-wrap items-center gap-2 border border-slate-800 shadow-md">
+              <div className="bg-[#0b1324] p-1.5 rounded-2xl flex flex-wrap items-center gap-2 border border-ink-800 shadow-md">
                 <button
                   type="button"
                   onClick={() => setPremiumMode('MANUAL')}
                   className={`flex-1 min-w-[200px] px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     premiumMode === 'MANUAL'
-                      ? 'bg-blue-600 text-white shadow-md shadow-blue-600/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      ? 'bg-blue-600 text-fg shadow-md shadow-blue-600/30'
+                      : 'text-fg-muted hover:text-fg hover:bg-slate-800/60'
                   }`}
                 >
-                  <Box size={16} className={premiumMode === 'MANUAL' ? 'text-white' : 'text-blue-400'} />
+                  <Box size={16} className={premiumMode === 'MANUAL' ? 'text-fg' : 'text-blue-400'} />
                   <span>📦 Input Produk & Stok Manual</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                    premiumMode === 'MANUAL' ? 'bg-blue-800/80 text-blue-100' : 'bg-slate-800 text-slate-400'
+                    premiumMode === 'MANUAL' ? 'bg-blue-800/80 text-blue-100' : 'bg-slate-800 text-fg-muted'
                   }`}>
                     Kustom
                   </span>
@@ -5121,11 +5121,11 @@ export function AdminDashboard({
                   onClick={() => setPremiumMode('PROVIDER')}
                   className={`flex-1 min-w-[200px] px-4 py-2.5 rounded-xl text-xs font-black transition-all flex items-center justify-center gap-2 cursor-pointer ${
                     premiumMode === 'PROVIDER'
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                      ? 'bg-indigo-600 text-fg shadow-md shadow-indigo-600/30'
+                      : 'text-fg-muted hover:text-fg hover:bg-slate-800/60'
                   }`}
                 >
-                  <Sparkles size={16} className={premiumMode === 'PROVIDER' ? 'text-white' : 'text-amber-400'} />
+                  <Sparkles size={16} className={premiumMode === 'PROVIDER' ? 'text-fg' : 'text-amber-400'} />
                   <span>⚡ API Provider (Xaviera Store)</span>
                 </button>
               </div>
@@ -5246,7 +5246,7 @@ export function AdminDashboard({
                                 <div>
                                   <span className="font-bold text-slate-900 block">{p.name}</span>
                                   <div className="flex items-center gap-1.5 mt-0.5">
-                                    <span className="text-[11px] text-slate-400">{p.id}</span>
+                                    <span className="text-[11px] text-fg-muted">{p.id}</span>
                                     {p.iconUrl && (
                                       <span className="inline-flex items-center gap-1 text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-1.5 py-0.2 rounded font-bold">
                                         Foto Custom
@@ -5359,7 +5359,7 @@ export function AdminDashboard({
                 <button
                   type="button"
                   onClick={() => setShowAddPremiumModal(true)}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black shadow-md shadow-emerald-600/20 transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto"
                 >
                   <Plus size={16} />
                   <span>+ Tambah Produk Premium</span>
@@ -5377,9 +5377,9 @@ export function AdminDashboard({
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
                   <span className="text-[11px] font-bold text-slate-500 block">Total Stok Tersedia</span>
                   <span className="text-2xl font-black text-slate-900 mt-1 block">
-                    {premiumProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} <span className="text-xs font-normal text-slate-400">Akun</span>
+                    {premiumProducts.reduce((sum, p) => sum + (p.stock || 0), 0)} <span className="text-xs font-normal text-fg-muted">Akun</span>
                   </span>
-                  <span className="text-[10px] text-slate-400 block mt-1">Siap dikirim ke pembeli</span>
+                  <span className="text-[10px] text-fg-muted block mt-1">Siap dikirim ke pembeli</span>
                 </div>
 
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
@@ -5389,7 +5389,7 @@ export function AdminDashboard({
                       ? formatRupiah(Math.round(premiumProducts.reduce((sum, p) => sum + (p.sellingPrice - (p.basePrice || p.supplierPrice)), 0) / premiumProducts.length))
                       : 'Rp 0'}
                   </span>
-                  <span className="text-[10px] text-slate-400 block mt-1">Keuntungan per akun</span>
+                  <span className="text-[10px] text-fg-muted block mt-1">Keuntungan per akun</span>
                 </div>
 
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
@@ -5408,7 +5408,7 @@ export function AdminDashboard({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   {/* Search Bar */}
                   <div className="relative flex-1 max-w-md">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
                     <input
                       type="text"
                       placeholder="Cari akun premium (Spotify, Netflix, Canva, dll)..."
@@ -5419,7 +5419,7 @@ export function AdminDashboard({
                     {premiumSearch && (
                       <button
                         onClick={() => setPremiumSearch('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-slate-600 text-xs cursor-pointer"
                       >
                         ✕
                       </button>
@@ -5440,7 +5440,7 @@ export function AdminDashboard({
                       onClick={() => setPremiumPlatformFilter(platform)}
                       className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shrink-0 ${
                         premiumPlatformFilter === platform
-                          ? 'bg-[#122318] text-white shadow-xs'
+                          ? 'bg-[#122318] text-fg shadow-xs'
                           : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                       }`}
                     >
@@ -5469,15 +5469,15 @@ export function AdminDashboard({
                     <tbody className="divide-y divide-slate-100 font-medium">
                       {filteredPremiumProducts.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="p-8 text-center text-slate-400">
+                          <td colSpan={8} className="p-8 text-center text-fg-muted">
                             <div className="max-w-sm mx-auto space-y-2">
                               <Crown size={32} className="mx-auto text-slate-300" />
                               <p className="font-bold text-slate-700">Belum ada produk akun premium yang sesuai</p>
-                              <p className="text-xs text-slate-400">Klik tombol di bawah untuk menambahkan produk akun premium baru ke katalog.</p>
+                              <p className="text-xs text-fg-muted">Klik tombol di bawah untuk menambahkan produk akun premium baru ke katalog.</p>
                               <button
                                 type="button"
                                 onClick={() => setShowAddPremiumModal(true)}
-                                className="mt-2 px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs shadow-xs cursor-pointer"
+                                className="mt-2 px-4 py-2 bg-emerald-600 text-fg rounded-xl font-bold text-xs shadow-xs cursor-pointer"
                               >
                                 + Tambah Produk Premium Sekarang
                               </button>
@@ -5508,7 +5508,7 @@ export function AdminDashboard({
                                       <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded">
                                         {p.provider}
                                       </span>
-                                      <span className="text-[10px] font-mono text-slate-400">{p.sku}</span>
+                                      <span className="text-[10px] font-mono text-fg-muted">{p.sku}</span>
                                     </div>
                                   </div>
                                 </div>
@@ -5588,7 +5588,7 @@ export function AdminDashboard({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteProduct(p.id, p.name)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-fg-muted hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                   title="Hapus Produk Premium"
                                 >
                                   <Trash2 size={15} />
@@ -5638,7 +5638,7 @@ export function AdminDashboard({
                   
                   <div className="relative z-10">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                      <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-fg flex items-center justify-center shadow-md shadow-emerald-500/20">
                         <Wifi size={20} />
                       </div>
                       <div>
@@ -5664,7 +5664,7 @@ export function AdminDashboard({
                       onClick={() => setWifiSubTab('MANUAL')}
                       className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer ${
                         wifiSubTab === 'MANUAL'
-                          ? 'bg-blue-600 text-white ring-2 ring-blue-300'
+                          ? 'bg-blue-600 text-fg ring-2 ring-blue-300'
                           : 'bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200'
                       }`}
                       title="Buka Halaman Input Stok & Produk WiFi"
@@ -5675,7 +5675,7 @@ export function AdminDashboard({
 
                     <button
                       onClick={() => setShowBatchModal(true)}
-                      className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 bg-ink-900 hover:bg-slate-800 active:scale-95 text-fg rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
                       title="Input / Import Batch Voucher Manual"
                     >
                       <Download size={14} className="rotate-180" />
@@ -5714,8 +5714,8 @@ export function AdminDashboard({
                         <CheckCircle2 size={14} />
                       </div>
                     </div>
-                    <div className="text-2xl font-black text-emerald-600 tracking-tight">{totalAvailable} <span className="text-xs font-normal text-slate-400">pcs</span></div>
-                    <p className="text-[11px] text-slate-400">Siap dialokasikan ke pembeli</p>
+                    <div className="text-2xl font-black text-emerald-600 tracking-tight">{totalAvailable} <span className="text-xs font-normal text-fg-muted">pcs</span></div>
+                    <p className="text-[11px] text-fg-muted">Siap dialokasikan ke pembeli</p>
                   </div>
 
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
@@ -5725,8 +5725,8 @@ export function AdminDashboard({
                         <XCircle size={14} />
                       </div>
                     </div>
-                    <div className="text-2xl font-black text-slate-700 tracking-tight">{totalUsed} <span className="text-xs font-normal text-slate-400">pcs</span></div>
-                    <p className="text-[11px] text-slate-400">Telah diklaim pembeli</p>
+                    <div className="text-2xl font-black text-slate-700 tracking-tight">{totalUsed} <span className="text-xs font-normal text-fg-muted">pcs</span></div>
+                    <p className="text-[11px] text-fg-muted">Telah diklaim pembeli</p>
                   </div>
 
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
@@ -5736,8 +5736,8 @@ export function AdminDashboard({
                         <Layers size={14} />
                       </div>
                     </div>
-                    <div className="text-2xl font-black text-indigo-900 tracking-tight">{totalAllVouchers} <span className="text-xs font-normal text-slate-400">pcs</span></div>
-                    <p className="text-[11px] text-slate-400">Dari seluruh batch sistem</p>
+                    <div className="text-2xl font-black text-indigo-900 tracking-tight">{totalAllVouchers} <span className="text-xs font-normal text-fg-muted">pcs</span></div>
+                    <p className="text-[11px] text-fg-muted">Dari seluruh batch sistem</p>
                   </div>
 
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
@@ -5747,8 +5747,8 @@ export function AdminDashboard({
                         <Radio size={14} />
                       </div>
                     </div>
-                    <div className="text-2xl font-black text-sky-600 tracking-tight">{batches.length} <span className="text-xs font-normal text-slate-400">batch</span></div>
-                    <p className="text-[11px] text-slate-400">Titik / cluster jaringan</p>
+                    <div className="text-2xl font-black text-sky-600 tracking-tight">{batches.length} <span className="text-xs font-normal text-fg-muted">batch</span></div>
+                    <p className="text-[11px] text-fg-muted">Titik / cluster jaringan</p>
                   </div>
 
                   <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1 col-span-2 sm:col-span-1">
@@ -5759,7 +5759,7 @@ export function AdminDashboard({
                       </div>
                     </div>
                     <div className="text-lg sm:text-xl font-black text-teal-700 tracking-tight font-mono">{formatRupiah(estimatedReadyValue)}</div>
-                    <p className="text-[11px] text-slate-400">Estimasi omset stok tersedia</p>
+                    <p className="text-[11px] text-fg-muted">Estimasi omset stok tersedia</p>
                   </div>
                 </div>
 
@@ -5770,11 +5770,11 @@ export function AdminDashboard({
                     onClick={() => setWifiSubTab('MANUAL')}
                     className={`flex-1 min-w-[140px] px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                       wifiSubTab === 'MANUAL'
-                        ? 'bg-blue-600 text-white shadow-xs'
+                        ? 'bg-blue-600 text-fg shadow-xs'
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                     }`}
                   >
-                    <Box size={15} className={wifiSubTab === 'MANUAL' ? 'text-white' : 'text-blue-600'} />
+                    <Box size={15} className={wifiSubTab === 'MANUAL' ? 'text-fg' : 'text-blue-600'} />
                     <span>Stocks (Input Stok)</span>
                     <span className={`text-[10px] px-1.5 py-0.2 rounded font-black ${
                       wifiSubTab === 'MANUAL' ? 'bg-blue-800 text-blue-100' : 'bg-blue-100 text-blue-800'
@@ -5792,7 +5792,7 @@ export function AdminDashboard({
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                     }`}
                   >
-                    <Ticket size={15} className={wifiSubTab === 'BATCHES' ? 'text-indigo-600' : 'text-slate-400'} />
+                    <Ticket size={15} className={wifiSubTab === 'BATCHES' ? 'text-indigo-600' : 'text-fg-muted'} />
                     <span>Gudang Batch & Stok</span>
                     <span className={`text-[10px] px-2 py-0.2 rounded-full font-bold ${
                       wifiSubTab === 'BATCHES' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200 text-slate-600'
@@ -5812,7 +5812,7 @@ export function AdminDashboard({
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
                     }`}
                   >
-                    <Settings size={15} className={wifiSubTab === 'CONFIG' ? 'text-teal-600' : 'text-slate-400'} />
+                    <Settings size={15} className={wifiSubTab === 'CONFIG' ? 'text-teal-600' : 'text-fg-muted'} />
                     <span>Konfigurasi Hotspot & Portal</span>
                   </button>
                 </div>
@@ -5826,13 +5826,13 @@ export function AdminDashboard({
                     <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2.5 flex-1">
                         <div className="relative min-w-[220px] flex-1 sm:flex-initial">
-                          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-muted" />
                           <input
                             type="text"
                             placeholder="Cari kode voucher / password / nama batch..."
                             value={voucherSearchQuery}
                             onChange={(e) => setVoucherSearchQuery(e.target.value)}
-                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder:text-fg-muted focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                           />
                         </div>
 
@@ -5849,7 +5849,7 @@ export function AdminDashboard({
                           <button
                             onClick={() => setVoucherStatusFilter('AVAILABLE')}
                             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                              voucherStatusFilter === 'AVAILABLE' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900'
+                              voucherStatusFilter === 'AVAILABLE' ? 'bg-emerald-600 text-fg shadow-xs' : 'text-slate-500 hover:text-slate-900'
                             }`}
                           >
                             Tersedia ({totalAvailable})
@@ -5857,7 +5857,7 @@ export function AdminDashboard({
                           <button
                             onClick={() => setVoucherStatusFilter('USED')}
                             className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                              voucherStatusFilter === 'USED' ? 'bg-slate-700 text-white shadow-xs' : 'text-slate-500 hover:text-slate-900'
+                              voucherStatusFilter === 'USED' ? 'bg-slate-700 text-fg shadow-xs' : 'text-slate-500 hover:text-slate-900'
                             }`}
                           >
                             Terpakai ({totalUsed})
@@ -5901,7 +5901,7 @@ export function AdminDashboard({
                         <div className="flex items-center justify-center gap-2 pt-2">
                           <button
                             onClick={() => setShowBatchModal(true)}
-                            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                            className="px-4 py-2 bg-ink-900 hover:bg-slate-800 text-fg font-bold rounded-xl text-xs transition-colors cursor-pointer"
                           >
                             Input Batch Manual
                           </button>
@@ -5943,7 +5943,7 @@ export function AdminDashboard({
                                       ⚡ {b.speedProfile}
                                     </span>
                                   </div>
-                                  <span className="text-[11px] text-slate-400 block mt-0.5">
+                                  <span className="text-[11px] text-fg-muted block mt-0.5">
                                     Dibuat {formatDateWIB(b.createdAt)} • Total {batchTotal} Voucher
                                   </span>
                                 </div>
@@ -6004,7 +6004,7 @@ export function AdminDashboard({
 
                                   <button
                                     onClick={() => handleDeleteBatch(b.id)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1.5 text-fg-muted hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                     title="Hapus seluruh batch ini"
                                   >
                                     <Trash2 size={15} />
@@ -6044,7 +6044,7 @@ export function AdminDashboard({
                               <div className="space-y-2">
                                 <div className="flex items-center justify-between text-[11px] text-slate-500">
                                   <span>Menampilkan {displayedVouchers.length} dari {batchTotal} voucher</span>
-                                  <span className="text-[10px] text-slate-400 italic">Klik status [Ready/Used] untuk ubah status pemakaian</span>
+                                  <span className="text-[10px] text-fg-muted italic">Klik status [Ready/Used] untuk ubah status pemakaian</span>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2 max-h-56 overflow-y-auto p-1.5 bg-slate-50/70 rounded-xl border border-slate-100">
@@ -6054,7 +6054,7 @@ export function AdminDashboard({
                                       className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition-all ${
                                         v.status === 'AVAILABLE'
                                           ? 'bg-white text-slate-800 border-slate-200 shadow-2xs hover:border-emerald-300'
-                                          : 'bg-slate-200/80 text-slate-400 line-through border-slate-300'
+                                          : 'bg-slate-200/80 text-fg-muted line-through border-slate-300'
                                       }`}
                                     >
                                       <span className="font-mono font-bold tracking-wide">{v.code}</span>
@@ -6083,7 +6083,7 @@ export function AdminDashboard({
                                           navigator.clipboard.writeText(v.password ? `${v.code},${v.password}` : v.code);
                                           onShowToast('Disalin', `Kode ${v.code} disalin`, 'info');
                                         }}
-                                        className="opacity-0 group-hover:opacity-100 p-0.5 text-slate-400 hover:text-slate-700 transition-opacity cursor-pointer"
+                                        className="opacity-0 group-hover:opacity-100 p-0.5 text-fg-muted hover:text-slate-700 transition-opacity cursor-pointer"
                                         title="Salin kode ini"
                                       >
                                         <Copy size={11} />
@@ -6092,7 +6092,7 @@ export function AdminDashboard({
                                       {/* Delete Button */}
                                       <button
                                         onClick={() => handleDeleteVoucher(b.id, v.id)}
-                                        className="opacity-0 group-hover:opacity-100 p-0.5 text-slate-400 hover:text-rose-600 transition-opacity cursor-pointer"
+                                        className="opacity-0 group-hover:opacity-100 p-0.5 text-fg-muted hover:text-rose-600 transition-opacity cursor-pointer"
                                         title="Hapus voucher ini"
                                       >
                                         <X size={11} />
@@ -6173,7 +6173,7 @@ export function AdminDashboard({
                                 type="button"
                                 onClick={() => setGenQty(cnt)}
                                 className={`text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer ${
-                                  genQty === cnt ? 'bg-amber-600 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                                  genQty === cnt ? 'bg-amber-600 text-fg' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                                 }`}
                               >
                                 {cnt}
@@ -6194,7 +6194,7 @@ export function AdminDashboard({
                             onChange={(e) => setGenPrefix(e.target.value)}
                             className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none"
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">Kosongkan jika ingin kode acak penuh.</p>
+                          <p className="text-[10px] text-fg-muted mt-1">Kosongkan jika ingin kode acak penuh.</p>
                         </div>
 
                         {/* Panjang Karakter */}
@@ -6365,7 +6365,7 @@ export function AdminDashboard({
                         <button
                           type="button"
                           onClick={handleGenerateVouchers}
-                          className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-white font-black text-xs rounded-xl transition-all shadow-md shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
+                          className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-95 text-fg font-black text-xs rounded-xl transition-all shadow-md shadow-amber-500/20 flex items-center gap-2 cursor-pointer"
                         >
                           <Zap size={15} />
                           <span>⚡ Generate {genQty} Kode Sekarang</span>
@@ -6396,7 +6396,7 @@ export function AdminDashboard({
                                 navigator.clipboard.writeText(genMikrotikScript);
                                 onShowToast('Script Disalin', 'Script RouterOS disalin! Tempelkan di New Terminal Winbox.', 'success');
                               }}
-                              className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                              className="px-3.5 py-2 bg-ink-900 hover:bg-slate-800 text-fg rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                             >
                               <Code size={14} />
                               <span>Salin Script Winbox</span>
@@ -6424,7 +6424,7 @@ export function AdminDashboard({
                               type="button"
                               onClick={handleSaveGeneratedVouchers}
                               disabled={isSubmittingModal}
-                              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black transition-all shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                             >
                               <CheckCircle2 size={14} />
                               <span>Simpan ke Database Stok</span>
@@ -6444,7 +6444,7 @@ export function AdminDashboard({
                                 className="px-2.5 py-1 bg-white rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-800 shadow-2xs flex items-center gap-1.5"
                               >
                                 <span className="text-emerald-700">{v.code}</span>
-                                {v.password && <span className="text-slate-400 font-normal">({v.password})</span>}
+                                {v.password && <span className="text-fg-muted font-normal">({v.password})</span>}
                               </div>
                             ))}
                           </div>
@@ -6457,12 +6457,12 @@ export function AdminDashboard({
                               <Terminal size={14} className="text-slate-500" />
                               Script MikroTik RouterOS CLI (/ip hotspot user):
                             </span>
-                            <span className="text-[10px] text-slate-400">
+                            <span className="text-[10px] text-fg-muted">
                               Buka Winbox → New Terminal → Paste & Enter
                             </span>
                           </div>
 
-                          <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 text-emerald-400 font-mono text-xs p-4 shadow-inner">
+                          <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-ink-800 text-emerald-400 font-mono text-xs p-4 shadow-inner">
                             <pre className="max-h-48 overflow-y-auto custom-scrollbar select-all whitespace-pre-wrap leading-relaxed">
                               {genMikrotikScript}
                             </pre>
@@ -6508,7 +6508,7 @@ export function AdminDashboard({
                             onChange={(e) => setHotspotSsid(e.target.value)}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none"
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">Nama hotspot yang akan dihubungi oleh HP warga di sekitar rumah.</p>
+                          <p className="text-[10px] text-fg-muted mt-1">Nama hotspot yang akan dihubungi oleh HP warga di sekitar rumah.</p>
                         </div>
 
                         {/* URL Portal Login */}
@@ -6524,7 +6524,7 @@ export function AdminDashboard({
                             onChange={(e) => setHotspotLoginUrl(e.target.value)}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold font-mono text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none"
                           />
-                          <p className="text-[10px] text-slate-400 mt-1">Alamat IP / DNS captive portal MikroTik router (misal http://10.0.0.1 atau domain lokal router).</p>
+                          <p className="text-[10px] text-fg-muted mt-1">Alamat IP / DNS captive portal MikroTik router (misal http://10.0.0.1 atau domain lokal router).</p>
                         </div>
 
                         {/* Password Default & Mode */}
@@ -6589,7 +6589,7 @@ export function AdminDashboard({
                           <button
                             type="submit"
                             disabled={isSavingHotspotConfig}
-                            className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-black shadow-md shadow-teal-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                            className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-fg rounded-xl text-xs font-black shadow-md shadow-teal-600/20 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                           >
                             <Save size={15} />
                             <span>Simpan Konfigurasi Hotspot</span>
@@ -6614,7 +6614,7 @@ export function AdminDashboard({
                       <div className="bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-amber-500/10 border-2 border-emerald-500/30 rounded-3xl p-5 shadow-lg relative overflow-hidden space-y-4">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/30">
+                            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-fg flex items-center justify-center shadow-md shadow-emerald-600/30">
                               <Wifi size={22} className="animate-pulse" />
                             </div>
                             <div>
@@ -6632,7 +6632,7 @@ export function AdminDashboard({
                         {/* Box Kode Voucher */}
                         <div className="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
-                            <span className="text-[9px] uppercase font-bold tracking-wider text-slate-400 block mb-0.5">
+                            <span className="text-[9px] uppercase font-bold tracking-wider text-fg-muted block mb-0.5">
                               KODE VOUCHER HOTSPOT:
                             </span>
                             <span className="font-mono text-2xl font-black text-emerald-700 tracking-widest select-all">
@@ -6642,7 +6642,7 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => onShowToast('Disalin', 'Kode voucher disalin', 'info')}
-                            className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                            className="px-4 py-2 bg-emerald-600 text-fg rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                           >
                             <Copy size={13} />
                             <span>Salin Kode</span>
@@ -6652,11 +6652,11 @@ export function AdminDashboard({
                         {/* Rincian Login & SSID */}
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="bg-white/90 p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block">Nama WiFi (SSID):</span>
+                            <span className="text-[10px] text-fg-muted block">Nama WiFi (SSID):</span>
                             <span className="font-bold text-slate-800 truncate block">{hotspotSsid || 'MelatiNet_Warga_Hotspot'}</span>
                           </div>
                           <div className="bg-white/90 p-2.5 rounded-xl border border-emerald-100 shadow-2xs">
-                            <span className="text-[10px] text-slate-400 block">Password / Sandi:</span>
+                            <span className="text-[10px] text-fg-muted block">Password / Sandi:</span>
                             <span className="font-mono font-bold text-slate-800">{hotspotDefaultPassword || '1234'}</span>
                           </div>
                         </div>
@@ -6664,7 +6664,7 @@ export function AdminDashboard({
                         {/* Portal Login Direct Link */}
                         <div className="text-xs text-slate-600 bg-white/90 p-3 rounded-xl border border-emerald-100 flex items-center justify-between shadow-2xs">
                           <div>
-                            <span className="text-[10px] text-slate-400 block">Portal Login:</span>
+                            <span className="text-[10px] text-fg-muted block">Portal Login:</span>
                             <span className="text-emerald-700 font-bold font-mono text-xs truncate max-w-[180px] block">
                               {hotspotLoginUrl || 'http://hotspot.wayahedigital.id'}
                             </span>
@@ -6742,7 +6742,7 @@ export function AdminDashboard({
                           </div>
                           <button
                             onClick={() => handleRetryFulfillment(p.id)}
-                            className="px-2.5 py-1 bg-amber-600 text-white rounded-lg text-xs font-bold"
+                            className="px-2.5 py-1 bg-amber-600 text-fg rounded-lg text-xs font-bold"
                           >
                             Retry Kirim
                           </button>
@@ -6759,7 +6759,7 @@ export function AdminDashboard({
           {activeTab === 'SETTINGS' && (
             <div className="space-y-6 w-full animate-fadeInUp font-sans text-slate-100">
               {/* Header Top Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800/80">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500 to-sky-400 p-0.5 shadow-lg shadow-indigo-500/20">
                     <div className="w-full h-full bg-[#080D1A] rounded-[14px] flex items-center justify-center">
@@ -6768,14 +6768,14 @@ export function AdminDashboard({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h1 className="text-2xl font-black tracking-tight text-white flex items-center">
+                      <h1 className="text-2xl font-black tracking-tight text-fg flex items-center">
                         Server<span className="text-sky-400">Manager</span>
                       </h1>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                         v2.5 PRO
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-fg-muted">
                       Pusat Kontrol Realtime Server, Engine H2H Digiflazz, Supabase & Payment Gateway
                     </p>
                   </div>
@@ -6785,7 +6785,7 @@ export function AdminDashboard({
                   <button
                     type="button"
                     onClick={handleSaveSettings}
-                    className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold rounded-2xl text-xs transition-all shadow-lg shadow-indigo-600/30 flex items-center gap-2 cursor-pointer active:scale-95 border border-indigo-400/30"
+                    className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-fg font-extrabold rounded-2xl text-xs transition-all shadow-lg shadow-indigo-600/30 flex items-center gap-2 cursor-pointer active:scale-95 border border-indigo-400/30"
                   >
                     <Save size={15} />
                     <span>Simpan Konfigurasi (.env)</span>
@@ -6797,10 +6797,10 @@ export function AdminDashboard({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* === LEFT COLUMN: SERVER CONTROL PANEL === */}
                 <div className="lg:col-span-4 xl:col-span-3 space-y-4">
-                  <div className="bg-[#0B101E] border border-slate-800/80 rounded-3xl p-5 shadow-2xl space-y-5">
+                  <div className="bg-[#0B101E] border border-ink-800/80 rounded-3xl p-5 shadow-2xl space-y-5">
                     {/* Section Badge */}
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-[11px] font-mono font-bold tracking-wider text-slate-400 uppercase">
+                      <div className="flex items-center gap-2 text-[11px] font-mono font-bold tracking-wider text-fg-muted uppercase">
                         <span className="w-2 h-2 rounded-full bg-indigo-500 shadow-[0_0_8px_rgba(99,102,241,0.8)]" />
                         <span>SERVER CONTROL</span>
                       </div>
@@ -6809,7 +6809,7 @@ export function AdminDashboard({
 
                     {/* REALTIME STATUS BOX */}
                     <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-slate-400 tracking-wider uppercase block text-center">
+                      <span className="text-[10px] font-bold text-fg-muted tracking-wider uppercase block text-center">
                         REALTIME STATUS
                       </span>
                       <div className="p-4 rounded-2xl bg-[#07131D] border border-emerald-500/40 shadow-[0_0_25px_rgba(16,185,129,0.15)] flex flex-col items-center justify-center">
@@ -6829,7 +6829,7 @@ export function AdminDashboard({
                         className={`py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                           terminalStatus === 'RUNNING'
                             ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.2)]'
-                            : 'bg-slate-900/60 hover:bg-emerald-500/20 text-slate-400 hover:text-emerald-300 border-slate-800 hover:border-emerald-500/30'
+                            : 'bg-ink-900/60 hover:bg-emerald-500/20 text-fg-muted hover:text-emerald-300 border-slate-800 hover:border-emerald-500/30'
                         }`}
                       >
                         <Play size={12} fill="currentColor" />
@@ -6851,7 +6851,7 @@ export function AdminDashboard({
                         className={`py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                           terminalStatus === 'STOPPED'
                             ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
-                            : 'bg-slate-900/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border-slate-800 hover:border-rose-500/30'
+                            : 'bg-ink-900/60 hover:bg-rose-500/20 text-fg-muted hover:text-rose-300 border-slate-800 hover:border-rose-500/30'
                         }`}
                       >
                         <Square size={12} fill="currentColor" />
@@ -6862,20 +6862,20 @@ export function AdminDashboard({
                     {/* Realtime Telemetry Widgets (CPU LOAD & RAM USAGE) */}
                     <div className="space-y-2.5 pt-1">
                       {/* CPU LOAD */}
-                      <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-slate-800/80 flex items-center gap-3">
+                      <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-ink-800/80 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0">
                           <Cpu size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">CPU LOAD</span>
+                            <span className="text-[10px] font-bold text-fg-muted uppercase tracking-wider">CPU LOAD</span>
                             <span className="text-[9px] font-mono text-purple-300/80">
                               {systemMetrics?.cpu.cores ? `${systemMetrics.cpu.cores} Cores` : 'Auto'}
                             </span>
                           </div>
-                          <div className="text-lg font-black font-mono text-white tracking-tight flex items-baseline gap-1.5">
+                          <div className="text-lg font-black font-mono text-fg tracking-tight flex items-baseline gap-1.5">
                             <span>{systemMetrics?.cpu ? `${systemMetrics.cpu.loadPercent}%` : '0.21%'}</span>
-                            <span className="text-[10px] text-slate-400 font-normal truncate">
+                            <span className="text-[10px] text-fg-muted font-normal truncate">
                               {systemMetrics?.server.platform ? `${systemMetrics.server.platform.toUpperCase()}` : 'VPS / HOSTING'}
                             </span>
                           </div>
@@ -6889,20 +6889,20 @@ export function AdminDashboard({
                       </div>
 
                       {/* RAM USAGE */}
-                      <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-slate-800/80 flex items-center gap-3">
+                      <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-ink-800/80 flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center shrink-0">
                           <Activity size={18} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">RAM USAGE</span>
+                            <span className="text-[10px] font-bold text-fg-muted uppercase tracking-wider">RAM USAGE</span>
                             <span className="text-[9px] font-mono text-cyan-300/80">
                               {systemMetrics?.ram ? `${systemMetrics.ram.percent}% Used` : 'Realtime'}
                             </span>
                           </div>
-                          <div className="text-lg font-black font-mono text-white tracking-tight flex items-baseline gap-1.5">
+                          <div className="text-lg font-black font-mono text-fg tracking-tight flex items-baseline gap-1.5">
                             <span>{systemMetrics?.ram ? `${systemMetrics.ram.processUsedMb} MB` : '82 MB'}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">
+                            <span className="text-[10px] text-fg-muted font-normal">
                               {systemMetrics?.ram?.systemTotalMb ? `(Sys: ${systemMetrics.ram.systemUsedMb}/${systemMetrics.ram.systemTotalMb}MB)` : 'Process RSS'}
                             </span>
                           </div>
@@ -6917,9 +6917,9 @@ export function AdminDashboard({
                     </div>
 
                     {/* Auto-detected Database & Services Telemetry */}
-                    <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-slate-800/80 space-y-2.5 text-[11px]">
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-800/60">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">STATUS KONEKSI REALTIME</span>
+                    <div className="p-3.5 rounded-2xl bg-[#090E1B] border border-ink-800/80 space-y-2.5 text-[11px]">
+                      <div className="flex items-center justify-between pb-2 border-b border-ink-800/60">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-fg-muted">STATUS KONEKSI REALTIME</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -6935,7 +6935,7 @@ export function AdminDashboard({
 
                       {/* 1. Database Realtime */}
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Database Engine:</span>
+                        <span className="text-fg-muted">Database Engine:</span>
                         <span className="font-mono font-bold text-emerald-400 flex items-center gap-1.5">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                           {systemMetrics?.database?.type || 'Supabase / PostgreSQL'}
@@ -6945,7 +6945,7 @@ export function AdminDashboard({
 
                       {/* 2. Payment Gateway */}
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Payment Gateway:</span>
+                        <span className="text-fg-muted">Payment Gateway:</span>
                         <span className={`font-mono font-bold ${
                           systemMetrics?.integrations?.qiospay?.status === 'ACTIVE' || settings.qiospayMerchantCode ? 'text-indigo-400' : 'text-slate-500'
                         }`}>
@@ -6955,7 +6955,7 @@ export function AdminDashboard({
 
                       {/* 3. Digiflazz H2H */}
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Digiflazz H2H:</span>
+                        <span className="text-fg-muted">Digiflazz H2H:</span>
                         <span className={`font-mono font-bold ${
                           systemMetrics?.integrations?.digiflazz?.status === 'ACTIVE' || settings.digiflazzApiKey || settings.digiflazzProductionKey ? 'text-teal-400' : 'text-slate-500'
                         }`}>
@@ -6965,7 +6965,7 @@ export function AdminDashboard({
 
                       {/* 4. Push Notifikasi HP */}
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Notifikasi HP (FCM):</span>
+                        <span className="text-fg-muted">Notifikasi HP (FCM):</span>
                         <span className={`font-mono font-bold ${
                           pushStatus.isSubscribed || (systemMetrics?.integrations?.pushNotifications?.activeDevices ?? 0) > 0 ? 'text-amber-400' : 'text-slate-500'
                         }`}>
@@ -6977,7 +6977,7 @@ export function AdminDashboard({
 
                       {/* 5. Telegram Bot */}
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Telegram Bot:</span>
+                        <span className="text-fg-muted">Telegram Bot:</span>
                         <span className={`font-mono font-bold ${
                           systemMetrics?.integrations?.telegram?.status === 'ACTIVE' || settings.telegramBotToken ? 'text-sky-400' : 'text-slate-500'
                         }`}>
@@ -6991,21 +6991,21 @@ export function AdminDashboard({
                 {/* === RIGHT COLUMN: MAIN CONFIGURATION PANELS === */}
                 <div className="lg:col-span-8 xl:col-span-9 space-y-5">
                   {/* HEADER CARD: Konfigurasi System (.env) with Subtabs */}
-                  <div className="bg-[#0B101E] border border-slate-800/80 rounded-3xl p-5 shadow-2xl space-y-4">
+                  <div className="bg-[#0B101E] border border-ink-800/80 rounded-3xl p-5 shadow-2xl space-y-4">
                     {/* Title and Top Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink-800/80">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-400 flex items-center justify-center shadow-lg shadow-indigo-500/10 shrink-0">
                           <Sliders size={20} />
                         </div>
                         <div>
-                          <h2 className="text-base font-black text-white tracking-tight">Konfigurasi System (.env)</h2>
-                          <p className="text-[11px] text-slate-400">Pilih modul server untuk menyelaraskan konfigurasi database & API</p>
+                          <h2 className="text-base font-black text-fg tracking-tight">Konfigurasi System (.env)</h2>
+                          <p className="text-[11px] text-fg-muted">Pilih modul server untuk menyelaraskan konfigurasi database & API</p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+                        <span className="text-[10px] font-mono px-2.5 py-1 rounded-full bg-ink-900 border border-ink-800 text-fg-muted">
                           Aktif: <strong className="text-indigo-300">{
                             settingsSubTab === 'API_PROVIDERS' ? 'Provider API' :
                             settingsSubTab === 'BOT_API' ? 'Bot API' :
@@ -7022,14 +7022,14 @@ export function AdminDashboard({
                     </div>
 
                     {/* Compact & Tidy Subtabs Navigation Bar (No Overflow) */}
-                    <div className="w-full flex items-center gap-1.5 flex-wrap bg-[#070B14] p-1.5 rounded-2xl border border-slate-800/80">
+                    <div className="w-full flex items-center gap-1.5 flex-wrap bg-[#070B14] p-1.5 rounded-2xl border border-ink-800/80">
                       <button
                         type="button"
                         onClick={() => setSettingsSubTab('API_PROVIDERS')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'API_PROVIDERS'
-                            ? 'bg-gradient-to-r from-indigo-500 via-sky-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 via-sky-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Sparkles size={13} className="text-amber-400" />
@@ -7041,8 +7041,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('BOT_API')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'BOT_API'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Bot size={13} />
@@ -7054,8 +7054,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('MONGODB_SETTINGS')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'MONGODB_SETTINGS'
-                            ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-fg shadow-[0_0_15px_rgba(16,185,129,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Database size={13} />
@@ -7067,8 +7067,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('PAYMENT_GATEWAY')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'PAYMENT_GATEWAY'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <CreditCard size={13} />
@@ -7080,8 +7080,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('DIGIFLAZZ_H2H')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'DIGIFLAZZ_H2H'
-                            ? 'bg-gradient-to-r from-teal-500 to-emerald-600 text-white shadow-[0_0_15px_rgba(20,184,166,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-teal-500 to-emerald-600 text-fg shadow-[0_0_15px_rgba(20,184,166,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Zap size={13} />
@@ -7093,8 +7093,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('API_CONSOLE')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'API_CONSOLE'
-                            ? 'bg-gradient-to-r from-violet-500 to-purple-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-violet-500 to-purple-600 text-fg shadow-[0_0_15px_rgba(139,92,246,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Terminal size={13} />
@@ -7108,8 +7108,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('ADMIN_AUTH')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'ADMIN_AUTH'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Key size={12} />
@@ -7121,8 +7121,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('STORE_INFO')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'STORE_INFO'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Globe size={12} />
@@ -7134,8 +7134,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('PROMO_POPUP')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'PROMO_POPUP'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Tag size={12} />
@@ -7147,8 +7147,8 @@ export function AdminDashboard({
                         onClick={() => setSettingsSubTab('SECURITY')}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                           settingsSubTab === 'SECURITY'
-                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-white shadow-[0_0_15px_rgba(99,102,241,0.5)]'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                            ? 'bg-gradient-to-r from-indigo-500 to-blue-600 text-fg shadow-[0_0_15px_rgba(99,102,241,0.5)]'
+                            : 'text-fg-muted hover:text-fg hover:bg-slate-800/50'
                         }`}
                       >
                         <Shield size={12} />
@@ -7179,13 +7179,13 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <QrCode size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">KlikQRIS</div>
-                          <div className="text-[10px] text-slate-400 font-mono">klikqris.com/pg</div>
+                          <div className="font-extrabold text-xs text-fg">KlikQRIS</div>
+                          <div className="text-[10px] text-fg-muted font-mono">klikqris.com/pg</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
                               (settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS'
                                 ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
-                                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                                : 'bg-slate-800/80 text-fg-muted border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${
                                 (settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS' ? 'bg-cyan-400' : 'bg-slate-500'
@@ -7210,13 +7210,13 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <Wallet size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">KiPay QRIS</div>
-                          <div className="text-[10px] text-slate-400 font-mono">kipay.biz.id/docs</div>
+                          <div className="font-extrabold text-xs text-fg">KiPay QRIS</div>
+                          <div className="text-[10px] text-fg-muted font-mono">kipay.biz.id/docs</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
                               settings.paymentGatewayProvider === 'KIPAY'
                                 ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
-                                : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                                : 'bg-slate-800/80 text-fg-muted border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${
                                 settings.paymentGatewayProvider === 'KIPAY' ? 'bg-blue-400' : 'bg-slate-500'
@@ -7238,11 +7238,11 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <Zap size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">Digiflazz H2H</div>
-                          <div className="text-[10px] text-slate-400 font-mono">pulsa & kuota buyer</div>
+                          <div className="font-extrabold text-xs text-fg">Digiflazz H2H</div>
+                          <div className="text-[10px] text-fg-muted font-mono">pulsa & kuota buyer</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
-                              settings.digiflazzApiKey || settings.digiflazzProductionKey ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                              settings.digiflazzApiKey || settings.digiflazzProductionKey ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-fg-muted border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${settings.digiflazzApiKey || settings.digiflazzProductionKey ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                               {settings.digiflazzApiKey || settings.digiflazzProductionKey ? 'ACTIVE' : 'IDLE'}
@@ -7262,11 +7262,11 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <Database size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">Supabase Cloud</div>
-                          <div className="text-[10px] text-slate-400 font-mono">postgresql db</div>
+                          <div className="font-extrabold text-xs text-fg">Supabase Cloud</div>
+                          <div className="text-[10px] text-fg-muted font-mono">postgresql db</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
-                              settings.supabaseUrl ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                              settings.supabaseUrl ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-fg-muted border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${settings.supabaseUrl ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                               {settings.supabaseUrl ? 'ACTIVE' : 'IDLE'}
@@ -7286,11 +7286,11 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <Bot size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">Telegram Alerts</div>
-                          <div className="text-[10px] text-slate-400 font-mono">broadcast notif</div>
+                          <div className="font-extrabold text-xs text-fg">Telegram Alerts</div>
+                          <div className="text-[10px] text-fg-muted font-mono">broadcast notif</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
-                              settings.telegramBotToken ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-slate-400 border-slate-700'
+                              settings.telegramBotToken ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-slate-800/80 text-fg-muted border-slate-700'
                             }`}>
                               <span className={`w-1.5 h-1.5 rounded-full ${settings.telegramBotToken ? 'bg-emerald-400' : 'bg-slate-500'}`} />
                               {settings.telegramBotToken ? 'ACTIVE' : 'IDLE'}
@@ -7310,7 +7310,7 @@ export function AdminDashboard({
                             <span>Notifikasi HP</span>
                             <span className="text-[10px] text-amber-400 font-mono">Buka →</span>
                           </div>
-                          <div className="text-[10px] text-slate-400 font-mono">status bar fcm push</div>
+                          <div className="text-[10px] text-fg-muted font-mono">status bar fcm push</div>
                           <div className="mt-3">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border flex items-center gap-1 w-max ${
                               pushStatus.isSubscribed ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
@@ -7333,8 +7333,8 @@ export function AdminDashboard({
                           <div className="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
                             <Terminal size={18} />
                           </div>
-                          <div className="font-extrabold text-xs text-white">Terminal Logs</div>
-                          <div className="text-[10px] text-slate-400 font-mono">live debug stream</div>
+                          <div className="font-extrabold text-xs text-fg">Terminal Logs</div>
+                          <div className="text-[10px] text-fg-muted font-mono">live debug stream</div>
                           <div className="mt-3">
                             <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30 flex items-center gap-1 w-max">
                               <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
@@ -7379,7 +7379,7 @@ export function AdminDashboard({
                       </div>
 
                       {/* Card 1: Master Toko Bot Telegram */}
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
                           <div>
                             <div className="flex items-center gap-2.5">
@@ -7387,17 +7387,17 @@ export function AdminDashboard({
                                 <Bot size={20} />
                               </div>
                               <div>
-                                <h3 className="font-black text-base text-white flex items-center gap-2">
+                                <h3 className="font-black text-base text-fg flex items-center gap-2">
                                   <span>Toko Bot Telegram (Auto Order & WebApp Store)</span>
                                   <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                                     settings.telegramStoreEnabled !== false && settings.telegramBotToken
                                       ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                                      : 'bg-slate-800 text-fg-muted border-slate-700'
                                   }`}>
                                     {settings.telegramStoreEnabled !== false && settings.telegramBotToken ? '● TOKO AKTIF' : '○ NONAKTIF'}
                                   </span>
                                 </h3>
-                                <p className="text-xs text-slate-400 mt-0.5">
+                                <p className="text-xs text-fg-muted mt-0.5">
                                   Katalog produk website otomatis tersinkron ke bot Telegram. Pembeli bisa order via chat atau Mini App.
                                 </p>
                               </div>
@@ -7410,7 +7410,7 @@ export function AdminDashboard({
                               type="button"
                               onClick={handleCheckTelegramInfo}
                               disabled={botTestLoading || !settings.telegramBotToken}
-                              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+                              className="px-3 py-2 bg-ink-800 hover:bg-ink-700 text-slate-200 border border-ink-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
                               title="Tes token bot ke Telegram API"
                             >
                               <ShieldCheck size={13} className="text-sky-400" />
@@ -7435,7 +7435,7 @@ export function AdminDashboard({
                               className={`px-3 py-2 border rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 ${
                                 settings.telegramStoreMode === 'polling'
                                   ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                                  : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                                  : 'bg-slate-800 text-fg-muted border-slate-700 hover:text-fg'
                               }`}
                               title="Gunakan Long Polling jika server di localhost / tanpa HTTPS publik"
                             >
@@ -7467,7 +7467,7 @@ export function AdminDashboard({
                               value={settings.telegramBotToken || ''}
                               onChange={(e) => setSettings({ ...settings, telegramBotToken: e.target.value })}
                               placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Token rahasia bot Telegram toko Anda.</p>
                           </div>
@@ -7482,7 +7482,7 @@ export function AdminDashboard({
                               value={settings.telegramBotUsername || ''}
                               onChange={(e) => setSettings({ ...settings, telegramBotUsername: e.target.value })}
                               placeholder="@WayaheStoreBot"
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Username bot agar pembeli dapat langsung klik tautan.</p>
                           </div>
@@ -7497,7 +7497,7 @@ export function AdminDashboard({
                               value={settings.telegramChatId || ''}
                               onChange={(e) => setSettings({ ...settings, telegramChatId: e.target.value })}
                               placeholder="Contoh: 123456789 atau -100xxxxxxxx"
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Menerima broadcast saat ada order & QRIS lunas.</p>
                           </div>
@@ -7509,7 +7509,7 @@ export function AdminDashboard({
                               value={settings.telegramCsUsername || ''}
                               onChange={(e) => setSettings({ ...settings, telegramCsUsername: e.target.value })}
                               placeholder="@AdminWayahe"
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Tujuan tombol Bantuan CS di bot Telegram.</p>
                           </div>
@@ -7521,7 +7521,7 @@ export function AdminDashboard({
                               value={settings.telegramChannelUrl || ''}
                               onChange={(e) => setSettings({ ...settings, telegramChannelUrl: e.target.value })}
                               placeholder="https://t.me/WayahePromo"
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Tautan channel informasi & promo diskon.</p>
                           </div>
@@ -7532,7 +7532,7 @@ export function AdminDashboard({
                               type="text"
                               value={settings.telegramWebhookUrl || `${window.location.origin}/api/telegram/webhook`}
                               onChange={(e) => setSettings({ ...settings, telegramWebhookUrl: e.target.value })}
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Endpoint penerima pesan dari Telegram.</p>
                           </div>
@@ -7549,16 +7549,16 @@ export function AdminDashboard({
                             value={settings.telegramWelcomeMessage || ''}
                             onChange={(e) => setSettings({ ...settings, telegramWelcomeMessage: e.target.value })}
                             placeholder="Halo, {name}! Selamat datang di Toko WayaheDigital. Silakan pilih layanan di bawah:"
-                            className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-sans transition-all outline-none"
+                            className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-500/40 rounded-xl text-xs text-slate-100 font-sans transition-all outline-none"
                           />
                         </div>
 
                         {/* Toggles Bar */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-slate-800/80">
+                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-ink-800/80">
                             <div>
-                              <div className="text-xs font-bold text-white">Toko Bot Telegram</div>
-                              <div className="text-[11px] text-slate-400">Aktifkan katalog & auto order di bot.</div>
+                              <div className="text-xs font-bold text-fg">Toko Bot Telegram</div>
+                              <div className="text-[11px] text-fg-muted">Aktifkan katalog & auto order di bot.</div>
                             </div>
                             <button
                               type="button"
@@ -7573,10 +7573,10 @@ export function AdminDashboard({
                             </button>
                           </div>
 
-                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-slate-800/80">
+                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-ink-800/80">
                             <div>
-                              <div className="text-xs font-bold text-white">Alert Notifikasi Admin</div>
-                              <div className="text-[11px] text-slate-400">Broadcast order baru & QRIS lunas.</div>
+                              <div className="text-xs font-bold text-fg">Alert Notifikasi Admin</div>
+                              <div className="text-[11px] text-fg-muted">Broadcast order baru & QRIS lunas.</div>
                             </div>
                             <button
                               type="button"
@@ -7591,15 +7591,15 @@ export function AdminDashboard({
                             </button>
                           </div>
 
-                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-slate-800/80">
+                          <div className="flex items-center justify-between p-4 rounded-2xl bg-[#070B14] border border-ink-800/80">
                             <div>
-                              <div className="text-xs font-bold text-white">Mode: {settings.telegramStoreMode === 'polling' ? 'Long-Polling' : 'Webhook'}</div>
-                              <div className="text-[11px] text-slate-400">{settings.telegramStoreMode === 'polling' ? 'Aktif tanpa domain publik.' : 'Menerima callback HTTPS.'}</div>
+                              <div className="text-xs font-bold text-fg">Mode: {settings.telegramStoreMode === 'polling' ? 'Long-Polling' : 'Webhook'}</div>
+                              <div className="text-[11px] text-fg-muted">{settings.telegramStoreMode === 'polling' ? 'Aktif tanpa domain publik.' : 'Menerima callback HTTPS.'}</div>
                             </div>
                             <button
                               type="button"
                               onClick={handleToggleTelegramPolling}
-                              className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition-colors"
+                              className="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-ink-800 hover:bg-ink-700 text-sky-300 border border-ink-700 transition-colors"
                             >
                               Ganti Mode
                             </button>
@@ -7611,7 +7611,7 @@ export function AdminDashboard({
                       <div className="bg-[#0B101E] p-6 rounded-3xl border border-sky-500/20 shadow-2xl space-y-4">
                         <div className="flex items-center gap-2">
                           <Sparkles className="text-amber-400" size={18} />
-                          <h4 className="font-extrabold text-sm text-white">
+                          <h4 className="font-extrabold text-sm text-fg">
                             Panduan Menampilkan Tombol "🛍️ Buka Toko" di @BotFather
                           </h4>
                         </div>
@@ -7621,46 +7621,46 @@ export function AdminDashboard({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                           {/* Step 1: Set Menu Button */}
-                          <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 space-y-2">
+                          <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 space-y-2">
                             <span className="text-[11px] font-bold text-sky-400 block uppercase">Langkah 1: Pasang Tombol Menu Toko</span>
                             <p className="text-xs text-slate-300">
                               Kirim perintah ini ke <a href="https://t.me/BotFather" target="_blank" rel="noreferrer" className="text-sky-400 underline font-semibold">@BotFather</a>:
                             </p>
-                            <div className="flex items-center justify-between p-2 rounded-xl bg-[#04070E] border border-slate-800 text-xs font-mono text-amber-300">
+                            <div className="flex items-center justify-between p-2 rounded-xl bg-[#04070E] border border-ink-800 text-xs font-mono text-amber-300">
                               <code>/setmenubutton</code>
                               <button
                                 type="button"
                                 onClick={() => handleCopyClipboard('/setmenubutton', 'Perintah')}
-                                className="text-slate-400 hover:text-white"
+                                className="text-fg-muted hover:text-fg"
                               >
                                 <Copy size={13} />
                               </button>
                             </div>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-fg-muted">
                               Lalu masukkan URL WebApp Toko berikut:
                             </p>
-                            <div className="flex items-center justify-between p-2 rounded-xl bg-[#04070E] border border-slate-800 text-xs font-mono text-emerald-300 break-all">
+                            <div className="flex items-center justify-between p-2 rounded-xl bg-[#04070E] border border-ink-800 text-xs font-mono text-emerald-300 break-all">
                               <span className="truncate">{`${window.location.origin}/?tg=1`}</span>
                               <button
                                 type="button"
                                 onClick={() => handleCopyClipboard(`${window.location.origin}/?tg=1`, 'URL WebApp')}
-                                className="text-slate-400 hover:text-white shrink-0 ml-2"
+                                className="text-fg-muted hover:text-fg shrink-0 ml-2"
                               >
                                 <Copy size={13} />
                               </button>
                             </div>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-fg-muted">
                               Nama tombol: <code>🛍️ Buka Toko</code>
                             </p>
                           </div>
 
                           {/* Step 2: Set Commands */}
-                          <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 space-y-2">
+                          <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 space-y-2">
                             <span className="text-[11px] font-bold text-sky-400 block uppercase">Langkah 2: Pasang Menu Perintah (/setcommands)</span>
                             <p className="text-xs text-slate-300">
                               Kirim perintah <code>/setcommands</code> ke @BotFather lalu salin daftar perintah ini:
                             </p>
-                            <div className="p-2.5 rounded-xl bg-[#04070E] border border-slate-800 text-[11px] font-mono text-slate-300 relative group">
+                            <div className="p-2.5 rounded-xl bg-[#04070E] border border-ink-800 text-[11px] font-mono text-slate-300 relative group">
                               <pre className="whitespace-pre-wrap">{`start - Buka Menu Toko Utama
 katalog - Lihat Semua Kategori Produk
 status - Cek Status & Riwayat Pesanan
@@ -7669,7 +7669,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <button
                                 type="button"
                                 onClick={() => handleCopyClipboard(`start - Buka Menu Toko Utama\nkatalog - Lihat Semua Kategori Produk\nstatus - Cek Status & Riwayat Pesanan\ncs - Layanan Bantuan Customer Service\nping - Cek Kecepatan Respon Bot`, 'Daftar Perintah')}
-                                className="absolute top-2 right-2 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold flex items-center gap-1"
+                                className="absolute top-2 right-2 px-2 py-1 rounded bg-ink-800 hover:bg-ink-700 text-slate-200 text-[10px] font-bold flex items-center gap-1"
                               >
                                 <Copy size={11} />
                                 <span>Salin</span>
@@ -7685,19 +7685,19 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   {settingsSubTab === 'PAYMENT_GATEWAY' && (
                     <div className="space-y-6">
                       {/* Gateway Master Activation Bar (Single-Active Routing) */}
-                      <div className="p-5 rounded-3xl bg-gradient-to-r from-[#0B1224] via-[#0E162B] to-[#141C36] border border-slate-700/80 shadow-2xl space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                      <div className="p-5 rounded-3xl bg-gradient-to-r from-[#0B1224] via-[#0E162B] to-[#141C36] border border-ink-700/80 shadow-2xl space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink-800/80">
                           <div>
-                            <h3 className="font-extrabold text-sm text-white flex items-center gap-2">
+                            <h3 className="font-extrabold text-sm text-fg flex items-center gap-2">
                               <ShieldCheck size={18} className="text-emerald-400" />
                               <span>Saklar Aktivasi Payment Gateway (Single-Active System)</span>
                             </h3>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-fg-muted mt-0.5">
                               Hanya <strong>satu gateway</strong> yang aktif dalam satu waktu. Seluruh pembayaran pesanan otomatis dialihkan ke gateway yang berstatus <span className="text-emerald-400 font-bold">ON</span>.
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-bold text-slate-400">Gateway Aktif:</span>
+                            <span className="text-[11px] font-bold text-fg-muted">Gateway Aktif:</span>
                             <span className={`text-xs px-3 py-1 rounded-full font-bold border flex items-center gap-1.5 ${
                               settings.paymentGatewayProvider === 'KIPAY'
                                 ? 'bg-blue-500/20 text-blue-300 border-blue-500/40 shadow-[0_0_12px_rgba(59,130,246,0.3)]'
@@ -7722,31 +7722,31 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                               (settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS'
                                 ? 'bg-cyan-950/50 border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.25)] ring-1 ring-cyan-500/50'
-                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
+                                : 'bg-[#060A14] border-ink-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <div className={`p-2.5 rounded-xl ${
                                 (settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS'
-                                  ? 'bg-cyan-600 text-white shadow-md'
-                                  : 'bg-slate-800 text-slate-400'
+                                  ? 'bg-cyan-600 text-fg shadow-md'
+                                  : 'bg-slate-800 text-fg-muted'
                               }`}>
                                 <QrCode size={20} />
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <h4 className="text-xs font-bold text-white">KlikQRIS (Utama)</h4>
+                                  <h4 className="text-xs font-bold text-fg">KlikQRIS (Utama)</h4>
                                   {(settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS' ? (
                                     <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                                       ON (Aktif)
                                     </span>
                                   ) : (
-                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">
+                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-fg-muted">
                                       OFF (Standby)
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10.5px] text-slate-400">
+                                <p className="text-[10.5px] text-fg-muted">
                                   QRIS Dinamis Otomatis (klikqris.com/pg)
                                 </p>
                               </div>
@@ -7780,31 +7780,31 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
                               settings.paymentGatewayProvider === 'KIPAY'
                                 ? 'bg-blue-950/50 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.25)] ring-1 ring-blue-500/50'
-                                : 'bg-[#060A14] border-slate-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
+                                : 'bg-[#060A14] border-ink-800/80 hover:border-slate-700 opacity-70 hover:opacity-95'
                             }`}
                           >
                             <div className="flex items-center gap-3">
                               <div className={`p-2.5 rounded-xl ${
                                 settings.paymentGatewayProvider === 'KIPAY'
-                                  ? 'bg-blue-600 text-white shadow-md'
-                                  : 'bg-slate-800 text-slate-400'
+                                  ? 'bg-blue-600 text-fg shadow-md'
+                                  : 'bg-slate-800 text-fg-muted'
                               }`}>
                                 <Wallet size={20} />
                               </div>
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <h4 className="text-xs font-bold text-white">KiPay QRIS</h4>
+                                  <h4 className="text-xs font-bold text-fg">KiPay QRIS</h4>
                                   {settings.paymentGatewayProvider === 'KIPAY' ? (
                                     <span className="text-[9.5px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                                       ON (Aktif)
                                     </span>
                                   ) : (
-                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">
+                                    <span className="text-[9.5px] font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-fg-muted">
                                       OFF (Standby)
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[10.5px] text-slate-400">
+                                <p className="text-[10.5px] text-fg-muted">
                                   QRIS Instan &amp; HMAC Webhook (kipay.biz.id)
                                 </p>
                               </div>
@@ -7832,18 +7832,18 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       </div>
 
                       {/* Tab Navigasi Form Konfigurasi */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-[#0B101E] border border-slate-800 rounded-2xl">
+                      <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-[#0B101E] border border-ink-800 rounded-2xl">
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setSelectedGatewayProvider('KLIKQRIS')}
                             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                               selectedGatewayProvider === 'KLIKQRIS'
-                                ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-white shadow-lg shadow-cyan-500/25'
-                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                                ? 'bg-gradient-to-r from-cyan-600 to-teal-600 text-fg shadow-lg shadow-cyan-500/25'
+                                : 'text-fg-muted hover:text-slate-200 hover:bg-slate-800/60'
                             }`}
                           >
-                            <QrCode size={15} className={selectedGatewayProvider === 'KLIKQRIS' ? 'text-white' : 'text-cyan-400'} />
+                            <QrCode size={15} className={selectedGatewayProvider === 'KLIKQRIS' ? 'text-fg' : 'text-cyan-400'} />
                             <span>Form Kredensial KlikQRIS</span>
                             {(settings.paymentGatewayProvider || 'KLIKQRIS') === 'KLIKQRIS' && (
                               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -7857,11 +7857,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             onClick={() => setSelectedGatewayProvider('KIPAY')}
                             className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                               selectedGatewayProvider === 'KIPAY'
-                                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25'
-                                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-fg shadow-lg shadow-blue-500/25'
+                                : 'text-fg-muted hover:text-slate-200 hover:bg-slate-800/60'
                             }`}
                           >
-                            <Wallet size={15} className={selectedGatewayProvider === 'KIPAY' ? 'text-white' : 'text-blue-400'} />
+                            <Wallet size={15} className={selectedGatewayProvider === 'KIPAY' ? 'text-fg' : 'text-blue-400'} />
                             <span>Form Kredensial KiPay</span>
                             {settings.paymentGatewayProvider === 'KIPAY' && (
                               <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
@@ -7871,7 +7871,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           </button>
                         </div>
 
-                        <div className="text-[11px] font-mono text-slate-400 px-3 py-1 bg-slate-900/80 rounded-lg border border-slate-800 flex items-center gap-1.5">
+                        <div className="text-[11px] font-mono text-fg-muted px-3 py-1 bg-ink-900/80 rounded-lg border border-ink-800 flex items-center gap-1.5">
                           <ShieldCheck size={13} className="text-emerald-400" />
                           <span>Backend Isolated & Encrypted</span>
                         </div>
@@ -7880,14 +7880,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       {/* === 2. QIOSPAY QRIS PANEL                          === */}
                       {/* ══════════════════════════════════════════════════════ */}
                       {selectedGatewayProvider === 'QIOSPAY' && (
-                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6 animate-fadeIn">
+                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6 animate-fadeIn">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                             <div>
-                              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                              <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                                 <Smartphone size={16} className="text-indigo-400" />
                                 <span>Qiospay QRIS Real-time Gateway Configuration</span>
                               </h3>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-fg-muted">
                                 Konfigurasi pembayaran QRIS instan berstandar ASPI EMVCo, sinkronisasi mutasi live, dan webhook callback otomatis.
                               </p>
                             </div>
@@ -7924,7 +7924,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, qiospayMerchantCode: e.target.value });
                                 }}
                                 placeholder=""
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 Kode merchant yang terdaftar di akun/bot Qiospay Anda.
@@ -7950,7 +7950,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   }}
                                   placeholder={settings.qiospayApiKey || qiospayApiKey ? "•••••••••••••••• (Tersimpan di Backend)" : ""}
                                   autoComplete="new-password"
-                                  className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                  className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                                 />
                               </div>
                               <p className="text-[10px] text-slate-500">
@@ -7977,7 +7977,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   }}
                                   placeholder={settings.qiospaySecretKey || qiospaySecretKey ? "•••••••••••••••• (Tersimpan di Backend)" : ""}
                                   autoComplete="new-password"
-                                  className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                  className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                                 />
                               </div>
                               <p className="text-[10px] text-slate-500">
@@ -7999,7 +7999,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, qiospayMerchantName: e.target.value });
                                 }}
                                 placeholder=""
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 Nama merchant terdaftar di QRIS Qiospay yang muncul di aplikasi m-Banking pelanggan saat scan QRIS.
@@ -8010,7 +8010,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <div className="space-y-1.5">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>NMID Qiospay (Tag 51 ASPI)</span>
-                                <span className="text-[10px] text-slate-400 font-mono">ASPI 51</span>
+                                <span className="text-[10px] text-fg-muted font-mono">ASPI 51</span>
                               </label>
                               <input
                                 type="text"
@@ -8020,7 +8020,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, qiospayNmid: e.target.value });
                                 }}
                                 placeholder=""
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 National Merchant ID terdaftar dari Bank Indonesia untuk QRIS Qiospay Anda.
@@ -8031,7 +8031,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <div className="space-y-1.5 md:col-span-2">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>String QRIS Statis Asli Qiospay (Payload EMVCo ASPI)</span>
-                                <span className="text-[10px] text-slate-400 font-mono">Nobu Bank / QRIS ASPI</span>
+                                <span className="text-[10px] text-fg-muted font-mono">Nobu Bank / QRIS ASPI</span>
                               </label>
                               <textarea
                                 rows={3}
@@ -8041,7 +8041,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, staticQrisString: e.target.value, qiospayQrString: e.target.value });
                                 }}
                                 placeholder=""
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 Digunakan untuk pembentukan QRIS dinamis instan lokal berstandar QRIS Nasional (ASPI) saat mode gateway Qiospay aktif.
@@ -8073,7 +8073,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   `https://wayahetopup.my.id/api/callback/accept/${qiospaySecretKey || settings.qiospaySecretKey || 'secret_key'}`,
                                   'URL Webhook Qiospay'
                                 )}
-                                className="px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                                className="px-4 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 active:scale-95 text-fg font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
                               >
                                 <Copy size={14} />
                                 <span>Salin URL Webhook</span>
@@ -8089,7 +8089,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <button
                               type="button"
                               onClick={handleSaveQiospaySettings}
-                              className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-950/40 cursor-pointer transition-all"
+                              className="px-5 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:brightness-110 active:scale-95 text-fg text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-950/40 cursor-pointer transition-all"
                             >
                               <Save size={14} />
                               <span>Simpan Konfigurasi Qiospay</span>
@@ -8097,14 +8097,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           </div>
 
                         {/* Panel Mutasi Live Qiospay & 1-Click Sync */}
-                        <div className="space-y-4 pt-4 border-t border-slate-800">
+                        <div className="space-y-4 pt-4 border-t border-ink-800">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                              <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                              <h4 className="text-xs font-bold text-fg flex items-center gap-1.5">
                                 <RefreshCw size={14} className="text-emerald-400" />
                                 <span>Mutasi Real-time Qiospay (Upstream Live)</span>
                               </h4>
-                              <p className="text-[10.5px] text-slate-400">
+                              <p className="text-[10.5px] text-fg-muted">
                                 Periksa mutasi dana masuk dari server Qiospay dan sinkronkan pesanan pending secara instan.
                               </p>
                             </div>
@@ -8113,7 +8113,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 type="button"
                                 onClick={handleFetchQiospayMutasi}
                                 disabled={qiospayMutasiLoading}
-                                className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                                className="px-3 py-2 bg-ink-800 hover:bg-ink-700 text-slate-200 border border-ink-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                               >
                                 <RefreshCw size={12} className={qiospayMutasiLoading ? 'animate-spin' : ''} />
                                 <span>Muat Mutasi</span>
@@ -8122,7 +8122,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 type="button"
                                 onClick={handleSyncQiospayMutasi}
                                 disabled={qiospayMutasiLoading}
-                                className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-emerald-950/40 cursor-pointer disabled:opacity-50"
+                                className="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-fg rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-emerald-950/40 cursor-pointer disabled:opacity-50"
                               >
                                 <CheckCircle2 size={13} />
                                 <span>Sinkronkan Mutasi Live</span>
@@ -8131,9 +8131,9 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           </div>
 
                           {qiospayMutasiLogs.length > 0 ? (
-                            <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-[#060A14] max-h-64">
+                            <div className="overflow-x-auto rounded-2xl border border-ink-800 bg-[#060A14] max-h-64">
                               <table className="w-full text-[11px] text-left text-slate-300">
-                                <thead className="bg-slate-900/90 text-slate-400 uppercase text-[9.5px] font-mono sticky top-0 border-b border-slate-800">
+                                <thead className="bg-ink-900 text-fg-muted uppercase text-[9.5px] font-mono sticky top-0 border-b border-slate-800">
                                   <tr>
                                     <th className="px-3 py-2">Waktu</th>
                                     <th className="px-3 py-2">Nominal</th>
@@ -8146,7 +8146,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 <tbody className="divide-y divide-slate-800/60 font-mono">
                                   {qiospayMutasiLogs.map((m: any, idx: number) => (
                                     <tr key={idx} className="hover:bg-slate-800/30 transition-colors">
-                                      <td className="px-3 py-2 text-slate-400">{m.date || m.time || '-'}</td>
+                                      <td className="px-3 py-2 text-fg-muted">{m.date || m.time || '-'}</td>
                                       <td className="px-3 py-2 font-bold text-emerald-400">
                                         Rp {parseInt(String(m.amount || 0).replace(/[^0-9]/g, ''), 10).toLocaleString('id-ID')}
                                       </td>
@@ -8159,7 +8159,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                       </td>
                                       <td className="px-3 py-2 text-slate-300">{m.brand_name || m.issuer || m.brand || 'QRIS'}</td>
                                       <td className="px-3 py-2 text-indigo-300 select-all">{m.issuer_reff || m.buyer_reff || m.refid || '-'}</td>
-                                      <td className="px-3 py-2 text-slate-400">
+                                      <td className="px-3 py-2 text-fg-muted">
                                         {m.balance ? `Rp ${parseInt(String(m.balance).replace(/[^0-9]/g, ''), 10).toLocaleString('id-ID')}` : '-'}
                                       </td>
                                     </tr>
@@ -8178,14 +8178,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                       {/* === 3. KLIKQRIS PANEL === */}
                       {selectedGatewayProvider === 'KLIKQRIS' && (
-                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6 animate-fadeIn">
+                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6 animate-fadeIn">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                             <div>
-                              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                              <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                                 <QrCode size={16} className="text-cyan-400" />
                                 <span>KlikQRIS Payment Gateway Configuration</span>
                               </h3>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-fg-muted">
                                 Integrasi QRIS Dinamis via <a href="https://klikqris.com/pg/dokumentasi" target="_blank" rel="noreferrer" className="text-cyan-400 underline">klikqris.com/pg/dokumentasi</a> (header <code className="text-cyan-300">x-api-key</code> &amp; <code className="text-cyan-300">id_merchant</code>).
                               </p>
                             </div>
@@ -8221,7 +8221,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, klikqrisMerchantId: e.target.value });
                                 }}
                                 placeholder="Contoh: MRC-12345"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
 
@@ -8242,14 +8242,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 }}
                                 placeholder={klikqrisApiKey ? '••••••••••••••••' : 'Masukkan x-api-key KlikQRIS'}
                                 autoComplete="new-password"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
 
                             <div className="space-y-1.5">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>Nama Toko / Merchant</span>
-                                <span className="text-[10px] text-slate-400 font-mono">Opsional</span>
+                                <span className="text-[10px] text-fg-muted font-mono">Opsional</span>
                               </label>
                               <input
                                 type="text"
@@ -8259,14 +8259,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, klikqrisMerchantName: e.target.value });
                                 }}
                                 placeholder="WAYAHE DIGITAL"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
 
                             <div className="space-y-1.5">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>Base URL API KlikQRIS</span>
-                                <span className="text-[10px] text-slate-400 font-mono">Default: klikqris.com</span>
+                                <span className="text-[10px] text-fg-muted font-mono">Default: klikqris.com</span>
                               </label>
                               <input
                                 type="text"
@@ -8276,14 +8276,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, klikqrisBaseUrl: e.target.value });
                                 }}
                                 placeholder="https://klikqris.com"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
 
-                            <div className="md:col-span-2 flex items-center justify-between p-4 rounded-2xl bg-[#060A14] border border-slate-800">
+                            <div className="md:col-span-2 flex items-center justify-between p-4 rounded-2xl bg-[#060A14] border border-ink-800">
                               <div>
-                                <div className="text-xs font-bold text-white">Mode Environment KlikQRIS</div>
-                                <p className="text-[10.5px] text-slate-400">
+                                <div className="text-xs font-bold text-fg">Mode Environment KlikQRIS</div>
+                                <p className="text-[10.5px] text-fg-muted">
                                   Aktifkan Sandbox untuk pengujian ke <code className="text-cyan-300">/api/sandbox/qris/create</code>, matikan untuk Production (<code className="text-cyan-300">/api/qris/create</code>).
                                 </p>
                               </div>
@@ -8328,7 +8328,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   `${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/klikqris`,
                                   'URL Webhook KlikQRIS'
                                 )}
-                                className="px-4 py-3 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                                className="px-4 py-3 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-fg font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
                               >
                                 <Copy size={14} />
                                 <span>Salin URL Webhook</span>
@@ -8340,7 +8340,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <button
                               type="button"
                               onClick={handleSaveKlikqrisSettings}
-                              className="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-cyan-950/40 cursor-pointer transition-all"
+                              className="px-5 py-2.5 bg-gradient-to-r from-cyan-600 to-teal-600 hover:brightness-110 active:scale-95 text-fg text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-cyan-950/40 cursor-pointer transition-all"
                             >
                               <Save size={14} />
                               <span>Simpan &amp; Aktifkan KlikQRIS</span>
@@ -8351,14 +8351,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                       {/* === 4. KIPAY PANEL === */}
                       {selectedGatewayProvider === 'KIPAY' && (
-                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6 animate-fadeIn">
+                        <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6 animate-fadeIn">
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                             <div>
-                              <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                              <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                                 <Wallet size={16} className="text-blue-400" />
                                 <span>KiPay QRIS Payment Gateway Configuration</span>
                               </h3>
-                              <p className="text-[11px] text-slate-400">
+                              <p className="text-[11px] text-fg-muted">
                                 Integrasi QRIS Real-time via <a href="https://kipay.biz.id/docs" target="_blank" rel="noreferrer" className="text-blue-400 underline">kipay.biz.id/docs</a> (<code className="text-blue-300">POST /api/pay/&#123;apiKey&#125;/transactions</code> &amp; HMAC-SHA256 webhook).
                               </p>
                             </div>
@@ -8395,7 +8395,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 }}
                                 placeholder={kipayApiKey ? '••••••••••••••••' : 'Masukkan apg_your_project_key'}
                                 autoComplete="new-password"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 Kunci proyek dari dashboard KiPay (Sandbox atau Production).
@@ -8419,7 +8419,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 }}
                                 placeholder={kipayWebhookSecret ? '••••••••••••••••' : 'Masukkan whsec_... dari dashboard KiPay'}
                                 autoComplete="new-password"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <p className="text-[10px] text-slate-500">
                                 Digunakan untuk memverifikasi header <code className="text-blue-300">X-Webhook-Signature</code>.
@@ -8429,7 +8429,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <div className="space-y-1.5">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>Nama Toko / Merchant</span>
-                                <span className="text-[10px] text-slate-400 font-mono">Opsional</span>
+                                <span className="text-[10px] text-fg-muted font-mono">Opsional</span>
                               </label>
                               <input
                                 type="text"
@@ -8439,14 +8439,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, kipayMerchantName: e.target.value });
                                 }}
                                 placeholder="WAYAHE DIGITAL"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
 
                             <div className="space-y-1.5">
                               <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                                 <span>Base URL API KiPay</span>
-                                <span className="text-[10px] text-slate-400 font-mono">Default: api.kipay.biz.id</span>
+                                <span className="text-[10px] text-fg-muted font-mono">Default: api.kipay.biz.id</span>
                               </label>
                               <input
                                 type="text"
@@ -8456,7 +8456,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   setSettings({ ...settings, kipayBaseUrl: e.target.value });
                                 }}
                                 placeholder="https://api.kipay.biz.id"
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                             </div>
                           </div>
@@ -8484,7 +8484,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   `${typeof window !== 'undefined' ? window.location.origin : 'https://wayahetopup.my.id'}/api/webhooks/kipay`,
                                   'URL Webhook KiPay'
                                 )}
-                                className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
+                                className="px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-fg font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-md transition-all"
                               >
                                 <Copy size={14} />
                                 <span>Salin URL Webhook</span>
@@ -8499,7 +8499,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <button
                               type="button"
                               onClick={handleSaveKipaySettings}
-                              className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-blue-950/40 cursor-pointer transition-all"
+                              className="px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:brightness-110 active:scale-95 text-fg text-xs font-bold rounded-xl flex items-center gap-2 shadow-lg shadow-blue-950/40 cursor-pointer transition-all"
                             >
                               <Save size={14} />
                               <span>Simpan &amp; Aktifkan KiPay</span>
@@ -8518,14 +8518,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <span>DIGIFLAZZ H2H CONFIGURATION (API BUYER)</span>
                       </div>
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                           <div>
-                            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                            <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                               <Zap size={16} className="text-teal-400" />
                               <span>Digiflazz H2H Connection</span>
                             </h3>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-fg-muted">
                               Integrasi API H2H untuk transaksi otomatis Pulsa, Kuota Data, Token PLN, dan Top Up Game.
                             </p>
                           </div>
@@ -8566,7 +8566,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 value={settings.digiflazzWebhookUrl || ''}
                                 onChange={(e) => setSettings({ ...settings, digiflazzWebhookUrl: e.target.value })}
                                 placeholder=""
-                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <button
                                 type="button"
@@ -8578,7 +8578,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 }}
                                 disabled={!settings.digiflazzWebhookUrl}
                                 title="Salin Webhook URL"
-                                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                className="absolute right-2.5 p-1.5 text-fg-muted hover:text-fg disabled:opacity-30 cursor-pointer"
                               >
                                 <Copy size={14} />
                               </button>
@@ -8598,7 +8598,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 digiflazzUsername: e.target.value 
                               })}
                               placeholder=""
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">Username akun buyer Digiflazz terdaftar.</p>
                           </div>
@@ -8616,12 +8616,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   digiflazzApiKey: e.target.value 
                                 })}
                                 placeholder=""
-                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowDigiflazzKey(!showDigiflazzKey)}
-                                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                                className="absolute right-2.5 p-1.5 text-fg-muted hover:text-fg cursor-pointer"
                               >
                                 {showDigiflazzKey ? <EyeOff size={14} /> : <Eye size={14} />}
                               </button>
@@ -8642,12 +8642,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   digiflazzWebhookSecret: e.target.value 
                                 })}
                                 placeholder=""
-                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <button
                                 type="button"
                                 onClick={() => setShowDigiflazzSecret(!showDigiflazzSecret)}
-                                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-white cursor-pointer"
+                                className="absolute right-2.5 p-1.5 text-fg-muted hover:text-fg cursor-pointer"
                               >
                                 {showDigiflazzSecret ? <EyeOff size={14} /> : <Eye size={14} />}
                               </button>
@@ -8669,7 +8669,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 value={settings.digiflazzWhitelistIp || ''}
                                 onChange={(e) => setSettings({ ...settings, digiflazzWhitelistIp: e.target.value })}
                                 placeholder=""
-                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
+                                className="w-full px-4 py-3 pr-11 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-mono transition-all outline-none"
                               />
                               <button
                                 type="button"
@@ -8681,7 +8681,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 }}
                                 disabled={!settings.digiflazzWhitelistIp}
                                 title="Salin Whitelist IP"
-                                className="absolute right-2.5 p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                className="absolute right-2.5 p-1.5 text-fg-muted hover:text-fg disabled:opacity-30 cursor-pointer"
                               >
                                 <Copy size={14} />
                               </button>
@@ -8699,14 +8699,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <select
                               value={settings.digiflazzMode || 'PRODUCTION'}
                               onChange={(e) => setSettings({ ...settings, digiflazzMode: e.target.value as any })}
-                              className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-semibold transition-all outline-none cursor-pointer"
+                              className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 focus:border-teal-500 focus:ring-1 focus:ring-teal-500/40 rounded-xl text-xs text-slate-100 font-semibold transition-all outline-none cursor-pointer"
                             >
                               <option value="DEVELOPMENT">Development / Sandbox (Testing)</option>
                               <option value="PRODUCTION">Production (Live Transaksi Nyata)</option>
                             </select>
                           </div>
 
-                          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#070B14] border border-slate-800/80">
+                          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#070B14] border border-ink-800/80">
                             <div>
                               <div className="text-xs font-bold text-slate-200">Auto-Fulfill Transaksi Otomatis</div>
                               <div className="text-[10px] text-slate-500">Kirim request ke Digiflazz instan setelah QRIS lunas.</div>
@@ -8736,7 +8736,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <span>SUPABASE DATABASE CONFIGURATION (DATABASE SYNC)</span>
                       </div>
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6">
                         {/* Section Header */}
                         <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-800">
                           <div className="flex items-center gap-2 text-emerald-400 font-extrabold text-xs sm:text-sm tracking-wider uppercase">
@@ -8764,7 +8764,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <button
                                 type="button"
                                 onClick={() => handleCopyClipboard(settings.supabaseUrl || '', 'SUPABASE_URL')}
-                                className="text-[10px] text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1"
+                                className="text-[10px] text-fg-muted hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1"
                               >
                                 <Copy size={11} />
                                 <span>Salin URL</span>
@@ -8775,10 +8775,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               value={settings.supabaseUrl || ''}
                               onChange={(e) => setSettings({ ...settings, supabaseUrl: e.target.value })}
                               placeholder="https://xyzprojectid.supabase.co"
-                              className="w-full px-4 py-3.5 bg-[#060A14] border border-slate-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none tracking-wide"
+                              className="w-full px-4 py-3.5 bg-[#060A14] border border-ink-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none tracking-wide"
                             />
                             <p className="text-[10px] text-slate-500">
-                              URL project Supabase Anda (contoh: <code className="text-slate-400 font-mono">https://xxxxxxxx.supabase.co</code>)
+                              URL project Supabase Anda (contoh: <code className="text-fg-muted font-mono">https://xxxxxxxx.supabase.co</code>)
                             </p>
                           </div>
 
@@ -8791,7 +8791,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <button
                                 type="button"
                                 onClick={() => setShowSupabaseKey(!showSupabaseKey)}
-                                className="text-[10px] text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1"
+                                className="text-[10px] text-fg-muted hover:text-emerald-400 transition-colors cursor-pointer flex items-center gap-1"
                               >
                                 {showSupabaseKey ? <EyeOff size={11} /> : <Eye size={11} />}
                                 <span>{showSupabaseKey ? 'Sembunyikan' : 'Lihat'}</span>
@@ -8805,7 +8805,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 setSettings({ ...settings, supabasePublishableKey: val, supabaseAnonKey: val });
                               }}
                               placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                              className="w-full px-4 py-3.5 bg-[#060A14] border border-slate-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none"
+                              className="w-full px-4 py-3.5 bg-[#060A14] border border-ink-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">
                               Kunci public / anon key untuk otentikasi data dan produk.
@@ -8825,7 +8825,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 setSettings({ ...settings, supabaseSecretKey: val, supabaseServiceRoleKey: val });
                               }}
                               placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.service_role..."
-                              className="w-full px-4 py-3.5 bg-[#060A14] border border-slate-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none"
+                              className="w-full px-4 py-3.5 bg-[#060A14] border border-ink-800 focus:border-emerald-500/80 focus:ring-1 focus:ring-emerald-500/40 rounded-xl text-slate-100 font-mono text-xs sm:text-sm transition-all outline-none"
                             />
                             <p className="text-[10px] text-slate-500">
                               Kunci rahasia / service_role key backend untuk menyimpan orders, users, dan mutasi database.
@@ -8834,7 +8834,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+                        <div className="pt-3 border-t border-ink-800/80 flex flex-wrap items-center justify-between gap-3">
                           <div className="flex flex-wrap items-center gap-2.5">
                             <button
                               type="button"
@@ -8849,7 +8849,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               type="button"
                               onClick={handleTestSupabaseConnection}
                               disabled={supabaseTesting}
-                              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                              className="px-4 py-2.5 bg-ink-800 hover:bg-ink-700 text-emerald-300 border border-ink-700 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                             >
                               <RefreshCw size={13} className={supabaseTesting ? 'animate-spin text-emerald-400' : ''} />
                               <span>{supabaseTesting ? 'Testing...' : 'Test Koneksi Supabase'}</span>
@@ -8860,7 +8860,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <button
                               type="button"
                               onClick={handleCopySqlSchema}
-                              className="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-cyan-950/40 cursor-pointer"
+                              className="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-fg rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-md shadow-cyan-950/40 cursor-pointer"
                             >
                               <Copy size={13} />
                               <span>Salin Script SQL Supabase</span>
@@ -8888,7 +8888,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               type="button"
                               onClick={handleRunSupabaseSampleQuery}
                               disabled={supabaseQueryLoading}
-                              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                              className="px-3.5 py-2 bg-ink-800 hover:bg-ink-700 text-slate-300 border border-ink-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
                             >
                               <Play size={12} className={supabaseQueryLoading ? 'animate-spin text-emerald-400' : ''} />
                               <span>Test Query</span>
@@ -8904,7 +8904,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 <Database size={15} className="text-cyan-400" />
                                 <span>Aktivasi Database: Script SQL Migrasi Supabase (Lengkap)</span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-fg-muted mt-0.5">
                                 Jalankan skrip ini sekali di Supabase Dashboard untuk membuat tabel, RLS, storage buckets, & Realtime WebSocket.
                               </p>
                             </div>
@@ -8920,32 +8920,32 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                           {/* Panduan 4 Langkah Aktivasi */}
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                            <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px]">
+                            <div className="p-2.5 rounded-xl bg-ink-900/80 border border-ink-800 text-[11px]">
                               <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 font-bold inline-flex items-center justify-center text-[10px] mr-1.5">1</span>
                               <span className="font-bold text-slate-200">Salin Script:</span>
-                              <p className="text-slate-400 text-[10px] mt-1">Klik tombol <strong>"Salin Script SQL"</strong> di atas.</p>
+                              <p className="text-fg-muted text-[10px] mt-1">Klik tombol <strong>"Salin Script SQL"</strong> di atas.</p>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px]">
+                            <div className="p-2.5 rounded-xl bg-ink-900/80 border border-ink-800 text-[11px]">
                               <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 font-bold inline-flex items-center justify-center text-[10px] mr-1.5">2</span>
                               <span className="font-bold text-slate-200">Buka SQL Editor:</span>
-                              <p className="text-slate-400 text-[10px] mt-1">Klik <strong>"Buka SQL Editor"</strong> atau login ke supabase.com.</p>
+                              <p className="text-fg-muted text-[10px] mt-1">Klik <strong>"Buka SQL Editor"</strong> atau login ke supabase.com.</p>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px]">
+                            <div className="p-2.5 rounded-xl bg-ink-900/80 border border-ink-800 text-[11px]">
                               <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 font-bold inline-flex items-center justify-center text-[10px] mr-1.5">3</span>
                               <span className="font-bold text-slate-200">Paste & Run:</span>
-                              <p className="text-slate-400 text-[10px] mt-1">Buat <strong>New Query</strong>, tempel skrip, lalu klik tombol hijau <strong>Run</strong>.</p>
+                              <p className="text-fg-muted text-[10px] mt-1">Buat <strong>New Query</strong>, tempel skrip, lalu klik tombol hijau <strong>Run</strong>.</p>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px]">
+                            <div className="p-2.5 rounded-xl bg-ink-900/80 border border-ink-800 text-[11px]">
                               <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold inline-flex items-center justify-center text-[10px] mr-1.5">4</span>
                               <span className="font-bold text-emerald-300">Verifikasi:</span>
-                              <p className="text-slate-400 text-[10px] mt-1">Kembali ke sini & klik <strong>"Test Koneksi"</strong> untuk memastikan status READY.</p>
+                              <p className="text-fg-muted text-[10px] mt-1">Kembali ke sini & klik <strong>"Test Koneksi"</strong> untuk memastikan status READY.</p>
                             </div>
                           </div>
 
                           {/* Collapsible SQL Code Preview */}
                           {showSqlViewer && (
                             <div className="space-y-2 pt-2">
-                              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                              <div className="flex items-center justify-between text-[11px] text-fg-muted">
                                 <span className="font-mono">supabase_schema.sql (Migration Script)</span>
                                 <button
                                   type="button"
@@ -8956,7 +8956,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   <span>Salin Semua</span>
                                 </button>
                               </div>
-                              <pre className="p-4 rounded-xl bg-[#03060C] border border-slate-800 font-mono text-[10.5px] text-cyan-300/90 overflow-x-auto max-h-72 leading-relaxed select-all">
+                              <pre className="p-4 rounded-xl bg-[#03060C] border border-ink-800 font-mono text-[10.5px] text-cyan-300/90 overflow-x-auto max-h-72 leading-relaxed select-all">
                                 {sqlSchemaText || `-- Klik tombol "Salin Script SQL" atau buka file supabase_schema.sql pada root repository.`}
                               </pre>
                             </div>
@@ -8977,11 +8977,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <p className="text-slate-300 mb-2">{supabaseTestResult.message}</p>
                             
                             {supabaseTestResult.tables && (
-                              <div className="mt-2 pt-2 border-t border-slate-800">
-                                <span className="text-[10px] text-slate-400 block mb-1.5">Kesiapan Tabel Database:</span>
+                              <div className="mt-2 pt-2 border-t border-ink-800">
+                                <span className="text-[10px] text-fg-muted block mb-1.5">Kesiapan Tabel Database:</span>
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                   {supabaseTestResult.tables.map((tbl) => (
-                                    <div key={tbl.name} className="p-2 rounded bg-black/40 border border-slate-800 flex items-center justify-between text-[11px]">
+                                    <div key={tbl.name} className="p-2 rounded bg-black/40 border border-ink-800 flex items-center justify-between text-[11px]">
                                       <span className="text-cyan-300 font-bold">{tbl.name}</span>
                                       <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
                                         tbl.status === 'READY' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
@@ -9027,25 +9027,25 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <span>STORE PROFILE & BRANDING CONFIGURATION (DATABASE SYNC)</span>
                       </div>
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="pb-4 border-b border-slate-800">
-                          <h3 className="font-bold text-sm text-white">
+                          <h3 className="font-bold text-sm text-fg">
                             Informasi Profil Toko & Kontak Dukungan
                           </h3>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-fg-muted">
                             Data ini akan ditampilkan pada header, footer, dan invoice transaksi pelanggan.
                           </p>
                         </div>
 
                         <div className="space-y-4">
                           {/* Section Logo Website */}
-                          <div className="p-4 sm:p-5 rounded-2xl bg-[#090E1B] border border-slate-800 space-y-4">
+                          <div className="p-4 sm:p-5 rounded-2xl bg-[#090E1B] border border-ink-800 space-y-4">
                             <div>
-                              <h4 className="text-xs font-bold text-white flex items-center gap-2">
+                              <h4 className="text-xs font-bold text-fg flex items-center gap-2">
                                 <ImageIcon size={15} className="text-emerald-400" />
                                 <span>Foto & Logo Website (Persegi Bundar / Squircle)</span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-fg-muted mt-0.5">
                                 Logo ini otomatis digunakan pada Header (Navbar), Mobile Menu, Sidebar Admin, dan Invoice transaksi.
                               </p>
                             </div>
@@ -9105,7 +9105,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                     value={settings.logoUrl || ''}
                                     onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
                                     placeholder="Atau tempel URL gambar logo..."
-                                    className="flex-1 px-4 py-2.5 bg-[#060A14] border border-slate-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 transition-all outline-none"
+                                    className="flex-1 px-4 py-2.5 bg-[#060A14] border border-ink-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 transition-all outline-none"
                                   />
                                 </div>
                               </div>
@@ -9119,23 +9119,23 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 type="text"
                                 value={settings.siteName || 'WayaheDigital'}
                                 onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
-                                className="w-full px-4 py-3 bg-[#060A14] border border-slate-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] border border-ink-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 outline-none"
                               />
                             </div>
                           </div>
 
                           {/* Kartu Khusus: Layanan Pelanggan & Customer Service */}
                           <div className="p-4 sm:p-5 rounded-2xl bg-[#080D19] border border-emerald-500/20 space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-ink-800/80">
                               <div>
-                                <h4 className="text-xs font-bold text-white flex items-center gap-2">
+                                <h4 className="text-xs font-bold text-fg flex items-center gap-2">
                                   <Phone size={15} className="text-emerald-400" />
                                   <span>Layanan Pelanggan & Kontak CS</span>
                                   <span className="text-[10px] font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">
                                     Footer, Invoice & Bantuan
                                   </span>
                                 </h4>
-                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                <p className="text-[11px] text-fg-muted mt-0.5">
                                   Atur nomor WhatsApp CS, email bantuan, dan jam kerja operasional yang otomatis tampil pada halaman depan, footer, dan invoice pelanggan.
                                 </p>
                               </div>
@@ -9146,7 +9146,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   handleSaveSettings(e);
                                   onShowToast('Layanan Pelanggan Disimpan', 'Kontak WhatsApp, email, dan jam operasional berhasil diperbarui!', 'success');
                                 }}
-                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
+                                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-sm"
                               >
                                 <Save size={13} />
                                 <span>Simpan Kontak CS</span>
@@ -9164,7 +9164,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   placeholder="Contoh: 085700000000 atau 6285700000000"
                                   value={settings.supportWhatsApp || ''}
                                   onChange={(e) => setSettings({ ...settings, supportWhatsApp: e.target.value })}
-                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-slate-800 rounded-xl text-xs text-slate-100 focus:border-emerald-500 outline-none"
+                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-ink-800 rounded-xl text-xs text-slate-100 focus:border-emerald-500 outline-none"
                                 />
                                 <span className="text-[10px] text-slate-500">
                                   Nomor untuk tombol chat WhatsApp di website
@@ -9181,7 +9181,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   placeholder="Contoh: bantuan@wayahedigital.id"
                                   value={settings.supportEmail || ''}
                                   onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}
-                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-slate-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 outline-none"
+                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-ink-800 rounded-xl text-xs text-slate-100 focus:border-indigo-500 outline-none"
                                 />
                                 <span className="text-[10px] text-slate-500">
                                   Email customer support untuk pengaduan
@@ -9198,7 +9198,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   placeholder="Contoh: 24 Jam Non-Stop (Otomatis)"
                                   value={settings.supportHours || ''}
                                   onChange={(e) => setSettings({ ...settings, supportHours: e.target.value })}
-                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-slate-800 rounded-xl text-xs text-slate-100 focus:border-amber-500 outline-none"
+                                  className="w-full px-4 py-2.5 bg-[#060A14] border border-ink-800 rounded-xl text-xs text-slate-100 focus:border-amber-500 outline-none"
                                 />
                                 <span className="text-[10px] text-slate-500">
                                   Jadwal pelayanan customer service
@@ -9210,14 +9210,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       </div>
 
                       {/* Section: Manajemen Katalog Layanan & Foto Icon */}
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                           <div>
-                            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                            <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                               <Package size={16} className="text-amber-400" />
                               <span>Manajemen Katalog Layanan Toko & Foto Icon</span>
                             </h3>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-fg-muted mt-0.5">
                               Kelola kategori layanan di beranda (WiFi, Pulsa, Game, Premium), unggah foto icon kustom, atau hapus foto/katalog.
                             </p>
                           </div>
@@ -9226,7 +9226,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <button
                               type="button"
                               onClick={handleResetCatalogsToDefault}
-                              className="px-3 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                              className="px-3 py-1.5 bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-ink-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                               title="Reset katalog ke default bawaan awal"
                             >
                               <RotateCcw size={12} />
@@ -9249,7 +9249,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           {adminCatalogs.map((catalog) => (
                             <div
                               key={catalog.id}
-                              className="p-4 rounded-2xl bg-[#080D1A] border border-slate-800/80 hover:border-slate-700 transition-all space-y-3"
+                              className="p-4 rounded-2xl bg-[#080D1A] border border-ink-800/80 hover:border-slate-700 transition-all space-y-3"
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
@@ -9273,7 +9273,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <h4 className="font-extrabold text-white text-xs">
+                                      <h4 className="font-extrabold text-fg text-xs">
                                         {catalog.title}
                                       </h4>
                                       {catalog.badge && (
@@ -9282,7 +9282,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">
+                                    <p className="text-[11px] text-fg-muted mt-0.5 line-clamp-1">
                                       {catalog.subtitle || catalog.description}
                                     </p>
                                     <div className="flex items-center gap-2 mt-1 text-[10px]">
@@ -9301,10 +9301,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               </div>
 
                               {/* Action Buttons for Catalog */}
-                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                              <div className="flex items-center justify-between gap-2 pt-2 border-t border-ink-800/80">
                                 <div className="flex items-center gap-1.5">
                                   {/* Upload Icon File */}
-                                  <label className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-slate-700">
+                                  <label className="px-2.5 py-1.5 bg-ink-800 hover:bg-ink-700 text-slate-200 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors border border-ink-700">
                                     <Upload size={12} />
                                     <span>Upload Foto</span>
                                     <input
@@ -9343,7 +9343,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteCatalog(catalog.id, catalog.title)}
-                                    className="p-1.5 bg-slate-800/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/40 rounded-xl transition-colors cursor-pointer"
+                                    className="p-1.5 bg-slate-800/60 hover:bg-rose-500/20 text-fg-muted hover:text-rose-300 border border-ink-700 hover:border-rose-500/40 rounded-xl transition-colors cursor-pointer"
                                     title="Hapus Katalog Ini"
                                   >
                                     <Trash2 size={13} />
@@ -9365,14 +9365,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <span>DISCOUNT POPUP & PROMO CONFIGURATION (DATABASE SYNC)</span>
                       </div>
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
                           <div>
-                            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                            <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                               <Tag size={16} className="text-amber-400" />
                               <span>Pengaturan Diskon & Promo Popup Otomatis</span>
                             </h3>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-fg-muted mt-0.5">
                               Atur voucher diskon yang otomatis muncul sebagai popup modal saat pengunjung membuka toko.
                             </p>
                           </div>
@@ -9390,10 +9390,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         </div>
 
                         {/* Toggle Aktifkan */}
-                        <div className="p-4 rounded-2xl border border-slate-800 bg-[#090E1B] flex items-center justify-between gap-4">
+                        <div className="p-4 rounded-2xl border border-ink-800 bg-[#090E1B] flex items-center justify-between gap-4">
                           <div>
-                            <div className="text-xs font-bold text-white">Status Tampilan Popup Diskon</div>
-                            <div className="text-[11px] text-slate-400 mt-0.5">Aktifkan untuk memunculkan modal voucher diskon kepada pembeli.</div>
+                            <div className="text-xs font-bold text-fg">Status Tampilan Popup Diskon</div>
+                            <div className="text-[11px] text-fg-muted mt-0.5">Aktifkan untuk memunculkan modal voucher diskon kepada pembeli.</div>
                           </div>
                           <button
                             type="button"
@@ -9429,7 +9429,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 });
                               }}
                               placeholder="MEMBERBARU"
-                              className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-mono font-bold uppercase tracking-wider text-slate-100 focus:border-amber-500 outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-mono font-bold uppercase tracking-wider text-slate-100 focus:border-amber-500 outline-none"
                             />
                           </div>
 
@@ -9445,7 +9445,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   discountPopup: { ...current, discountAmount: Number(e.target.value) || 0 }
                                 });
                               }}
-                              className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-bold text-slate-100 focus:border-amber-500 outline-none"
+                              className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-bold text-slate-100 focus:border-amber-500 outline-none"
                             />
                           </div>
                         </div>
@@ -9468,10 +9468,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         onShowToast={onShowToast}
                       />
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="pb-4 border-b border-slate-800">
-                          <h3 className="font-bold text-sm text-white">Cadangan & Ekspor Database Lokal</h3>
-                          <p className="text-[11px] text-slate-400">Unduh snapshot lengkap produk, transaksi, dan pengaturan dalam format JSON.</p>
+                          <h3 className="font-bold text-sm text-fg">Cadangan & Ekspor Database Lokal</h3>
+                          <p className="text-[11px] text-fg-muted">Unduh snapshot lengkap produk, transaksi, dan pengaturan dalam format JSON.</p>
                         </div>
 
                         <div className="space-y-4">
@@ -9480,7 +9480,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <ShieldCheck size={16} className="text-amber-400" />
                               <span>Perlindungan Transaksi & Anti-Fraud</span>
                             </div>
-                            <p className="text-[11px] leading-relaxed text-slate-400">
+                            <p className="text-[11px] leading-relaxed text-fg-muted">
                               Pastikan Webhook Secret Key dan Server Key tersimpan dengan aman dan tidak dibagikan ke pihak luar.
                             </p>
                           </div>
@@ -9507,7 +9507,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   downloadAnchor.remove();
                                   onShowToast('Backup Berhasil', 'File cadangan JSON berhasil diunduh', 'success');
                                 }}
-                                className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs border border-slate-700"
+                                className="px-4 py-2.5 bg-ink-800 hover:bg-ink-700 text-fg rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs border border-ink-700"
                               >
                                 <Upload size={14} className="rotate-180" />
                                 <span>Ekspor Backup Database JSON</span>
@@ -9527,14 +9527,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <span>ADMIN CREDENTIALS CONFIGURATION (DATABASE SYNC)</span>
                       </div>
 
-                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-5">
+                      <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-5">
                         <div className="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
-                            <h3 className="font-bold text-sm text-white flex items-center gap-2">
+                            <h3 className="font-bold text-sm text-fg flex items-center gap-2">
                               <Key size={16} className="text-emerald-400" />
                               <span>Kredensial Login Admin (Username & Password)</span>
                             </h3>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-fg-muted mt-0.5">
                               Atur nama pengguna dan kata sandi untuk masuk ke Dashboard Admin WayaheDigital.
                             </p>
                           </div>
@@ -9544,22 +9544,22 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         </div>
 
                         {/* Info Card Status Saat Ini */}
-                        <div className="p-4 rounded-2xl bg-[#090E1B] border border-slate-800 space-y-3">
+                        <div className="p-4 rounded-2xl bg-[#090E1B] border border-ink-800 space-y-3">
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold text-emerald-400">Kredensial Aktif Saat Ini:</span>
                             <span className="text-[10px] text-slate-500 font-mono">Local Storage Sync</span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                            <div className="bg-[#060A14] p-3 rounded-xl border border-slate-800">
-                              <span className="text-[10px] text-slate-400 block">Nama Admin:</span>
-                              <span className="font-bold text-white block mt-0.5 truncate">{settings.adminName || 'Bahrul Ulum'}</span>
+                            <div className="bg-[#060A14] p-3 rounded-xl border border-ink-800">
+                              <span className="text-[10px] text-fg-muted block">Nama Admin:</span>
+                              <span className="font-bold text-fg block mt-0.5 truncate">{settings.adminName || 'Bahrul Ulum'}</span>
                             </div>
-                            <div className="bg-[#060A14] p-3 rounded-xl border border-slate-800">
-                              <span className="text-[10px] text-slate-400 block">Username:</span>
+                            <div className="bg-[#060A14] p-3 rounded-xl border border-ink-800">
+                              <span className="text-[10px] text-fg-muted block">Username:</span>
                               <span className="font-mono font-bold text-emerald-400 block mt-0.5">{settings.adminUsername || 'admin'}</span>
                             </div>
-                            <div className="bg-[#060A14] p-3 rounded-xl border border-slate-800">
-                              <span className="text-[10px] text-slate-400 block">Password:</span>
+                            <div className="bg-[#060A14] p-3 rounded-xl border border-ink-800">
+                              <span className="text-[10px] text-fg-muted block">Password:</span>
                               <span className="font-mono font-bold text-emerald-400 block mt-0.5">
                                 {showAdminPass ? (settings.adminPassword || 'admin123') : '••••••••'}
                               </span>
@@ -9577,7 +9577,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 value={adminNameForm}
                                 onChange={(e) => setAdminNameForm(e.target.value)}
                                 placeholder="Contoh: Bahrul Ulum"
-                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-bold text-slate-100 focus:border-emerald-500 outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-bold text-slate-100 focus:border-emerald-500 outline-none"
                               />
                             </div>
 
@@ -9588,7 +9588,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 value={adminUserForm}
                                 onChange={(e) => setAdminUserForm(e.target.value)}
                                 placeholder="admin"
-                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none"
                               />
                             </div>
                           </div>
@@ -9602,12 +9602,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   value={adminPassForm}
                                   onChange={(e) => setAdminPassForm(e.target.value)}
                                   placeholder="Masukkan kata sandi baru"
-                                  className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none pr-10"
+                                  className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none pr-10"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => setShowAdminPass(!showAdminPass)}
-                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                  className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
                                 >
                                   {showAdminPass ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -9621,7 +9621,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 value={adminPassConfirm}
                                 onChange={(e) => setAdminPassConfirm(e.target.value)}
                                 placeholder="Ulangi kata sandi baru"
-                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none"
+                                className="w-full px-4 py-3 bg-[#060A14] rounded-xl border border-ink-800 text-xs font-mono font-bold text-slate-100 focus:border-emerald-500 outline-none"
                               />
                             </div>
                           </div>
@@ -9645,7 +9645,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     <button
                       type="button"
                       onClick={handleSaveSettings}
-                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold rounded-2xl text-xs transition-all shadow-xl shadow-indigo-600/30 flex items-center gap-2 cursor-pointer active:scale-95 border border-indigo-400/30"
+                      className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-fg font-extrabold rounded-2xl text-xs transition-all shadow-xl shadow-indigo-600/30 flex items-center gap-2 cursor-pointer active:scale-95 border border-indigo-400/30"
                     >
                       <Save size={15} />
                       <span>Simpan Semua Pengaturan (.env)</span>
@@ -9660,7 +9660,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
           {activeTab === 'NOTIFICATIONS' && (
             <div className="space-y-6 w-full animate-fadeInUp font-sans text-slate-100">
               {/* Header Top Bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800/80">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-500 p-0.5 shadow-lg shadow-amber-500/20">
                     <div className="w-full h-full bg-[#080D1A] rounded-[14px] flex items-center justify-center">
@@ -9669,14 +9669,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h1 className="text-2xl font-black tracking-tight text-white flex items-center">
+                      <h1 className="text-2xl font-black tracking-tight text-fg flex items-center">
                         Push<span className="text-amber-400">Notifier</span>
                       </h1>
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                         FCM HTTP v1
                       </span>
                     </div>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-fg-muted">
                       Pusat Pengelolaan Web Push Notification & Alert Status Bar HP Admin
                     </p>
                   </div>
@@ -9686,7 +9686,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="button"
                     onClick={loadPushStatus}
-                    className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95 border border-slate-700"
+                    className="px-4 py-2.5 bg-ink-800 hover:bg-ink-700 text-fg font-bold rounded-2xl text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer active:scale-95 border border-ink-700"
                   >
                     <RefreshCw size={14} />
                     <span>Refresh Status</span>
@@ -9727,7 +9727,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="button"
                     onClick={() => setPushFeedback(null)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
+                    className="text-fg-muted hover:text-fg cursor-pointer"
                   >
                     <X size={14} />
                   </button>
@@ -9736,22 +9736,22 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
               {/* 4 Status Metric Badges */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="bg-[#0B101E] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
-                  <span className="text-[10px] text-slate-400 font-mono block">Status Notifikasi</span>
+                <div className="bg-[#0B101E] border border-ink-800/80 p-4 rounded-2xl shadow-lg">
+                  <span className="text-[10px] text-fg-muted font-mono block">Status Notifikasi</span>
                   <span className={`text-sm font-black font-mono block mt-1.5 ${pushStatus.isSubscribed ? 'text-emerald-400' : 'text-amber-400'}`}>
                     {pushStatus.isSubscribed ? '● AKTIF (ON)' : '○ NONAKTIF'}
                   </span>
                 </div>
 
-                <div className="bg-[#0B101E] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
-                  <span className="text-[10px] text-slate-400 font-mono block">Dukungan Browser</span>
+                <div className="bg-[#0B101E] border border-ink-800/80 p-4 rounded-2xl shadow-lg">
+                  <span className="text-[10px] text-fg-muted font-mono block">Dukungan Browser</span>
                   <span className={`text-sm font-black font-mono block mt-1.5 ${pushStatus.supported ? 'text-emerald-400' : 'text-rose-400'}`}>
                     {pushStatus.supported ? 'DIDUKUNG' : 'TIDAK DIDUKUNG'}
                   </span>
                 </div>
 
-                <div className="bg-[#0B101E] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
-                  <span className="text-[10px] text-slate-400 font-mono block">Izin Notifikasi</span>
+                <div className="bg-[#0B101E] border border-ink-800/80 p-4 rounded-2xl shadow-lg">
+                  <span className="text-[10px] text-fg-muted font-mono block">Izin Notifikasi</span>
                   <span className={`text-sm font-black font-mono block mt-1.5 ${
                     pushStatus.permission === 'granted'
                       ? 'text-emerald-400'
@@ -9763,8 +9763,8 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   </span>
                 </div>
 
-                <div className="bg-[#0B101E] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
-                  <span className="text-[10px] text-slate-400 font-mono block">HP Admin Terdaftar</span>
+                <div className="bg-[#0B101E] border border-ink-800/80 p-4 rounded-2xl shadow-lg">
+                  <span className="text-[10px] text-fg-muted font-mono block">HP Admin Terdaftar</span>
                   <span className="text-sm font-black font-mono text-cyan-400 block mt-1.5">
                     {pushStatus.activeDeviceCount} PERANGKAT
                   </span>
@@ -9772,14 +9772,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
 
               {/* Main Push Notification Control Card */}
-              <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6">
+              <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-6">
                 <div className="pb-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-bold text-base text-white flex items-center gap-2">
+                    <h3 className="font-bold text-base text-fg flex items-center gap-2">
                       <Bell size={18} className="text-amber-400" />
                       <span>Aktivasi Push Notification Status Bar HP</span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-fg-muted mt-1">
                       Terima notifikasi instan langsung di status bar HP Admin ketika ada <strong className="text-emerald-400">Pesanan Baru</strong> dan <strong className="text-sky-400">Pembayaran Berhasil</strong>.
                     </p>
                   </div>
@@ -9802,7 +9802,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
                           Pesanan Baru
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">Baru saja</span>
+                        <span className="text-[10px] text-fg-muted font-mono">Baru saja</span>
                       </div>
                       <p className="text-slate-200 text-xs font-medium leading-relaxed">
                         Pesanan #INV/20260918/WD/8821 — Kuota Telkomsel 10GB — Rp25.000
@@ -9816,7 +9816,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
                           Pembayaran Berhasil
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">Baru saja</span>
+                        <span className="text-[10px] text-fg-muted font-mono">Baru saja</span>
                       </div>
                       <p className="text-slate-200 text-xs font-medium leading-relaxed">
                         Pesanan #INV/20260918/WD/8821 telah dibayar sebesar Rp25.000
@@ -9854,7 +9854,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     type="button"
                     onClick={handleSendTestPush}
                     disabled={pushTestLoading || pushStatus.activeDeviceCount === 0}
-                    className="px-5 py-3 bg-[#0E172A] hover:bg-[#131F38] text-white border border-slate-700 font-bold rounded-2xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
+                    className="px-5 py-3 bg-[#0E172A] hover:bg-[#131F38] text-fg border border-ink-700 font-bold rounded-2xl text-xs transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50"
                   >
                     {pushTestLoading ? <Loader2 size={15} className="animate-spin text-amber-400" /> : <Send size={15} className="text-amber-400" />}
                     <span>🔔 Kirim Tes Notifikasi ke HP Admin</span>
@@ -9863,7 +9863,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
 
               {/* Panduan Khusus iPhone / iOS Safari PWA */}
-              <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-4">
+              <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-4">
                 <div className="flex items-center gap-2 text-amber-400 font-bold text-xs">
                   <Smartphone size={16} />
                   <span>PANDUAN KHUSUS IPHONE / IPAD (APPLE IOS 16.4+)</span>
@@ -9872,15 +9872,15 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   Sistem operasi Apple iOS mengharuskan website diinstal ke <strong>Layar Utama (Home Screen)</strong> agar Web Push Notification dapat berjalan di background:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 space-y-1">
+                  <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 space-y-1">
                     <span className="font-bold text-amber-400 block font-mono">Langkah 1</span>
                     <span className="text-slate-300 block">Buka URL website toko di Safari iPhone Anda.</span>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 space-y-1">
+                  <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 space-y-1">
                     <span className="font-bold text-amber-400 block font-mono">Langkah 2</span>
                     <span className="text-slate-300 block">Tekan ikon <strong>Share</strong> (panah ke atas) di menu bawah Safari.</span>
                   </div>
-                  <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 space-y-1">
+                  <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 space-y-1">
                     <span className="font-bold text-amber-400 block font-mono">Langkah 3</span>
                     <span className="text-slate-300 block">Pilih <strong>"Add to Home Screen"</strong> (Tambahkan ke Layar Utama), buka aplikasinya dan tekan tombol <strong>"Aktifkan Notifikasi"</strong>.</span>
                   </div>
@@ -9888,23 +9888,23 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
 
               {/* Tabel Perangkat Admin Terdaftar */}
-              <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-4">
+              <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                   <div>
-                    <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <h4 className="font-bold text-sm text-fg flex items-center gap-2">
                       <Smartphone size={16} className="text-cyan-400" />
                       <span>Daftar Perangkat HP / Browser Admin Terdaftar ({pushDevices.length})</span>
                     </h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-fg-muted mt-0.5">
                       Seluruh perangkat yang terdaftar di bawah akan menerima siaran notifikasi pesanan secara realtime.
                     </p>
                   </div>
                 </div>
 
                 {pushDevices.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl bg-[#070B14] border border-slate-800/60 space-y-2">
+                  <div className="p-8 text-center rounded-2xl bg-[#070B14] border border-ink-800/60 space-y-2">
                     <Bell size={28} className="mx-auto text-slate-600" />
-                    <div className="text-xs font-bold text-slate-400">Belum ada perangkat HP/Browser yang didaftarkan.</div>
+                    <div className="text-xs font-bold text-fg-muted">Belum ada perangkat HP/Browser yang didaftarkan.</div>
                     <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
                       Buka halaman admin ini dari HP Anda, lalu klik tombol "Aktifkan Notifikasi" di atas untuk mendaftarkan HP Anda.
                     </p>
@@ -9913,7 +9913,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-slate-800 text-[11px] text-slate-400 font-mono">
+                        <tr className="border-b border-slate-800 text-[11px] text-fg-muted font-mono">
                           <th className="py-2.5 px-3">Nama Perangkat</th>
                           <th className="py-2.5 px-3">Platform</th>
                           <th className="py-2.5 px-3">FCM Token</th>
@@ -9924,18 +9924,18 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       <tbody className="divide-y divide-slate-800/60 font-medium text-slate-300">
                         {pushDevices.map((dev) => (
                           <tr key={dev.id} className="hover:bg-slate-800/20">
-                            <td className="py-3 px-3 font-bold text-white flex items-center gap-2">
+                            <td className="py-3 px-3 font-bold text-fg flex items-center gap-2">
                               <Smartphone size={14} className="text-amber-400" />
                               <span>{dev.deviceName}</span>
                             </td>
                             <td className="py-3 px-3 font-mono text-[11px]">{dev.platform}</td>
-                            <td className="py-3 px-3 font-mono text-[10px] text-slate-400">{dev.tokenMasked}</td>
+                            <td className="py-3 px-3 font-mono text-[10px] text-fg-muted">{dev.tokenMasked}</td>
                             <td className="py-3 px-3">
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                                 ● AKTIF
                               </span>
                             </td>
-                            <td className="py-3 px-3 text-right font-mono text-[10px] text-slate-400">
+                            <td className="py-3 px-3 text-right font-mono text-[10px] text-fg-muted">
                               {new Date(dev.lastUsedAt || dev.createdAt).toLocaleString('id-ID')}
                             </td>
                           </tr>
@@ -9947,7 +9947,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
 
               {/* Konfigurasi Kredensial Firebase Backend */}
-              <div className="bg-[#0B101E] p-6 rounded-3xl border border-slate-800/80 shadow-2xl space-y-4">
+              <div className="bg-[#0B101E] p-6 rounded-3xl border border-ink-800/80 shadow-2xl space-y-4">
                 <div className="flex items-center gap-2 text-sky-400 font-bold text-xs">
                   <Code size={16} />
                   <span>PANDUAN KREDENSIAL FIREBASE CLOUD MESSAGING (.ENV)</span>
@@ -9956,7 +9956,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   Untuk pengiriman Web Push HTTP v1 berstandar produksi, pastikan konfigurasi berikut telah diisi di file <code>backend/.env</code> dan <code>.env</code> (Frontend):
                 </p>
 
-                <div className="p-4 rounded-2xl bg-[#070B14] border border-slate-800 font-mono text-[11px] text-slate-300 space-y-2 overflow-x-auto">
+                <div className="p-4 rounded-2xl bg-[#070B14] border border-ink-800 font-mono text-[11px] text-slate-300 space-y-2 overflow-x-auto">
                   <div className="text-slate-500"># Backend (backend/.env) - Service Account Firebase Admin SDK:</div>
                   <div className="text-amber-300">FIREBASE_PROJECT_ID="wayahedigital"</div>
                   <div className="text-amber-300">FIREBASE_CLIENT_EMAIL="firebase-adminsdk-...@wayahedigital.iam.gserviceaccount.com"</div>
@@ -10018,7 +10018,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="button"
                     onClick={() => setShowManualAddModal(true)}
-                    className="px-4 py-2 bg-[#0070F3] hover:bg-blue-600 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                    className="px-4 py-2 bg-[#0070F3] hover:bg-blue-600 text-fg font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
                   >
                     <Plus size={15} />
                     <span>Tambah Manual</span>
@@ -10034,7 +10034,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-2xl p-4 text-xs text-slate-800 shadow-xs flex items-start justify-between gap-3">
                   <div className="space-y-1.5 leading-relaxed">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-600 text-white uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-600 text-fg uppercase tracking-wider">
                         Kebijakan Digiflazz H2H
                       </span>
                       <span className="font-bold text-blue-900 text-xs">
@@ -10054,7 +10054,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="button"
                     onClick={() => setDfShowBanner(false)}
-                    className="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-white/80 transition-colors cursor-pointer shrink-0"
+                    className="text-fg-muted hover:text-slate-700 p-1 rounded-lg hover:bg-white/80 transition-colors cursor-pointer shrink-0"
                     title="Tutup banner"
                   >
                     <X size={16} />
@@ -10073,7 +10073,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       onClick={() => setDfOperator(op)}
                       className={`px-3 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
                         dfOperator === op
-                          ? 'bg-slate-900 text-white shadow-xs'
+                          ? 'bg-ink-900 text-fg shadow-xs'
                           : 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100'
                       }`}
                     >
@@ -10119,19 +10119,19 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="sm:col-span-2">
                     <label className="text-[11px] font-black text-slate-900 block mb-1">Cari Produk / SKU / Seller</label>
                     <div className="relative">
-                      <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       <input
                         type="text"
                         value={dfSearch}
                         onChange={(e) => setDfSearch(e.target.value)}
                         placeholder="Contoh: Aigo, Axis 2GB, Telkomsel..."
-                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:border-blue-500"
+                        className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-900 placeholder:text-fg-muted focus:bg-white focus:outline-hidden focus:border-blue-500"
                       />
                       {dfSearch && (
                         <button
                           type="button"
                           onClick={() => setDfSearch('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-slate-600"
                         >
                           <X size={12} />
                         </button>
@@ -10190,7 +10190,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 <button
                                   type="button"
                                   onClick={() => setShowManualAddModal(true)}
-                                  className="px-3.5 py-1.5 bg-[#0070F3] hover:bg-blue-600 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                                  className="px-3.5 py-1.5 bg-[#0070F3] hover:bg-blue-600 text-fg font-bold rounded-lg text-xs flex items-center gap-1.5 transition-all cursor-pointer"
                                 >
                                   <Plus size={12} />
                                   <span>Tambah Manual</span>
@@ -10254,7 +10254,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <td className="py-2.5 px-4 whitespace-nowrap">
                                 {editingPriceId === p.id ? (
                                   <div className="flex items-center gap-1">
-                                    <span className="text-xs text-slate-400 font-semibold">Rp</span>
+                                    <span className="text-xs text-fg-muted font-semibold">Rp</span>
                                     <input
                                       type="number"
                                       autoFocus
@@ -10270,7 +10270,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                     <button
                                       type="button"
                                       onClick={() => handleSaveInlinePrice(p.id)}
-                                      className="p-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg cursor-pointer shadow-xs transition-colors"
+                                      className="p-1.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-lg cursor-pointer shadow-xs transition-colors"
                                       title="Simpan Harga Jual (Enter)"
                                     >
                                       <Check size={13} />
@@ -10295,7 +10295,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                         setEditingPriceId(p.id);
                                         setTempPriceInput(String(retailPrice));
                                       }}
-                                      className="opacity-60 group-hover:opacity-100 p-1 hover:bg-blue-50 hover:text-blue-600 text-slate-400 rounded-lg transition-all cursor-pointer"
+                                      className="opacity-60 group-hover:opacity-100 p-1 hover:bg-blue-50 hover:text-blue-600 text-fg-muted rounded-lg transition-all cursor-pointer"
                                       title="Klik untuk ubah harga jual langsung"
                                     >
                                       <Edit3 size={13} />
@@ -10363,7 +10363,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <span>
                     Menampilkan <strong>{filteredDigiflazzProducts.length}</strong> produk Digiflazz terintegrasi
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-fg-muted">
                     Klik ikon pensil di kolom Harga Jual atau tombol <em>Update</em> untuk menyesuaikan harga jual produk
                   </span>
                 </div>
@@ -10405,7 +10405,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="text-2xl font-black text-slate-900 mt-2">
                     {customerList.length}
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-fg-muted mt-1">
                     Total entitas terdata di sistem
                   </p>
                 </div>
@@ -10420,7 +10420,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="text-2xl font-black text-emerald-600 mt-2">
                     {totalRegisteredCount}
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-fg-muted mt-1">
                     Memiliki profil akun & login
                   </p>
                 </div>
@@ -10435,7 +10435,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="text-2xl font-black text-blue-600 mt-2">
                     {totalActiveBuyersCount}
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-fg-muted mt-1">
                     Pernah melakukan checkout pesanan
                   </p>
                 </div>
@@ -10450,7 +10450,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <div className="text-2xl font-black text-amber-600 mt-2">
                     {formatRupiah(totalCustomerSpend)}
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">
+                  <p className="text-[11px] text-fg-muted mt-1">
                     Akumulasi transaksi sukses
                   </p>
                 </div>
@@ -10460,19 +10460,19 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
                 {/* Search Bar */}
                 <div className="relative flex-1">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Cari nama pelanggan, nomor WhatsApp/HP, atau email..."
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-hidden focus:border-indigo-500"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-fg-muted focus:bg-white focus:outline-hidden focus:border-indigo-500"
                   />
                   {userSearch && (
                     <button
                       type="button"
                       onClick={() => setUserSearch('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-slate-600"
                     >
                       <X size={13} />
                     </button>
@@ -10486,7 +10486,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setUserTypeFilter('ALL')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       userTypeFilter === 'ALL'
-                        ? 'bg-slate-900 text-white shadow-xs'
+                        ? 'bg-ink-900 text-fg shadow-xs'
                         : 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100'
                     }`}
                   >
@@ -10498,7 +10498,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setUserTypeFilter('REGISTERED')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                       userTypeFilter === 'REGISTERED'
-                        ? 'bg-emerald-700 text-white shadow-xs'
+                        ? 'bg-emerald-700 text-fg shadow-xs'
                         : 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100'
                     }`}
                   >
@@ -10510,7 +10510,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setUserTypeFilter('GUEST')}
                     className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-all cursor-pointer ${
                       userTypeFilter === 'GUEST'
-                        ? 'bg-blue-700 text-white shadow-xs'
+                        ? 'bg-blue-700 text-fg shadow-xs'
                         : 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-100'
                     }`}
                   >
@@ -10537,7 +10537,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                       {filteredCustomers.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-12 text-center text-slate-400">
+                          <td colSpan={7} className="py-12 text-center text-fg-muted">
                             Tidak ditemukan data pengguna atau pembeli dengan kata kunci tersebut.
                           </td>
                         </tr>
@@ -10551,7 +10551,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               {/* Pelanggan / Profil */}
                               <td className="py-3.5 px-4">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 text-fg font-extrabold flex items-center justify-center text-xs shrink-0 shadow-xs">
                                     {cust.name.slice(0, 2).toUpperCase()}
                                   </div>
                                   <div>
@@ -10560,11 +10560,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                     </span>
                                     <div className="flex items-center gap-2 mt-0.5">
                                       <span className="text-[11px] text-slate-500 flex items-center gap-1 font-mono">
-                                        <Phone size={11} className="text-slate-400" />
+                                        <Phone size={11} className="text-fg-muted" />
                                         {cust.phone}
                                       </span>
                                       {cust.email && (
-                                        <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                                        <span className="text-[11px] text-fg-muted flex items-center gap-1">
                                           <Mail size={11} />
                                           {cust.email}
                                         </span>
@@ -10607,7 +10607,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <td className="py-3.5 px-4">
                                 <div className="flex flex-wrap gap-1 max-w-xs">
                                   {cust.categoryList.length === 0 ? (
-                                    <span className="text-slate-400 text-[11px] italic">Belum belanja</span>
+                                    <span className="text-fg-muted text-[11px] italic">Belum belanja</span>
                                   ) : (
                                     cust.categoryList.map((cat) => (
                                       <span
@@ -10697,7 +10697,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <span>
                     Menampilkan <strong>{filteredCustomers.length}</strong> dari <strong>{customerList.length}</strong> pengguna & pembeli terdata
                   </span>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-fg-muted">
                     Data diakumulasikan otomatis dari akun registrasi dan histori pesanan
                   </span>
                 </div>
@@ -10739,7 +10739,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       <button
                         type="button"
                         onClick={handleOpenAddHeroSlide}
-                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Plus size={15} />
                         <span>+ Tambah Slide Promo</span>
@@ -10749,7 +10749,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     <button
                       type="button"
                       onClick={handleOpenAddBanner}
-                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Plus size={15} />
                       <span>+ Tambah Banner Baru</span>
@@ -10769,7 +10769,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Sliders size={14} className={bannerTabMode === 'SLIDER' ? 'text-emerald-600' : 'text-slate-400'} />
+                  <Sliders size={14} className={bannerTabMode === 'SLIDER' ? 'text-emerald-600' : 'text-fg-muted'} />
                   <span>Hero Carousel Slider</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                     bannerTabMode === 'SLIDER' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
@@ -10787,7 +10787,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <ImageIcon size={14} className={bannerTabMode === 'IMAGE' ? 'text-emerald-600' : 'text-slate-400'} />
+                  <ImageIcon size={14} className={bannerTabMode === 'IMAGE' ? 'text-emerald-600' : 'text-fg-muted'} />
                   <span>Banner Gambar Billboard</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
                     bannerTabMode === 'IMAGE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'
@@ -10810,7 +10810,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           }`}
                         >
                           {/* Live Hero Slide Style Preview Header */}
-                          <div className="bg-[#0b1329] text-white p-5 relative overflow-hidden">
+                          <div className="bg-[#0b1329] text-fg p-5 relative overflow-hidden">
                             {/* Background Glow */}
                             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -10818,7 +10818,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               {/* Top Bar: Slide Index, Badge, & Active Toggle */}
                               <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <div className="flex items-center gap-2">
-                                  <span className="px-2.5 py-0.5 rounded-lg bg-white/10 backdrop-blur-md text-white font-mono text-[11px] font-bold">
+                                  <span className="px-2.5 py-0.5 rounded-lg bg-white/10 backdrop-blur-md text-fg font-mono text-[11px] font-bold">
                                     Slide #{index + 1}
                                   </span>
                                   <span className="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 font-bold text-[10px] tracking-wide">
@@ -10831,8 +10831,8 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   onClick={() => handleToggleHeroSlideActive(slide.id)}
                                   className={`px-3 py-1 rounded-full text-[10px] font-black transition-all cursor-pointer backdrop-blur-md ${
                                     slide.isActive
-                                      ? 'bg-emerald-500 text-white shadow-xs'
-                                      : 'bg-rose-500 text-white'
+                                      ? 'bg-emerald-500 text-fg shadow-xs'
+                                      : 'bg-rose-500 text-fg'
                                   }`}
                                 >
                                   {slide.isActive ? '● Aktif di Beranda' : '○ Nonaktif'}
@@ -10841,7 +10841,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                               {/* Title & Subtitle */}
                               <div className="space-y-1">
-                                <h3 className="text-lg font-black text-white leading-snug">
+                                <h3 className="text-lg font-black text-fg leading-snug">
                                   {slide.title}
                                 </h3>
                                 <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
@@ -10866,7 +10866,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 <span className="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black">
                                   ⚡ {slide.ctaText}
                                 </span>
-                                <span className="px-3 py-1.5 rounded-xl bg-white/10 text-white font-bold border border-white/20">
+                                <span className="px-3 py-1.5 rounded-xl bg-white/10 text-fg font-bold border border-white/20">
                                   {slide.secondaryCtaText} &gt;
                                 </span>
                               </div>
@@ -10875,7 +10875,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                           {/* Showcase Products Card Preview (Right side on Homepage) */}
                           <div className="p-4 bg-slate-50 border-t border-slate-100 space-y-3">
-                            <div className="bg-[#111c3a] text-white rounded-2xl p-3.5 space-y-2.5 border border-slate-700/60 shadow-inner">
+                            <div className="bg-[#111c3a] text-fg rounded-2xl p-3.5 space-y-2.5 border border-ink-700/60 shadow-inner">
                               <div className="flex items-center justify-between pb-2 border-b border-slate-700/50">
                                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
                                   <Sparkles size={12} className="text-amber-400" />
@@ -10894,10 +10894,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                     className="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"
                                   >
                                     <div>
-                                      <div className="font-bold text-xs text-white leading-tight">
+                                      <div className="font-bold text-xs text-fg leading-tight">
                                         {item.name}
                                       </div>
-                                      <div className="text-[10px] text-slate-400">
+                                      <div className="text-[10px] text-fg-muted">
                                         {item.sub}
                                       </div>
                                     </div>
@@ -10916,7 +10916,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               </div>
 
                               {/* Footer Status */}
-                              <div className="pt-2 border-t border-slate-700/50 flex items-center justify-between text-[10px] text-slate-400">
+                              <div className="pt-2 border-t border-ink-700/50 flex items-center justify-between text-[10px] text-fg-muted">
                                 <span>{slide.serverStatus || '🔒 Bergaransi Resmi'}</span>
                                 <span className="text-amber-400 font-bold">Beli Sekarang &gt;</span>
                               </div>
@@ -10949,7 +10949,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 <button
                                   type="button"
                                   onClick={() => handleOpenEditHeroSlide(slide)}
-                                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+                                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-fg font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
                                 >
                                   <Edit3 size={13} />
                                   <span>Edit Konten Slide</span>
@@ -10985,7 +10985,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         }`}
                       >
                         {/* Image Preview & Badges */}
-                        <div className="relative w-full h-44 sm:h-48 bg-slate-900 overflow-hidden group">
+                        <div className="relative w-full h-44 sm:h-48 bg-ink-900 overflow-hidden group">
                           {banner.imageUrl ? (
                             <img 
                               src={banner.imageUrl} 
@@ -11002,10 +11002,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                           {/* Top Overlays */}
                           <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-white font-mono text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-fg font-mono text-[10px] font-bold">
                               Slide #{index + 1}
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-500 text-white font-black text-[9px] uppercase tracking-wider">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500 text-fg font-black text-[9px] uppercase tracking-wider">
                               {banner.badge || 'PROMO'}
                             </span>
                           </div>
@@ -11016,8 +11016,8 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               onClick={() => handleToggleBannerActive(banner.id)}
                               className={`px-2.5 py-1 rounded-full text-[10px] font-black transition-all cursor-pointer backdrop-blur-md ${
                                 banner.isActive 
-                                  ? 'bg-emerald-500/90 text-white shadow-xs' 
-                                  : 'bg-rose-500/90 text-white'
+                                  ? 'bg-emerald-500/90 text-fg shadow-xs' 
+                                  : 'bg-rose-500/90 text-fg'
                               }`}
                             >
                               {banner.isActive ? '● Aktif di Slider' : '○ Nonaktif'}
@@ -11025,7 +11025,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           </div>
 
                           {/* Bottom image overlay info */}
-                          <div className="absolute bottom-3 left-3 right-3 text-white">
+                          <div className="absolute bottom-3 left-3 right-3 text-fg">
                             <h3 className="font-syne font-black text-base drop-shadow-md truncate">
                               {banner.title}
                             </h3>
@@ -11039,13 +11039,13 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <div className="p-4 space-y-3 flex-1 flex flex-col justify-between">
                           <div className="space-y-1.5 text-xs text-slate-600">
                             <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-slate-400">Target Tombol:</span>
+                              <span className="text-fg-muted">Target Tombol:</span>
                               <span className="font-bold text-slate-800 uppercase font-mono px-2 py-0.5 rounded bg-slate-100 border border-slate-200">
                                 {banner.ctaCategory || 'game'}
                               </span>
                             </div>
                             <div className="flex items-center justify-between text-[11px]">
-                              <span className="text-slate-400">Teks Tombol CTA:</span>
+                              <span className="text-fg-muted">Teks Tombol CTA:</span>
                               <span className="font-semibold text-slate-700">
                                 {banner.ctaText || 'Klaim Sekarang'}
                               </span>
@@ -11129,7 +11129,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <button
                   type="button"
                   onClick={handleOpenAddPromo}
-                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                  className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer shrink-0"
                 >
                   <Plus size={15} />
                   <span>+ Buat Kode Promo Baru</span>
@@ -11141,7 +11141,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs">
                   <span className="text-[11px] font-bold text-slate-500 block uppercase">Total Kode Promo</span>
                   <span className="text-2xl font-black text-slate-900 mt-1 block">{promosList.length}</span>
-                  <span className="text-[10px] text-slate-400 mt-0.5 block">Kupon terdaftar di database</span>
+                  <span className="text-[10px] text-fg-muted mt-0.5 block">Kupon terdaftar di database</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 shadow-xs">
                   <span className="text-[11px] font-bold text-emerald-700 block uppercase">Promo Aktif</span>
@@ -11169,13 +11169,13 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               {/* Filter & Search Bar */}
               <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative w-full sm:w-80">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                   <input
                     type="text"
                     value={promoSearchQuery}
                     onChange={(e) => setPromoSearchQuery(e.target.value)}
                     placeholder="Cari kode promo atau deskripsi..."
-                    className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
+                    className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-fg-muted focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
@@ -11227,7 +11227,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                         navigator.clipboard.writeText(promo.code);
                                         onShowToast('Disalin', `Kode ${promo.code} disalin ke clipboard`, 'info');
                                       }}
-                                      className="text-slate-400 hover:text-white transition-colors cursor-pointer"
+                                      className="text-fg-muted hover:text-fg transition-colors cursor-pointer"
                                       title="Salin kode"
                                     >
                                       <Copy size={11} />
@@ -11248,7 +11248,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                       Diskon {promo.discountPercentage}%
                                     </span>
                                     {promo.maxDiscount && promo.maxDiscount > 0 ? (
-                                      <span className="text-[10px] text-slate-400 block mt-0.5 font-mono">
+                                      <span className="text-[10px] text-fg-muted block mt-0.5 font-mono">
                                         Maks. {formatRupiah(promo.maxDiscount)}
                                       </span>
                                     ) : null}
@@ -11277,7 +11277,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                     )}
                                   </div>
                                 ) : (
-                                  <span className="text-slate-400 text-[11px]">Selamanya (Permanen)</span>
+                                  <span className="text-fg-muted text-[11px]">Selamanya (Permanen)</span>
                                 )}
                               </td>
 
@@ -11309,7 +11309,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                   <button
                                     type="button"
                                     onClick={() => handleDeletePromo(promo.id, promo.code)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                    className="p-1.5 text-fg-muted hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                                     title="Hapus Promo"
                                   >
                                     <Trash2 size={14} />
@@ -11322,10 +11322,10 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                       {promosList.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="py-12 text-center text-slate-400">
+                          <td colSpan={6} className="py-12 text-center text-fg-muted">
                             <Tag size={32} className="mx-auto mb-2 text-slate-300" />
                             <p className="font-bold text-slate-700">Belum Ada Kode Promo</p>
-                            <p className="text-xs text-slate-400 mt-1">
+                            <p className="text-xs text-fg-muted mt-1">
                               Klik tombol "Buat Kode Promo Baru" di atas untuk menambahkan kupon pertama Anda.
                             </p>
                           </td>
@@ -11341,7 +11341,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: EDIT / TAMBAH HERO CAROUSEL SLIDE (TEKS & KARTU PRODUK) */}
       {(editingHeroSlide || isAddingHeroSlide) && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-6 space-y-5 shadow-2xl border border-slate-200">
             {/* Modal Header */}
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
@@ -11353,7 +11353,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <h3 className="font-extrabold text-base text-slate-900 leading-tight">
                     {editingHeroSlide ? 'Edit Konten Slider Promo Halaman Utama' : 'Tambah Slider Promo Baru'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Atur headline, badge garansi, 3 tag fitur, tombol aksi, serta 3 paket produk kartu kanan
                   </p>
                 </div>
@@ -11364,7 +11364,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   setEditingHeroSlide(null);
                   setIsAddingHeroSlide(false);
                 }}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -11547,7 +11547,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
                     4. Kartu Produk Unggulan Kanan (Seperti di Screenshot)
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold">3 Baris Produk & Harga</span>
+                  <span className="text-[10px] text-fg-muted font-bold">3 Baris Produk & Harga</span>
                 </div>
 
                 {/* Judul & Subtitle Kartu */}
@@ -11727,7 +11727,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={handleSaveHeroSlide}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl text-xs font-black shadow-sm transition-all flex items-center gap-2 cursor-pointer"
               >
                 <Check size={14} />
                 <span>Simpan Slide Promo</span>
@@ -11739,7 +11739,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: EDIT / TAMBAH BANNER PROMO DENGAN UPLOAD FOTO */}
       {(editingBanner || isAddingBanner) && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -11750,7 +11750,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <h3 className="font-extrabold text-base text-slate-900 leading-tight">
                     {editingBanner ? 'Edit Banner Promo & Ganti Foto' : 'Tambah Banner Promo Baru'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Foto yang diupload akan otomatis tampil di slider promo bergerak halaman depan
                   </p>
                 </div>
@@ -11761,7 +11761,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   setEditingBanner(null);
                   setIsAddingBanner(false);
                 }}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -11773,7 +11773,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <label className="text-xs font-bold text-slate-700 block">
                   Foto Promo / Background Slider
                 </label>
-                <div className="relative w-full h-44 rounded-2xl bg-slate-900 border border-slate-200 overflow-hidden flex items-center justify-center shadow-inner">
+                <div className="relative w-full h-44 rounded-2xl bg-ink-900 border border-slate-200 overflow-hidden flex items-center justify-center shadow-inner">
                   {bannerFormImageUrl ? (
                     <img 
                       src={bannerFormImageUrl} 
@@ -11781,14 +11781,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       className="w-full h-full object-cover object-center"
                     />
                   ) : (
-                    <div className="text-center text-slate-400 text-xs">
+                    <div className="text-center text-fg-muted text-xs">
                       <ImageIcon size={32} className="mx-auto mb-1 text-slate-500" />
                       <span>Belum ada foto</span>
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none" />
-                  <div className="absolute bottom-2 left-3 right-3 text-white pointer-events-none">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-white uppercase inline-block mb-1">
+                  <div className="absolute bottom-2 left-3 right-3 text-fg pointer-events-none">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-fg uppercase inline-block mb-1">
                       {bannerFormBadge || 'PREVIEW'}
                     </span>
                     <h4 className="font-black text-sm truncate">{bannerFormTitle || 'Judul Banner'}</h4>
@@ -11807,7 +11807,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       className="hidden" 
                     />
                   </label>
-                  <span className="text-[11px] text-slate-400 text-center sm:text-left">
+                  <span className="text-[11px] text-fg-muted text-center sm:text-left">
                     Atau gunakan link URL di bawah
                   </span>
                 </div>
@@ -11884,7 +11884,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="sm:col-span-2 flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
                   <div>
                     <span className="text-xs font-bold text-slate-800 block">Status Banner di Slider</span>
-                    <span className="text-[11px] text-slate-400">Aktifkan agar banner otomatis tampil dan bergeser di beranda</span>
+                    <span className="text-[11px] text-fg-muted">Aktifkan agar banner otomatis tampil dan bergeser di beranda</span>
                   </div>
                   <input
                     type="checkbox"
@@ -11911,7 +11911,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={handleSaveBanner}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Save size={15} />
                 <span>Simpan Banner & Foto</span>
@@ -11923,7 +11923,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: EDIT / TAMBAH KODE PROMO & VOUCHER */}
       {(editingPromo || isAddingPromo) && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -11934,7 +11934,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <h3 className="font-extrabold text-base text-slate-900 leading-tight">
                     {editingPromo ? 'Edit Kode Promo / Voucher' : 'Buat Kode Promo / Voucher Baru'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Kupon dapat langsung ditebus pembeli di halaman pembayaran saat checkout
                   </p>
                 </div>
@@ -11945,7 +11945,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   setEditingPromo(null);
                   setIsAddingPromo(false);
                 }}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-600 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -11965,7 +11965,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     placeholder="Contoh: HEMATRAMADHAN, DISKON50, PROMOJOSS"
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-mono font-black tracking-wider text-slate-800 uppercase"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-fg-muted">
                     KODE KUPON
                   </div>
                 </div>
@@ -12025,7 +12025,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 block">Besar Potongan Diskon (Rp) *</label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 font-mono">Rp</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-fg-muted font-mono">Rp</span>
                     <input
                       type="number"
                       min="100"
@@ -12051,14 +12051,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         placeholder="10"
                         className="w-full pl-3.5 pr-8 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-mono font-bold text-slate-800"
                       />
-                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 font-mono">%</span>
+                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-fg-muted font-mono">%</span>
                     </div>
                   </div>
 
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-slate-700 block">Maksimal Diskon (Rp)</label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 font-mono">Rp</span>
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-fg-muted font-mono">Rp</span>
                       <input
                         type="number"
                         min="0"
@@ -12078,7 +12078,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700 block">Minimal Belanja / Transaksi (Rp)</label>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 font-mono">Rp</span>
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-fg-muted font-mono">Rp</span>
                     <input
                       type="number"
                       min="0"
@@ -12089,7 +12089,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       className="w-full pl-10 pr-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-mono font-bold text-slate-800"
                     />
                   </div>
-                  <span className="text-[10px] text-slate-400">Isi 0 jika tanpa syarat minimum belanja</span>
+                  <span className="text-[10px] text-fg-muted">Isi 0 jika tanpa syarat minimum belanja</span>
                 </div>
 
                 <div className="space-y-1">
@@ -12100,7 +12100,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onChange={(e) => setPromoFormValidUntil(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-mono font-medium text-slate-800"
                   />
-                  <span className="text-[10px] text-slate-400">Kosongkan jika ingin berlaku selamanya</span>
+                  <span className="text-[10px] text-fg-muted">Kosongkan jika ingin berlaku selamanya</span>
                 </div>
               </div>
 
@@ -12136,7 +12136,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={handleSavePromo}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-fg font-black rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
                 <Save size={15} />
                 <span>Simpan Kode Promo</span>
@@ -12148,7 +12148,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: STATUS & MAINTENANCE KATEGORI PRODUK (QUICK MODAL FROM SIDEBAR) */}
       {showMaintenanceModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 animate-fadeIn">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
@@ -12244,7 +12244,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={() => setShowMaintenanceModal(false)}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors cursor-pointer"
+                className="px-5 py-2 bg-ink-900 hover:bg-slate-800 text-fg font-bold rounded-xl text-xs transition-colors cursor-pointer"
               >
                 Selesai / Tutup
               </button>
@@ -12255,7 +12255,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: TAMBAH PRODUK AKUN PREMIUM BARU */}
       {showAddPremiumModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2">
@@ -12266,7 +12266,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <h3 className="font-extrabold text-base text-slate-900 leading-tight">
                     Tambah Produk Akun Premium
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Input detail varian akun premium untuk ditampilkan di etalase toko
                   </p>
                 </div>
@@ -12274,7 +12274,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={() => setShowAddPremiumModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -12541,7 +12541,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <button
                   type="submit"
                   disabled={isSubmittingModal}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-fg font-bold rounded-xl text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmittingModal ? (
                     <>
@@ -12563,7 +12563,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: DETAIL & AKSI TRANSAKSI */}
       {selectedTxDetail && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div>
@@ -12576,7 +12576,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
               <button
                 onClick={() => setSelectedTxDetail(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="p-1 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100"
               >
                 <X size={20} />
               </button>
@@ -12638,7 +12638,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => handleRetryFulfillment(selectedTxDetail.id)}
-                  className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                  className="py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-fg rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                 >
                   <RefreshCw size={13} />
                   <span>Retry Pemenuhan</span>
@@ -12646,7 +12646,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
                 <button
                   onClick={() => handleMarkSuccessManual(selectedTxDetail.id)}
-                  className="py-2 px-3 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                  className="py-2 px-3 bg-teal-600 hover:bg-teal-700 text-fg rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 size={13} />
                   <span>Tandai Sukses Manual</span>
@@ -12661,13 +12661,13 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleSimulateWebhook(selectedTxDetail.id, 'settlement')}
-                    className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg"
+                    className="flex-1 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-fg text-[11px] font-bold rounded-lg"
                   >
                     Kirim Settlement (PAID)
                   </button>
                   <button
                     onClick={() => handleSimulateWebhook(selectedTxDetail.id, 'expire')}
-                    className="flex-1 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold rounded-lg"
+                    className="flex-1 py-1.5 bg-rose-600 hover:bg-rose-700 text-fg text-[11px] font-bold rounded-lg"
                   >
                     Kirim Expire
                   </button>
@@ -12696,7 +12696,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: KONFIRMASI HAPUS TRANSAKSI */}
       {orderToDelete && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-scaleUp">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 size={24} />
@@ -12743,7 +12743,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 type="button"
                 onClick={() => handleDeleteSingleOrder(orderToDelete)}
                 disabled={isDeletingTx}
-                className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-fg font-bold rounded-xl text-xs shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Trash2 size={14} />
                 <span>{isDeletingTx ? 'Menghapus...' : 'Ya, Hapus Transaksi'}</span>
@@ -12755,7 +12755,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: KONFIRMASI HAPUS PENGGUNA / PEMBELI */}
       {customerToDelete && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-scaleUp">
             <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
               <Trash2 size={24} />
@@ -12804,7 +12804,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 type="button"
                 onClick={() => handleDeleteCustomer(customerToDelete)}
                 disabled={isDeletingCustomer}
-                className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="flex-1 py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-fg font-bold rounded-xl text-xs shadow-md shadow-rose-600/20 transition-all cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <Trash2 size={14} />
                 <span>{isDeletingCustomer ? 'Menghapus...' : 'Ya, Hapus Pengguna'}</span>
@@ -12816,7 +12816,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: INPUT STOK VOUCHER WIFI BATCH */}
       {showBatchModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 animate-scale-up">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
@@ -12832,7 +12832,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
               <button
                 onClick={() => setShowBatchModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="p-1 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100"
               >
                 <X size={18} />
               </button>
@@ -12883,7 +12883,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   onChange={(e) => setNewBatchVouchersRaw(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[10px] text-fg-muted mt-1">
                   Mendukung pemisah koma (,), titik dua (:), garis tegak (|), atau spasi/tab.
                 </p>
               </div>
@@ -12899,7 +12899,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <button
                   type="submit"
                   disabled={isSubmittingModal}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-fg rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmittingModal ? (
                     <>
@@ -12921,7 +12921,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: TAMBAH VOUCHER KE BATCH TERTENTU */}
       {showAddVoucherModal && selectedBatchForAdd && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200 animate-scale-up">
             <div className="flex items-start justify-between">
               <div>
@@ -12937,7 +12937,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   setShowAddVoucherModal(false);
                   setSelectedBatchForAdd(null);
                 }}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="p-1 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100"
               >
                 <X size={18} />
               </button>
@@ -12976,7 +12976,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-fg rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                 >
                   Tambahkan ke Batch
                 </button>
@@ -12988,7 +12988,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: CETAK SLIP KARTU VOUCHER (PRINT READY / THERMAL / A4) */}
       {showPrintModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:fixed print:inset-0">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:fixed print:inset-0">
           <div className="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] flex flex-col print:max-h-none print:h-auto print:border-none print:shadow-none print:p-0">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100 shrink-0 print:hidden">
               <div>
@@ -13002,7 +13002,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
               <button
                 onClick={() => setShowPrintModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -13039,7 +13039,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setPrintLayout('MODERN_CARD')}
                     className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                       printLayout === 'MODERN_CARD'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-600 text-fg shadow-xs'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -13050,7 +13050,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setPrintLayout('THERMAL')}
                     className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                       printLayout === 'THERMAL'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-600 text-fg shadow-xs'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -13061,7 +13061,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     onClick={() => setPrintLayout('A4_GRID')}
                     className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-all cursor-pointer ${
                       printLayout === 'A4_GRID'
-                        ? 'bg-emerald-600 text-white shadow-xs'
+                        ? 'bg-emerald-600 text-fg shadow-xs'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -13072,7 +13072,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => window.print()}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-fg rounded-xl font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
                   >
                     <Printer size={15} />
                     <span>Cetak Sekarang (Print)</span>
@@ -13139,7 +13139,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             </div>
                           )}
                           <div className="flex-1 min-w-0 text-center">
-                            <span className="text-[9px] font-bold text-slate-400 block uppercase tracking-wider">KODE VOUCHER</span>
+                            <span className="text-[9px] font-bold text-fg-muted block uppercase tracking-wider">KODE VOUCHER</span>
                             <div className="font-mono text-base font-black text-emerald-800 tracking-wider select-all break-all">
                               {v.code}
                             </div>
@@ -13161,7 +13161,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                             <span>SSID: <strong>{settings.wifiHotspotSsid || 'MelatiNet_Warga_Hotspot'}</strong></span>
                             <span>Masa Aktif: <strong>{b.duration || 'Aktif 24 Jam'}</strong></span>
                           </div>
-                          <div className="text-center text-slate-400 font-mono text-[8px] pt-1 border-t border-slate-100">
+                          <div className="text-center text-fg-muted font-mono text-[8px] pt-1 border-t border-slate-100">
                             Portal: {settings.wifiLoginUrl || 'http://hotspot.wayahedigital.id'}
                           </div>
                         </div>
@@ -13275,7 +13275,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: EDIT PRODUK */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div>
@@ -13288,7 +13288,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
               <button
                 onClick={() => setEditingProduct(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -13576,7 +13576,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="submit"
                     disabled={isSubmittingModal}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-fg rounded-xl text-xs font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
                   >
                     {isSubmittingModal ? (
                       <>
@@ -13615,13 +13615,13 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     className="relative w-12 h-12 rounded-2xl flex items-center justify-center shrink-0"
                     style={{ background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)', boxShadow: '0 0 28px rgba(5,150,105,0.45)' }}
                   >
-                    <Wifi size={22} className="text-white" />
+                    <Wifi size={22} className="text-fg" />
                     <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 flex items-center justify-center" style={{ borderColor: '#0F1923' }}>
                       <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                    <h3 className="text-base sm:text-lg font-black text-fg tracking-tight">
                       {wifiProductForm.id ? '✏️  Edit Produk Voucher WiFi' : '➕  Tambah Produk Voucher WiFi'}
                     </h3>
                     <p className="text-[11px] text-emerald-400/70 font-medium mt-0.5">
@@ -13635,7 +13635,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   className="w-9 h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
                   style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
                 >
-                  <X size={16} className="text-slate-400" />
+                  <X size={16} className="text-fg-muted" />
                 </button>
               </div>
             </div>
@@ -13656,12 +13656,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     placeholder="Misal: Voucher Hotspot 24 Jam Premium"
                     value={wifiProductForm.name}
                     onChange={(e) => setWifiProductForm({ ...wifiProductForm, name: e.target.value })}
-                    className="w-full px-4 py-3 rounded-2xl text-sm font-semibold text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-3 rounded-2xl text-sm font-semibold text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
                     style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-400 mb-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-fg-muted mb-1.5">
                     <Globe size={13} />
                     Lokasi / Area Hotspot
                   </label>
@@ -13670,12 +13670,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     placeholder="Misal: Hotspot RW 03 Kelurahan X"
                     value={wifiProductForm.networkLocation}
                     onChange={(e) => setWifiProductForm({ ...wifiProductForm, networkLocation: e.target.value })}
-                    className="w-full px-4 py-2.5 rounded-2xl text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-2.5 rounded-2xl text-sm text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
                     style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
                   />
                 </div>
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-slate-400 mb-1.5">
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-fg-muted mb-1.5">
                     <Wifi size={13} />
                     Provider / ISP (Opsional)
                   </label>
@@ -13684,7 +13684,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     placeholder="Misal: MikroTik RT/RW Net"
                     value={(wifiProductForm as any).provider || ''}
                     onChange={(e) => setWifiProductForm({ ...wifiProductForm, provider: e.target.value } as any)}
-                    className="w-full px-4 py-2.5 rounded-2xl text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                    className="w-full px-4 py-2.5 rounded-2xl text-sm text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
                     style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
                   />
                 </div>
@@ -13700,8 +13700,8 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 onClick={() => setWifiProductForm({ ...wifiProductForm, hasVariants: !wifiProductForm.hasVariants })}
               >
                 <div>
-                  <p className="text-sm font-bold text-white">Mode Multi-Varian</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Aktifkan untuk beberapa pilihan durasi (24 Jam, 7 Hari, 30 Hari)</p>
+                  <p className="text-sm font-bold text-fg">Mode Multi-Varian</p>
+                  <p className="text-[11px] text-fg-muted mt-0.5">Aktifkan untuk beberapa pilihan durasi (24 Jam, 7 Hari, 30 Hari)</p>
                 </div>
                 <div className={`w-12 h-6 rounded-full transition-all duration-300 relative flex-shrink-0 ${wifiProductForm.hasVariants ? 'bg-emerald-500' : 'bg-slate-700'}`}>
                   <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-all duration-300 ${wifiProductForm.hasVariants ? 'left-6' : 'left-0.5'}`} />
@@ -13732,7 +13732,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       </div>
                     </div>
                     <div>
-                      <label className="flex items-center gap-1.5 text-xs font-bold text-slate-400 mb-1.5">
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-fg-muted mb-1.5">
                         <Clock size={13} />
                         Durasi Aktif
                       </label>
@@ -13741,7 +13741,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         placeholder="Misal: 24 Jam"
                         value={wifiProductForm.duration}
                         onChange={(e) => setWifiProductForm({ ...wifiProductForm, duration: e.target.value })}
-                        className="w-full px-4 py-2.5 rounded-2xl text-sm text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                        className="w-full px-4 py-2.5 rounded-2xl text-sm text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
                         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
                       />
                     </div>
@@ -13763,7 +13763,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black ${
                             count > 0
                               ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-slate-800 text-slate-400 border border-slate-700'
+                              : 'bg-slate-800 text-fg-muted border border-ink-700'
                           }`}>
                             {count > 0 ? <CheckCircle2 size={10} /> : <AlertTriangle size={10} />}
                             <span>{count > 0 ? `${count} Kode Siap Jual` : 'Belum ada kode'}</span>
@@ -13772,7 +13772,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                       })()}
                     </div>
                     <div className="px-4 pt-3 pb-1" style={{ background: 'rgba(16,185,129,0.03)' }}>
-                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                      <p className="text-[11px] text-fg-muted leading-relaxed">
                         📋 Paste daftar kode voucher di bawah. <strong className="text-emerald-400">1 kode per baris.</strong> Sistem otomatis memotong 1 kode setiap kali pembeli membayar lunas.
                       </p>
                     </div>
@@ -13796,7 +13796,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               {wifiProductForm.hasVariants && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                    <span className="text-xs font-bold text-fg uppercase tracking-wider flex items-center gap-2">
                       Daftar Varian
                       <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
                         {wifiProductForm.variants.length} Varian
@@ -13805,7 +13805,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                     <button
                       type="button"
                       onClick={handleAddVariantRow}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white cursor-pointer transition-all"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-fg cursor-pointer transition-all"
                       style={{ background: 'linear-gradient(135deg, #059669, #0d9488)', boxShadow: '0 4px 12px rgba(5,150,105,0.3)' }}
                     >
                       <Plus size={13} />
@@ -13837,7 +13837,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                                 count > 0
                                   ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                                  : 'bg-slate-800 text-slate-500 border border-slate-700'
+                                  : 'bg-slate-800 text-slate-500 border border-ink-700'
                               }`}>
                                 {count} Kode
                               </span>
@@ -13854,14 +13854,14 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <div className="p-4 space-y-3">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                               <div>
-                                <label className="text-[10px] font-bold text-slate-400 mb-1 block">Nama Varian *</label>
+                                <label className="text-[10px] font-bold text-fg-muted mb-1 block">Nama Varian *</label>
                                 <input
                                   type="text"
                                   required
                                   placeholder="Misal: 24 Jam Unlimited"
                                   value={v.name}
                                   onChange={(e) => handleUpdateVariantField(v.id, 'name', e.target.value)}
-                                  className="w-full px-3 py-2 rounded-xl text-xs font-semibold text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                                  className="w-full px-3 py-2 rounded-xl text-xs font-semibold text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
                                   style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.09)' }}
                                 />
                               </div>
@@ -13879,19 +13879,19 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                                 />
                               </div>
                               <div>
-                                <label className="text-[10px] font-bold text-slate-400 mb-1 block">Durasi</label>
+                                <label className="text-[10px] font-bold text-fg-muted mb-1 block">Durasi</label>
                                 <input
                                   type="text"
                                   placeholder="Misal: 24 Jam"
                                   value={v.duration || ''}
                                   onChange={(e) => handleUpdateVariantField(v.id, 'duration', e.target.value)}
-                                  className="w-full px-3 py-2 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
+                                  className="w-full px-3 py-2 rounded-xl text-xs text-fg placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all"
                                   style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[10px] font-bold text-slate-400 mb-1 flex items-center gap-1">
+                              <label className="text-[10px] font-bold text-fg-muted mb-1 flex items-center gap-1">
                                 <Ticket size={10} className="text-emerald-400" />
                                 Kode Voucher Varian Ini (1 kode per baris)
                               </label>
@@ -13962,7 +13962,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 <button
                   type="submit"
                   disabled={isSubmittingModal}
-                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-black text-white cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-black text-fg cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                   style={{
                     background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
                     boxShadow: '0 8px 24px -4px rgba(5,150,105,0.4)',
@@ -13988,7 +13988,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: + TAMBAH MANUAL PRODUK DIGIFLAZZ (Sesuai Tombol Screenshot) */}
       {showManualAddModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-2 border-b border-slate-100">
               <div>
@@ -14001,7 +14001,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               </div>
               <button
                 onClick={() => setShowManualAddModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-1 text-fg-muted hover:text-slate-700 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -14210,7 +14210,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#0070F3] hover:bg-blue-600 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer"
+                  className="px-5 py-2 bg-[#0070F3] hover:bg-blue-600 text-fg rounded-xl text-xs font-bold shadow-xs cursor-pointer"
                 >
                   Simpan ke Digiflazz
                 </button>
@@ -14222,11 +14222,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL: RIWAYAT TRANSAKSI PELANGGAN (PENGGUNA / PEMBELI) */}
       {selectedCustomerDetail && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-200">
             <div className="flex items-start justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center text-sm shadow-xs">
+                <div className="w-10 h-10 rounded-full bg-indigo-600 text-fg font-extrabold flex items-center justify-center text-sm shadow-xs">
                   {selectedCustomerDetail.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
@@ -14246,12 +14246,12 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-slate-500 mt-0.5">
                     <span className="flex items-center gap-1 font-mono">
-                      <Phone size={12} className="text-slate-400" />
+                      <Phone size={12} className="text-fg-muted" />
                       {selectedCustomerDetail.phone}
                     </span>
                     {selectedCustomerDetail.email && (
                       <span className="flex items-center gap-1">
-                        <Mail size={12} className="text-slate-400" />
+                        <Mail size={12} className="text-fg-muted" />
                         {selectedCustomerDetail.email}
                       </span>
                     )}
@@ -14262,7 +14262,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
               <button
                 type="button"
                 onClick={() => setSelectedCustomerDetail(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 text-fg-muted hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
               >
                 <X size={18} />
               </button>
@@ -14294,11 +14294,11 @@ ping - Cek Kecepatan Respon Bot`}</pre>
             <div>
               <h4 className="text-xs font-bold text-slate-700 mb-2 flex items-center justify-between">
                 <span>Daftar Transaksi yang Dilakukan ({selectedCustomerDetail.customerOrders.length})</span>
-                <span className="text-[11px] font-normal text-slate-400">Urut dari terbaru</span>
+                <span className="text-[11px] font-normal text-fg-muted">Urut dari terbaru</span>
               </h4>
 
               {selectedCustomerDetail.customerOrders.length === 0 ? (
-                <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-400">
+                <div className="text-center py-8 bg-slate-50 rounded-xl border border-slate-200 text-xs text-fg-muted">
                   Pelanggan ini belum memiliki catatan transaksi pembelian.
                 </div>
               ) : (
@@ -14313,7 +14313,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                           <span className="font-mono font-bold text-indigo-600">
                             {ord.invoiceNumber}
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-fg-muted">
                             {formatDateWIB(ord.createdAt)}
                           </span>
                         </div>
@@ -14323,7 +14323,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                         <div className="flex items-center gap-2">
                           <PaymentStatusBadge status={ord.paymentStatus} />
                           <FulfillmentStatusBadge status={ord.fulfillmentStatus} />
-                          <span className="text-[10px] text-slate-400 capitalize">
+                          <span className="text-[10px] text-fg-muted capitalize">
                             Via {ord.paymentMethod || 'QRIS'}
                           </span>
                         </div>
@@ -14365,7 +14365,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
 
       {/* MODAL EDIT KATALOG LAYANAN (DARI PENGATURAN ADMIN) */}
       {editingAdminCatalog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-900/70 backdrop-blur-sm animate-fadeIn">
           <div className="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-slate-200 space-y-5 text-slate-800 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -14419,7 +14419,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   </div>
 
                   <div className="space-y-2 flex-1">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl cursor-pointer transition-all shadow-xs">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-ink-900 text-fg text-xs font-bold rounded-xl cursor-pointer transition-all shadow-xs">
                       <Upload size={13} />
                       <span>Unggah Foto File</span>
                       <input
@@ -14568,7 +14568,7 @@ ping - Cek Kecepatan Respon Bot`}</pre>
                   <button
                     type="submit"
                     disabled={isSubmittingModal}
-                    className="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white transition-all shadow-md cursor-pointer flex items-center gap-1.5"
+                    className="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-fg transition-all shadow-md cursor-pointer flex items-center gap-1.5"
                   >
                     {isSubmittingModal ? (
                       <>

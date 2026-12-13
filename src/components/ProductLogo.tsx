@@ -102,7 +102,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // TELKOMSEL
     if (pNorm.includes('telkomsel') || pNorm.includes('tsel') || nNorm.includes('telkomsel')) {
       return (
-        <div className="w-full h-full bg-[#E00A1E] flex flex-col items-center justify-center text-white relative overflow-hidden select-none">
+        <div className="w-full h-full bg-[#E00A1E] flex flex-col items-center justify-center text-fg relative overflow-hidden select-none">
           <svg viewBox="0 0 40 40" className="w-[78%] h-[78%]" fill="none">
             <rect width="40" height="40" rx="8" fill="#E00A1E" />
             <path
@@ -149,7 +149,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
       return (
         <div className="w-full h-full bg-[#632276] flex items-center justify-center text-white relative overflow-hidden font-black select-none">
           <div className="flex flex-col items-center justify-center">
-            <span className="text-[11px] tracking-wider text-white font-black uppercase">AXIS</span>
+            <span className="text-[11px] tracking-wider text-fg font-black uppercase">AXIS</span>
             <span className="w-4 h-0.5 bg-[#E6007E] rounded-full mt-0.5" />
           </div>
         </div>
@@ -159,7 +159,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // TRI (3 INDONESIA)
     if (pNorm.includes('tri') || pNorm.includes('three') || nNorm.includes('tri') || nNorm.includes('alwayson')) {
       return (
-        <div className="w-full h-full bg-[#111111] flex items-center justify-center text-white relative overflow-hidden font-black border border-slate-700 select-none">
+        <div className="w-full h-full bg-[#111111] flex items-center justify-center text-fg relative overflow-hidden font-black border border-ink-700 select-none">
           <span className="text-lg sm:text-xl font-black text-[#F8FAFC] tracking-tighter">3</span>
         </div>
       );
@@ -205,7 +205,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // YOUTUBE / YOUTUBE PREMIUM
     if (pNorm.includes('youtube') || nNorm.includes('youtube')) {
       return (
-        <div className="w-full h-full bg-[#FF0000] flex items-center justify-center text-white relative overflow-hidden select-none">
+        <div className="w-full h-full bg-[#FF0000] flex items-center justify-center text-fg relative overflow-hidden select-none">
           <svg viewBox="0 0 24 24" className="w-[68%] h-[68%]" fill="white">
             <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
           </svg>
@@ -216,7 +216,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // DISNEY+ / HOTSTAR
     if (pNorm.includes('disney') || nNorm.includes('disney') || pNorm.includes('hotstar') || nNorm.includes('hotstar')) {
       return (
-        <div className="w-full h-full bg-[#040714] border border-[#113CCF]/40 flex items-center justify-center text-white relative overflow-hidden select-none">
+        <div className="w-full h-full bg-[#040714] border border-[#113CCF]/40 flex items-center justify-center text-fg relative overflow-hidden select-none">
           <svg viewBox="0 0 44 28" className="w-[80%] h-[80%]" fill="none">
             <path d="M5 8c8-7 24-7 34 2" stroke="#00D8FF" strokeWidth="2.8" strokeLinecap="round" />
             <text x="22" y="22" textAnchor="middle" fill="#FFFFFF" fontSize="13" fontWeight="900" fontFamily="sans-serif" letterSpacing="-0.5">
@@ -239,7 +239,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // VIDIO
     if (pNorm.includes('vidio') || nNorm.includes('vidio')) {
       return (
-        <div className="w-full h-full bg-[#EE2737] flex items-center justify-center text-white relative select-none">
+        <div className="w-full h-full bg-[#EE2737] flex items-center justify-center text-fg relative select-none">
           <svg viewBox="0 0 24 24" className="w-[65%] h-[65%]" fill="white">
             <path d="M4 4l8 16 8-16h-4.5l-3.5 8.5L8.5 4H4z" />
           </svg>
@@ -362,10 +362,10 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
         <div className="w-full h-full bg-[#58CC02] flex flex-col items-center justify-center text-white select-none">
           <div className="flex items-center gap-1">
             <div className="w-2.5 h-2.5 rounded-full bg-white flex items-center justify-center">
-              <div className="w-1.2 h-1.2 rounded-full bg-slate-900" />
+              <div className="w-1.2 h-1.2 rounded-full bg-ink-900" />
             </div>
             <div className="w-2.5 h-2.5 rounded-full bg-white flex items-center justify-center">
-              <div className="w-1.2 h-1.2 rounded-full bg-slate-900" />
+              <div className="w-1.2 h-1.2 rounded-full bg-ink-900" />
             </div>
           </div>
           <div className="w-2.5 h-1.2 bg-[#FF9600] rounded-b-full mt-0.5" />
@@ -407,7 +407,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // CLOUVIA
     if (pNorm.includes('clouvia') || nNorm.includes('clouvia')) {
       return (
-        <div className="w-full h-full bg-gradient-to-tr from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-white select-none font-bold">
+        <div className="w-full h-full bg-gradient-to-tr from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-fg select-none font-bold">
           <span className="text-xs sm:text-sm font-black tracking-tight">AI</span>
         </div>
       );
@@ -493,7 +493,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // FREE FIRE
     if (pNorm.includes('free fire') || pNorm.includes('ff') || nNorm.includes('free fire')) {
       return (
-        <div className="w-full h-full bg-gradient-to-br from-[#E65100] via-[#C85A32] to-[#B71C1C] flex flex-col items-center justify-center text-white relative overflow-hidden shadow-xs select-none">
+        <div className="w-full h-full bg-gradient-to-br from-[#E65100] via-[#C85A32] to-[#B71C1C] flex flex-col items-center justify-center text-fg relative overflow-hidden shadow-xs select-none">
           <Zap size={14} className="text-[#FFD000] fill-[#FFD000]" />
           <span className="text-[8px] font-black tracking-tighter text-white">FF</span>
         </div>
@@ -515,7 +515,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // GENSHIN IMPACT
     if (pNorm.includes('genshin') || nNorm.includes('genshin') || nNorm.includes('welkin')) {
       return (
-        <div className="w-full h-full bg-gradient-to-tr from-[#1A2A6C] via-[#B21F1F] to-[#FDBB2D] flex items-center justify-center text-white relative overflow-hidden select-none">
+        <div className="w-full h-full bg-gradient-to-tr from-[#1A2A6C] via-[#B21F1F] to-[#FDBB2D] flex items-center justify-center text-fg relative overflow-hidden select-none">
           <Sparkles size={16} className="text-[#FFE259]" />
         </div>
       );
@@ -535,7 +535,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // STEAM WALLET
     if (pNorm.includes('steam') || nNorm.includes('steam')) {
       return (
-        <div className="w-full h-full bg-gradient-to-b from-[#171A21] to-[#1B2838] flex items-center justify-center text-white relative overflow-hidden border border-[#1E293B] select-none">
+        <div className="w-full h-full bg-gradient-to-b from-[#171A21] to-[#1B2838] flex items-center justify-center text-fg relative overflow-hidden border border-ink-700 select-none">
           <svg viewBox="0 0 24 24" className="w-[68%] h-[68%]" fill="currentColor">
             <path d="M12 0C5.373 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.24-.099.576-.237.954-.396l-2.73-3.957a3.003 3.003 0 0 1-.431-1.534c0-1.657 1.343-3 3-3 .171 0 .338.016.501.045l3.298-4.78a5.006 5.006 0 1 1 7.201 5.435l-4.78 3.298c.029.163.045.33.045.501 0 1.657-1.343 3-3 3-.387 0-.75-.075-1.085-.209L7.02 23.824C8.61 23.94 10.285 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/>
           </svg>
@@ -546,7 +546,7 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
     // ROBLOX
     if (pNorm.includes('roblox') || nNorm.includes('roblox')) {
       return (
-        <div className="w-full h-full bg-[#181818] border border-[#555] flex items-center justify-center text-white relative overflow-hidden select-none">
+        <div className="w-full h-full bg-[#181818] border border-[#555] flex items-center justify-center text-fg relative overflow-hidden select-none">
           <div className="w-4 h-4 bg-white rotate-12 flex items-center justify-center">
             <div className="w-1.5 h-1.5 bg-[#181818]" />
           </div>
@@ -567,8 +567,8 @@ export const ProductLogo: React.FC<ProductLogoProps> = ({
         : 'from-[#F59E0B] to-[#9E6F27]';
 
       return (
-        <div className={`w-full h-full bg-gradient-to-br ${bgGrad} flex flex-col items-center justify-center text-white relative overflow-hidden select-none`}>
-          <Radio size={16} className="text-white drop-shadow-xs" />
+        <div className={`w-full h-full bg-gradient-to-br ${bgGrad} flex flex-col items-center justify-center text-fg relative overflow-hidden select-none`}>
+          <Radio size={16} className="text-fg drop-shadow-xs" />
           <span className="text-[7px] font-extrabold uppercase tracking-tighter leading-none mt-0.5">WIFI</span>
         </div>
       );

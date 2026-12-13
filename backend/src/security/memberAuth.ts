@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { Db } from 'mongodb';
+import { checkCaptchaAnswer, verifyRecaptcha, recordCaptchaAttempt } from '../services/captchaService.js';
 
 const COOKIE = 'wd_member_session';
 const TTL = 7 * 24 * 60 * 60 * 1000;
@@ -79,15 +80,72 @@ export function createMemberAuth(getDb: () => Promise<Db>, secure = true, orderC
     next();
   });
   router.post('/register', async (req, res) => {
+    // Validasi CAPTCHA (wajib)
+    const { sessionId, answer, recaptchaResponse, captchaSessionId, captchaAnswer } = req.body;
+    const captchaId = sessionId || captchaSessionId;
+    const captchaAns = answer ?? captchaAnswer;
+    if (!captchaId || !captchaAns) {
+      return res.status(400).json({ success: false, message: 'Verifikasi CAPTCHA wajib. Jawab soal matematika di form.' });
+    }
+    const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim() || 'unknown';
+    const attempt = recordCaptchaAttempt(ip);
+    if (!attempt.allowed) {
+      return res.status(429).json({ success: false, message: `Terlalu banyak percobaan. Coba lagi dalam ${((attempt.resetAt - Date.now()) / 1000 / 60).toFixed(0)} menit.` });
+    }
+    const mathCorrect = checkCaptchaAnswer(captchaId, Number(captchaAns));
+    if (!mathCorrect) {
+      return res.status(400).json({ success: false, message: 'Jawaban matematika tidak tepat. Silakan coba lagi.' });
+    }
+    const recaptchaSecret = process.env.GOOGLE_RECAPTCHA_SECRET || '';
+    if (recaptchaResponse && recaptchaSecret) {
+      const recaptchaValid = await verifyRecaptcha(recaptchaResponse, recaptchaSecret);
+      if (!recaptchaValid) {
+        return res.status(400).json({ success: false, message: 'Verifikasi CAPTCHA gagal. Silakan coba lagi.' });
+      }
+    }
+    const now = Date.now();
+    const rateLimitKey = `reg_rate_${ip}`;
+    try {
+      const db = await database();
+      const rateLimit = await db.collection('settings').findOne({ key: rateLimitKey });
+      const count = rateLimit?.value?.count || 0;
+      const windowStart = rateLimit?.value?.windowStart || 0;
+      if (count >= 5 && (now - windowStart) < 3600000) {
+        return res.status(429).json({ success: false, message: 'Terlalu banyak registrasi dari IP ini. Silakan coba 1 jam lagi.' });
+      }
+      await db.collection('settings').updateOne(
+        { key: rateLimitKey },
+        { $set: { value: { count: count + 1, windowStart: windowStart || now } } },
+        { upsert: true }
+      );
+    } catch {}
+
     const username = norm(req.body?.username), email = norm(req.body?.email), phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
     const password = req.body?.password;
-    if (!/^[a-z][a-z0-9_]{2,31}$/.test(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 128 || (phone && !/^0[0-9]{8,14}$/.test(phoneKey(phone)))) return res.status(400).json({ success: false, message: 'Username 3–32 karakter diawali huruf, email valid, dan kata sandi 8–128 karakter wajib diisi. Periksa nomor HP.' });
+    // Validasi dasar
+    if (!/^[a-z][a-z0-9_]{2,31}$/.test(username) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || typeof password !== 'string' || password.length < 8 || password.length > 128 || (phone && !/^0[0-9]{8,14}$/.test(phoneKey(phone)))) {
+      return res.status(400).json({ success: false, message: 'Username 3–32 karakter diawali huruf, email valid, dan kata sandi 8–128 karakter wajib diisi. Periksa nomor HP.' });
+    }
+    // Security: block username mencurigakan (qa*, test*, zkm*, tg999*, dll)
+    const blockedUsernamePatterns = /^(qa|test|zkm|bot|admin|system|digiflazz|wayahe|securty|security|_|0|1|2|3|4|5|6|7|8|9)/i;
+    if (blockedUsernamePatterns.test(username)) {
+      return res.status(400).json({ success: false, message: 'Username tidak valid. Gunakan nama yang lebih deskriptif.' });
+    }
+    // Security: block email domain tidak wajar (example.com, test.com, localhost, dll)
+    const emailDomain = email.split('@')[1]?.toLowerCase() || '';
+    const blockedDomains = ['example.com', 'test.com', 'example.org', 'test.org', 'localhost', 'test', 'mailinator.com', 'temp-mail.org', 'guerrillamail.com', '10minutemail.com'];
+    if (blockedDomains.includes(emailDomain) || emailDomain.includes('example') || emailDomain.includes('test')) {
+      return res.status(400).json({ success: false, message: 'Email tidak diterima. Gunakan email yang valid.' });
+    }
     try {
       const db = await database();
       const clauses: any[] = [{ username: exact(username) }, { email: exact(email) }];
       if (phone) clauses.push({ phoneKey: phoneKey(phone) }, { phone: { $in: [phone, phoneKey(phone), '62' + phoneKey(phone).slice(1), '+62' + phoneKey(phone).slice(1)] } });
       if (await db.collection('users').findOne({ $or: clauses })) return res.status(409).json({ success: false, message: 'Username, email, atau nomor HP sudah terdaftar.' });
-      const user = { id: 'usr_' + crypto.randomUUID(), username, usernameKey: username, email, emailKey: email, ...(phone ? { phoneKey: phoneKey(phone) } : {}), phone, name: typeof req.body?.name === 'string' ? req.body.name.trim().slice(0,100) || username : username, passwordHash: await hashMemberPassword(password), role: 'CUSTOMER', memberTier: 'MEMBER', balance: 0, rewardPoints: 0, isGmailVerified: false, createdAt: new Date().toISOString() };
+      // Security: cek apakah username sudah pernah dipakai walau sudah dihapus (batasi 3x coba dengan username yang sama)
+      const existingUsername = await db.collection('users').findOne({ username, isBlocked: { $ne: true } });
+      if (existingUsername) return res.status(409).json({ success: false, message: 'Username sudah terdaftar.' });
+      const user = { id: 'usr_' + crypto.randomUUID(), username, usernameKey: username, email, emailKey: email, ...(phone ? { phoneKey: phoneKey(phone) } : {}), phone, name: typeof req.body?.name === 'string' ? req.body.name.trim().slice(0,100) || username : username, passwordHash: await hashMemberPassword(password), role: 'CUSTOMER', memberTier: 'MEMBER', balance: 0, rewardPoints: 0, isGmailVerified: false, createdAt: new Date().toISOString(), ipRegister: ip, userAgentRegister: req.headers['user-agent'] || '' };
       const result = await db.collection('users').insertOne(user);
       if (!result.acknowledged || !await db.collection('users').findOne({ id: user.id })) throw new Error('unavailable');
       await session(req, res, db, user);

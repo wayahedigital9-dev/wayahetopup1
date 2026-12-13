@@ -177,7 +177,7 @@ export function AdminRealtimeRevenueCards({
           </h3>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
-          <Clock size={12} className="text-slate-400" />
+          <Clock size={12} className="text-fg-muted" />
           <span>
             Update: {lastUpdated ? lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Menghubungkan...'}
           </span>
@@ -212,7 +212,7 @@ export function AdminRealtimeRevenueCards({
                 type="button"
                 onClick={() => fetchBalance(true)}
                 disabled={isRefreshingBalance}
-                className="text-slate-400 hover:text-emerald-600 transition-colors p-0.5 rounded cursor-pointer"
+                className="text-fg-muted hover:text-emerald-600 transition-colors p-0.5 rounded cursor-pointer"
                 title="Cek Saldo Realtime"
               >
                 <RefreshCw size={13} className={isRefreshingBalance ? 'animate-spin text-emerald-600' : ''} />
@@ -237,7 +237,7 @@ export function AdminRealtimeRevenueCards({
                   }
                 </span>
                 {balance !== null && balance > 0 && (
-                  <span className="text-[11px] font-bold text-slate-400">
+                  <span className="text-[11px] font-bold text-fg-muted">
                     ({formatRupiah(balance)})
                   </span>
                 )}
@@ -259,7 +259,7 @@ export function AdminRealtimeRevenueCards({
 
           {/* Footer Status Information */}
           <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px]">
-            <span className="text-slate-400">
+            <span className="text-fg-muted">
               Status Server:
             </span>
             <span className={`font-bold flex items-center gap-1 ${
@@ -299,7 +299,7 @@ export function AdminRealtimeRevenueCards({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-slate-400">
+          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-fg-muted">
             <span>H2H Otomatis Server</span>
             <span className="text-teal-600 font-bold">Auto Fulfill</span>
           </div>
@@ -331,7 +331,7 @@ export function AdminRealtimeRevenueCards({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-slate-400">
+          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-fg-muted">
             <span>WiFi Hotspot RT/RW Net</span>
             <span className="text-indigo-600 font-bold">Instant Code</span>
           </div>
@@ -363,7 +363,7 @@ export function AdminRealtimeRevenueCards({
             </div>
           </div>
 
-          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-slate-400">
+          <div className="border-t border-slate-100 pt-2 flex items-center justify-between text-[10px] text-fg-muted">
             <span>Paket Data & Pulsa All Op</span>
             <span className="text-sky-600 font-bold">Realtime</span>
           </div>
@@ -373,7 +373,7 @@ export function AdminRealtimeRevenueCards({
 
       {/* QUICK DEPOSIT / ISI ULANG MODAL DIALOG */}
       {showDepositModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-ink-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -388,7 +388,7 @@ export function AdminRealtimeRevenueCards({
               <button
                 type="button"
                 onClick={() => setShowDepositModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                className="text-fg-muted hover:text-slate-600 p-1 rounded-lg"
               >
                 ✕
               </button>
@@ -427,7 +427,7 @@ export function AdminRealtimeRevenueCards({
                 href="https://member.digiflazz.com/deposit"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
+                className="flex-1 py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-fg font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20 transition-all cursor-pointer"
               >
                 <span>Buka Web Digiflazz</span>
                 <ExternalLink size={14} />

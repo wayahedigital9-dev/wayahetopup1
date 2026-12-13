@@ -317,7 +317,7 @@ export function CheckoutPage({
                 </p>
                 {product.duration && (
                   <div className="flex items-center gap-1 text-xs text-slate-600 mt-2">
-                    <Clock size={13} className="text-slate-400" />
+                    <Clock size={13} className="text-fg-muted" />
                     <span>Durasi: {product.duration}</span>
                   </div>
                 )}
@@ -346,7 +346,7 @@ export function CheckoutPage({
                 {formatRupiah(baseProductPrice)}
               </span>
               {product.categoryId === 'smm' && (
-                <span className="text-[10px] text-slate-400 block">
+                <span className="text-[10px] text-fg-muted block">
                   ({formatRupiah(effectiveSellingRate)} / 1.000)
                 </span>
               )}
@@ -531,7 +531,7 @@ export function CheckoutPage({
                     onChange={(e) => setSmmQty(parseInt(e.target.value, 10) || 0)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono font-bold text-sm text-black bg-white"
                   />
-                  <span className="absolute right-3.5 top-2.5 text-xs text-slate-400 font-semibold">
+                  <span className="absolute right-3.5 top-2.5 text-xs text-fg-muted font-semibold">
                     unit
                   </span>
                 </div>
@@ -640,7 +640,7 @@ export function CheckoutPage({
             <button
               type="button"
               onClick={() => handleApplyPromo()}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors shrink-0"
+              className="px-4 py-2 bg-ink-900 hover:bg-ink-800 text-fg rounded-xl text-xs font-bold transition-colors shrink-0"
             >
               Terapkan
             </button>
@@ -696,7 +696,7 @@ export function CheckoutPage({
           <div className="pt-3 border-t border-slate-200 flex justify-between items-baseline">
             <div>
               <span className="text-xs font-bold text-slate-500 block">Total Tagihan</span>
-              <span className="text-xs text-slate-400">Termasuk PPN jika berlaku</span>
+              <span className="text-xs text-fg-muted">Termasuk PPN jika berlaku</span>
             </div>
             <span className="text-2xl font-extrabold text-indigo-600">
               {formatRupiah(grandTotal)}
@@ -705,17 +705,17 @@ export function CheckoutPage({
         </div>
 
         {/* 5. Pilihan Metode Pembayaran (QRIS / Virtual Account) */}
-        <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-sm space-y-3">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="bg-ink-900 text-fg rounded-2xl p-4 sm:p-5 border border-ink-700 shadow-sm space-y-3">
+          <div className="flex items-center justify-between pb-3 border-b border-ink-700">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
                 <QrCode size={20} />
               </div>
               <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
                   Metode Pembayaran
                 </h3>
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold text-fg">
                   {paymentChannel === 'qris'
                     ? 'QRIS Dinamis (Qiospay)'
                     : `Virtual Account ${channels.find((c) => c.id === paymentChannel)?.bankName || ''}`.trim()}
@@ -729,12 +729,12 @@ export function CheckoutPage({
             <button
               type="button"
               onClick={() => setPaymentChannel('qris')}
-              className={`w-full text-left px-3.5 py-2.5 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${paymentChannel === 'qris' ? 'bg-teal-500/15 border-teal-500/50' : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'}`}
+              className={`w-full text-left px-3.5 py-2.5 rounded-xl border flex items-center gap-3 transition-all cursor-pointer ${paymentChannel === 'qris' ? 'bg-teal-500/15 border-teal-500/50' : 'bg-slate-950/60 border-ink-700 hover:border-slate-700'}`}
             >
               <QrCode size={18} className={paymentChannel === 'qris' ? 'text-teal-400' : 'text-slate-500'} />
               <span className="flex-1">
-                <span className="block text-sm font-bold text-white">QRIS Dinamis</span>
-                <span className="block text-[11px] text-slate-400">Scan lewat m-Banking / e-wallet apa pun</span>
+                <span className="block text-sm font-bold text-fg">QRIS Dinamis</span>
+                <span className="block text-[11px] text-fg-muted">Scan lewat m-Banking / e-wallet apa pun</span>
               </span>
               {paymentChannel === 'qris' && <Check size={16} className="text-teal-400" />}
             </button>
@@ -750,12 +750,12 @@ export function CheckoutPage({
                   disabled={disabled}
                   onClick={() => !disabled && setPaymentChannel(c.id)}
                   title={disabled ? (c.unavailableReason || 'Belum tersedia') : ''}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border flex items-center gap-3 transition-all ${disabled ? 'opacity-45 cursor-not-allowed bg-slate-950/40 border-slate-800' : active ? 'bg-indigo-500/15 border-indigo-500/50 cursor-pointer' : 'bg-slate-950/60 border-slate-800 hover:border-slate-700 cursor-pointer'}`}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border flex items-center gap-3 transition-all ${disabled ? 'opacity-45 cursor-not-allowed bg-slate-950/40 border-ink-700' : active ? 'bg-indigo-500/15 border-indigo-500/50 cursor-pointer' : 'bg-slate-950/60 border-ink-700 hover:border-slate-700 cursor-pointer'}`}
                 >
                   <CreditCard size={18} className={active ? 'text-indigo-400' : 'text-slate-500'} />
                   <span className="flex-1">
-                    <span className="block text-sm font-bold text-white">{c.label}</span>
-                    <span className="block text-[11px] text-slate-400">
+                    <span className="block text-sm font-bold text-fg">{c.label}</span>
+                    <span className="block text-[11px] text-fg-muted">
                       {disabled ? (c.unavailableReason || 'Belum tersedia') : 'Nomor VA unik untuk pesanan ini'}
                     </span>
                   </span>
@@ -765,7 +765,7 @@ export function CheckoutPage({
             })}
           </div>
 
-          <p className="text-xs text-slate-400 leading-relaxed">
+          <p className="text-xs text-fg-muted leading-relaxed">
             {paymentChannel === 'qris'
               ? 'Barcode QRIS nominal dinamis muncul otomatis setelah klik tombol bayar. Kompatibel dengan semua aplikasi mobile banking (BCA, Mandiri, BRI, BNI) & e-wallet (GoPay, OVO, Dana, ShopeePay).'
               : 'Nomor Virtual Account dibuat khusus untuk pesanan ini. Biaya admin mengikuti ketentuan bank penerbit sesuai respons gateway.'}
@@ -827,7 +827,7 @@ export function CheckoutPage({
           )}
         </button>
 
-        <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
+        <div className="flex items-center justify-center gap-2 text-[11px] text-fg-muted">
           <ShieldCheck size={14} className="text-[#84A951]" />
           <span>Transaksi aman dan terverifikasi otomatis 24 jam</span>
         </div>

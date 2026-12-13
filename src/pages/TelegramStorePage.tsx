@@ -338,17 +338,17 @@ export function TelegramStorePage({
   return (
     <div className="min-h-screen bg-bg text-fg font-sans pb-24 pb-safe selection:bg-gold-500 selection:text-ink-950">
       {/* 1. TOP HEADER BRANDING */}
-      <header className="sticky top-0 z-30 bg-[#0A0F1D]/90 backdrop-blur-md border-b border-white/[0.08] px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 bg-ink-950/90 backdrop-blur-md border-b border-ink-700/80 px-4 py-3 sm:px-6">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-300 p-0.5 flex items-center justify-center shadow-lg shadow-amber-500/20">
-              <div className="w-full h-full bg-[#0A0E17] rounded-[10px] flex items-center justify-center">
+              <div className="w-full h-full bg-ink-950 rounded-[10px] flex items-center justify-center">
                 <Bot size={18} className="text-amber-400" />
               </div>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-tight text-white">WayaheDigital</span>
+                <span className="font-extrabold text-sm tracking-tight text-fg">WayaheDigital</span>
                 <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
                   Telegram Store
                 </span>
@@ -375,7 +375,7 @@ export function TelegramStorePage({
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
                 Official Telegram Mini App
               </span>
-              <h1 className="text-base sm:text-lg font-black text-white mt-0.5">
+              <h1 className="text-base sm:text-lg font-black text-fg mt-0.5">
                 Halo, {tgUser?.first_name || 'Sobat Wayahe'}! 👋
               </h1>
               <p className="text-xs text-slate-300 mt-1 max-w-md">
@@ -386,7 +386,7 @@ export function TelegramStorePage({
               <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                 ⚡ Proses 1-3 Detik
               </span>
-              <span className="text-[10px] text-slate-400">Garansi Penuh 100%</span>
+              <span className="text-[10px] text-fg-muted">Garansi Penuh 100%</span>
             </div>
           </div>
         </div>
@@ -395,19 +395,19 @@ export function TelegramStorePage({
       {/* 3. SEARCH BAR */}
       <div className="max-w-4xl mx-auto px-4 pt-4 sm:px-6">
         <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" size={16} />
           <input
             type="text"
             placeholder="Cari Mobile Legends, Netflix, Pulsa Telkomsel, dll..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#0F1626] border border-white/[0.08] text-xs font-semibold text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-ink-900 border border-ink-700/80 text-xs font-semibold text-fg placeholder-text-fg-muted focus:outline-none focus:border-amber-400 transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg"
             >
               <X size={14} />
             </button>
@@ -431,7 +431,7 @@ export function TelegramStorePage({
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 border flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md shadow-amber-500/20'
-                    : 'bg-[#0E1526] text-slate-400 border-white/[0.08] hover:text-white hover:bg-slate-800'
+                    : 'bg-ink-900 text-fg-muted border-ink-700/80 hover:text-fg hover:bg-slate-800'
                 }`}
               >
                 <span>{c.label}</span>
@@ -497,7 +497,7 @@ export function TelegramStorePage({
                       }}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
                         cellRange === r.code
-                          ? 'bg-violet-500 text-white border-violet-500'
+                          ? 'bg-violet-500 text-fg border-violet-500'
                           : 'bg-ink-800 text-fg-muted border-ink-700'
                       }`}
                     >
@@ -577,17 +577,17 @@ export function TelegramStorePage({
         ) : (
         <>
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+          <span className="text-xs font-bold text-fg-muted uppercase tracking-wider">
             {filteredProducts.length} Produk Tersedia
           </span>
           <span className="text-[11px] text-amber-400 font-medium">Auto Order Kilat</span>
         </div>
 
         {filteredProducts.length === 0 ? (
-          <div className="py-12 text-center rounded-2xl bg-[#0E1526]/50 border border-white/[0.08] p-6">
+          <div className="py-12 text-center rounded-2xl bg-ink-900/50 border border-ink-700/80 p-6">
             <Sparkles className="mx-auto text-amber-400 w-8 h-8 mb-2 opacity-60" />
-            <h3 className="font-bold text-sm text-white">Produk tidak ditemukan</h3>
-            <p className="text-xs text-slate-400 mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
+            <h3 className="font-bold text-sm text-fg">Produk tidak ditemukan</h3>
+            <p className="text-xs text-fg-muted mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -603,12 +603,12 @@ export function TelegramStorePage({
                   whileHover={{ y: -3 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => handleOpenProduct(p)}
-                  className="rounded-2xl bg-gradient-to-b from-[#111827] to-[#0A0D15] border border-white/[0.08] hover:border-amber-400/50 p-3.5 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg hover:shadow-amber-500/10 group"
+                  className="rounded-2xl bg-gradient-to-b from-ink-900 to-ink-950 border border-ink-700/80 hover:border-amber-400/50 p-3.5 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-lg hover:shadow-amber-500/10 group"
                 >
                   <div>
                     {/* Top Row: Logo & Stock */}
                     <div className="flex items-start justify-between gap-2 mb-2.5">
-                      <div className="w-11 h-11 rounded-xl bg-slate-900 border border-white/[0.1] overflow-hidden flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-ink-900 border border-ink-700/100 overflow-hidden flex items-center justify-center shrink-0">
                         <ProductLogo
                           provider={p.provider}
                           name={p.name}
@@ -631,18 +631,18 @@ export function TelegramStorePage({
                       {p.provider}
                     </span>
 
-                    <h3 className="font-bold text-xs sm:text-sm text-white group-hover:text-amber-400 transition-colors line-clamp-1 mt-0.5">
+                    <h3 className="font-bold text-xs sm:text-sm text-fg group-hover:text-amber-400 transition-colors line-clamp-1 mt-0.5">
                       {p.name}
                     </h3>
 
-                    <p className="text-[10px] text-slate-400 line-clamp-1 mt-1">
+                    <p className="text-[10px] text-fg-muted line-clamp-1 mt-1">
                       {p.duration || 'Proses Instan'}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2 border-t border-white/[0.06] flex items-center justify-between">
+                  <div className="mt-3 pt-2 border-t border-ink-700/60 flex items-center justify-between">
                     <div>
-                      <span className="text-[9px] text-slate-400 block">Mulai</span>
+                      <span className="text-[9px] text-fg-muted block">Mulai</span>
                       <span className="text-xs sm:text-sm font-black text-amber-400">
                         {formatRupiah(minPrice)}
                       </span>
@@ -672,12 +672,12 @@ export function TelegramStorePage({
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="w-full max-w-lg bg-[#0E1526] rounded-t-3xl sm:rounded-3xl border border-white/[0.1] p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl"
+              className="w-full max-w-lg bg-ink-900 rounded-t-3xl sm:rounded-3xl border border-ink-700/100 p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl"
             >
               {/* Modal Header */}
-              <div className="flex items-start justify-between pb-3 border-b border-white/[0.08]">
+              <div className="flex items-start justify-between pb-3 border-b border-ink-700/80">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-slate-900 border border-white/[0.1] overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-xl bg-ink-900 border border-ink-700/100 overflow-hidden flex items-center justify-center shrink-0">
                     <ProductLogo
                       provider={selectedProduct.provider}
                       name={selectedProduct.name}
@@ -691,7 +691,7 @@ export function TelegramStorePage({
                     <span className="text-[10px] font-extrabold uppercase text-amber-500">
                       {selectedProduct.provider}
                     </span>
-                    <h2 className="text-sm sm:text-base font-extrabold text-white">
+                    <h2 className="text-sm sm:text-base font-extrabold text-fg">
                       {selectedProduct.name}
                     </h2>
                     <span className="text-xs font-bold text-amber-400">
@@ -707,7 +707,7 @@ export function TelegramStorePage({
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
-                  className="w-8 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center text-slate-400 hover:text-white"
+                  className="w-8 h-8 rounded-full bg-ink-700/50 hover:bg-ink-700/100 flex items-center justify-center text-fg-muted hover:text-fg"
                 >
                   <X size={16} />
                 </button>
@@ -729,12 +729,12 @@ export function TelegramStorePage({
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-xs text-slate-400 block">Total Pembayaran:</span>
+                    <span className="text-xs text-fg-muted block">Total Pembayaran:</span>
                     <span className="text-xl font-black text-amber-400">
                       {formatRupiah(activeInvoice.order.totalAmount)}
                     </span>
-                    <p className="text-[11px] text-slate-400">
-                      Invoice: <code className="text-white font-mono">{activeInvoice.order.invoiceNumber}</code>
+                    <p className="text-[11px] text-fg-muted">
+                      Invoice: <code className="text-fg font-mono">{activeInvoice.order.invoiceNumber}</code>
                     </p>
                   </div>
 
@@ -783,8 +783,8 @@ export function TelegramStorePage({
                               }}
                               className={`p-2.5 rounded-xl border text-left transition-all ${
                                 isSel
-                                  ? 'border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/40'
-                                  : 'border-white/[0.08] bg-[#0A0E17] text-slate-400 hover:border-amber-500/40'
+                                  ? 'border-amber-400 bg-amber-500/15 text-fg ring-1 ring-amber-400/40'
+                                  : 'border-ink-700/80 bg-ink-950 text-fg-muted hover:border-amber-500/40'
                               }`}
                             >
                               <span className="text-xs font-bold block truncate">{v.name}</span>
@@ -820,7 +820,7 @@ export function TelegramStorePage({
                       }
                       value={destinationTarget}
                       onChange={(e) => setDestinationTarget(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-white/[0.1] text-xs font-bold text-white focus:outline-none focus:border-amber-400"
+                      className="w-full px-4 py-3 rounded-xl bg-ink-900 border border-ink-700/100 text-xs font-bold text-fg focus:outline-none focus:border-amber-400"
                     />
                   </div>
 

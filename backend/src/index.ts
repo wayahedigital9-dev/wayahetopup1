@@ -30,6 +30,8 @@ import { ngrokService } from './services/ngrok.js';
 import { mongoDbService } from './services/mongodbService.js';
 import { supabaseService, sanitizeSupabaseUrl } from './services/supabaseService.js';
 import { mergeSettings } from './services/settingsMerge.js';
+import { sendOTPEmail, clearEmailCooldown } from './services/emailService.js';
+import { isOAuthConfigured, getAuthUrl, verifyCode, resolveGoogleUser } from './services/oauthService.js';
 import { createPaymentSession, detectActiveGateway, logGatewayStatus, listPaymentChannels } from './services/paymentRouter.js';
 import { pushNotificationService } from './services/pushNotificationService.js';
 import { outboundIpService } from './services/outboundIpService.js';
@@ -161,6 +163,186 @@ app.get('/api/products', async (req: Request, res: Response) => {
     res.json({ success: true, data: products });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// 1b. MATH CAPTCHA - Generate random math question for registration form
+import { generateMathCaptcha, checkCaptchaAnswer, verifyRecaptcha, canSendOTP, generateOTP, verifyOTP, recordCaptchaAttempt } from './services/captchaService.js';
+app.get('/api/captcha', (req: Request, res: Response) => {
+  const result = generateMathCaptcha();
+  res.json({ success: true, data: result });
+});
+
+// 1c. CAPTCHA VERIFICATION (math + optional reCAPTCHA)
+app.post('/api/captcha/verify', async (req: Request, res: Response) => {
+  try {
+    const { sessionId, answer, recaptchaResponse } = req.body;
+    const ip = (req.headers['x-forwarded-for'] || req.ip || '').toString().split(',')[0].trim() || 'unknown';
+    const attempt = recordCaptchaAttempt(ip);
+    if (!attempt.allowed) {
+      return res.status(429).json({ success: false, message: `Terlalu banyak percobaan. Coba lagi dalam ${((attempt.resetAt - Date.now()) / 1000 / 60).toFixed(0)} menit.` });
+    }
+    // Verify reCAPTCHA FIRST if provided (pra check - kalau gagal, langsung reject)
+    const recaptchaSecret = process.env.GOOGLE_RECAPTCHA_SECRET || '';
+    if (recaptchaResponse && recaptchaSecret) {
+      const recaptchaValid = await verifyRecaptcha(recaptchaResponse, recaptchaSecret);
+      if (!recaptchaValid) {
+        return res.json({ success: false, message: 'Verifikasi CAPTCHA Google gagal. Coba lagi.', recaptchaValid: false });
+      }
+      // reCAPTCHA valid - lewati math captcha (tidak perlu jawab soal)
+      return res.json({ success: true, message: 'CAPTCHA berhasil diverifikasi.' });
+    }
+    // Fallback ke math CAPTCHA (reja: reCAPTCHA belum terkonfigurasi)
+    const mathCorrect = checkCaptchaAnswer(sessionId, Number(answer));
+    if (!mathCorrect) {
+      return res.json({ success: false, message: 'Jawaban matematika tidak tepat.', mathCorrect: false });
+    }
+    res.json({ success: true, message: 'CAPTCHA berhasil diverifikasi.' });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// 1d. OTP - Kirim kode OTP ke email (untuk verifikasi Gmail)
+app.post('/api/auth/send-otp', async (req: Request, res: Response) => {
+  try {
+    const { email, purpose } = req.body;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ success: false, message: 'Email tidak valid.' });
+    }
+    const otpLimit = canSendOTP(email);
+    if (!otpLimit.allowed) {
+      return res.status(429).json({ success: false, message: `Terlalu banyak permintaan. Coba lagi dalam 1 jam. (${otpLimit.remaining} tersisa)` });
+    }
+    const code = generateOTP(email);
+    const result = await sendOTPEmail({ email, code, purpose });
+    if (!result.ok) {
+      return res.status(500).json({ success: false, message: result.message });
+    }
+    res.json({ success: true, message: result.message, otpSent: true });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// 1e. OTP VERIFICATION - Verifikasi kode OTP
+app.post('/api/auth/verify-otp', async (req: Request, res: Response) => {
+  try {
+    const { email, code } = req.body;
+    if (!email || !code) {
+      return res.status(400).json({ success: false, message: 'Email dan kode OTP wajib diisi.' });
+    }
+    const valid = verifyOTP(email, String(code));
+    if (!valid) {
+      return res.json({ success: false, message: 'Kode OTP tidak valid atau sudah expired.' });
+    }
+    res.json({ success: true, message: 'OTP berhasil diverifikasi. Akun Anda terverifikasi.' });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// 1f. GOOGLE OAUTH - Redirect ke Google Consent Screen
+app.get('/api/auth/google', async (req: Request, res: Response) => {
+  try {
+    if (!isOAuthConfigured()) {
+      return res.status(503).json({ success: false, message: 'Fitur login Google belum dikonfigurasi oleh admin.' });
+    }
+    const nonce = crypto.randomBytes(16).toString('hex');
+    const state = nonce + '|' + (req.query.email as string || '');
+    const authUrl = getAuthUrl(state);
+    res.redirect(authUrl);
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
+
+// 1g. GOOGLE OAUTH CALLBACK - Proses code dari Google → login / daftar
+app.get('/api/auth/google/callback', async (req: Request, res: Response) => {
+  try {
+    const { code, state } = req.query;
+    if (!code || !state) {
+      return res.status(400).json({ success: false, message: 'Permintaan tidak lengkap.' });
+    }
+    const { nonce } = (() => {
+      const parts = String(state).split('|');
+      return { nonce: parts[0] || '' };
+    })();
+
+    if (nonce.length < 10) {
+      return res.status(400).json({ success: false, message: 'Sesi login tidak valid. Silakan coba lagi.' });
+    }
+
+    const userinfo = await verifyCode(String(code));
+    if (!userinfo) {
+      return res.status(400).json({ success: false, message: 'Gagal memverifikasi identitas Google. Silakan coba lagi.' });
+    }
+
+    // --- akses database (sama seperti yang dipakai createMemberAuth) ---
+    const mongoClient = await mongoDbService.getClient();
+    if (!mongoClient) return res.status(503).json({ success: false, message: 'Database tidak tersedia.' });
+    const db = mongoClient.db(mongoDbService.getPrimaryDbName());
+
+    const result = await resolveGoogleUser(
+      userinfo,
+      async (email: string) => db.collection('users').findOne({ email: email.toLowerCase() }),
+      async (googleId: string) => db.collection('users').findOne({ googleId }),
+      async (params) => {
+        const now = new Date().toISOString();
+        const usernameRaw = params.email.split('@')[0].slice(0, 28).toLowerCase().replace(/[^a-z0-9_]/g, '');
+        const username = 'g_' + (usernameRaw || 'googleuser');
+        const user = {
+          id: 'usr_' + crypto.randomUUID(),
+          username, usernameKey: username,
+          email: params.email, emailKey: params.email.toLowerCase(),
+          googleId: params.googleId,
+          name: params.name || params.email.split('@')[0],
+          avatar: params.picture || '',
+          passwordHash: '',
+          role: 'CUSTOMER', memberTier: 'MEMBER', balance: 0, rewardPoints: 0,
+          isGmailVerified: true, source: 'google_oauth',
+          createdAt: now, updatedAt: now,
+        };
+        const ins = await db.collection('users').insertOne(user);
+        if (!ins.acknowledged) throw new Error('unavailable');
+        return db.collection('users').findOne({ id: user.id });
+      },
+      async (userId: string, googleId: string, picture?: string) => {
+        await db.collection('users').updateOne(
+          { id: userId },
+          { $set: { googleId, ...(picture ? { avatar: picture } : {}) } },
+        );
+      },
+    );
+
+    if (result.action !== 'login' && result.action !== 'created') {
+      return res.status(400).json({ success: false, message: result.message });
+    }
+
+    const user = await db.collection('users').findOne({ id: result.userIdForSession });
+    if (!user) return res.status(404).json({ success: false, message: 'Akun tidak ditemukan.' });
+
+    // Buat session cookie
+    const sessionValue = crypto.randomBytes(32).toString('hex');
+    await db.collection('member_sessions').insertOne({
+      _id: crypto.createHash('sha256').update(sessionValue).digest('hex') as any,
+      userId: user.id,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      createdAt: new Date(),
+    });
+    const isProd = process.env.NODE_ENV === 'production';
+    res.cookie('wd_member_session', sessionValue, {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: isProd ? 'none' : 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+    const frontendUrl = process.env.FRONTEND_URL || process.env.BASE_URL || 'http://localhost:4000';
+    res.redirect(frontendUrl + '/dashboard?login=google');
+  } catch (e: any) {
+    console.error('[Google OAuth callback] error:', e);
+    res.status(500).json({ success: false, message: 'Terjadi kesalahan saat login. Silakan coba lagi.' });
   }
 });
 
@@ -897,6 +1079,23 @@ export async function syncDigiflazzCatalog(category?: 'game'): Promise<{ success
     }
 
     invalidateCellularCache();
+
+    // Notifikasi ke channel jika ada produk baru
+    if (added > 0) {
+      const notifyChannelId = telegramBotService.getConfig().notifyChannelId;
+      if (notifyChannelId) {
+        const newProducts = transformedDigiflazz.filter(p => !existingIds.has(p.id));
+        const productList = newProducts.slice(0, 10).map(p =>
+          `• <b>${p.name}</b> — Rp ${p.sellingPrice.toLocaleString('id-ID')}`
+        ).join('\n');
+        const more = newProducts.length > 10 ? `\n\ndan ${newProducts.length - 10} produk lainnya.` : '';
+        await telegramBotService.sendMessage(notifyChannelId,
+          `📦 <b>Produk Baru Tersedia!</b>\n\n${productList}${more}\n\n⏰ ${new Date().toLocaleString('id-ID')}`,
+          { disable_web_page_preview: true }
+        ).catch(() => {});
+      }
+    }
+
     console.log(`✅ [DIGIFLAZZ SYNC] Berhasil menyinkronkan ${transformedDigiflazz.length} produk resmi Digiflazz`);
     return {
       success: true,

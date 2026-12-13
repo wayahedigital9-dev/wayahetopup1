@@ -87,6 +87,16 @@ export function AkunPage({
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
+  // CAPTCHA state
+  const [captchaQuestion, setCaptchaQuestion] = useState('');
+  const [captchaSessionId, setCaptchaSessionId] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaVerified, setCaptchaVerified] = useState(false);
+  const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
+  const [recaptchaResponse, setRecaptchaResponse] = useState('');
+  const [recaptchaLoaded, setRecaptchaLoaded] = useState(false);
+  const [showMathCaptcha, setShowMathCaptcha] = useState(true);
 
   // Dashboard Sub-Tab (Ketika sudah login)
   const [memberTab, setMemberTab] = useState<'SUMMARY' | 'VOUCHERS' | 'PROMOS' | 'SETTINGS'>('SUMMARY');
@@ -101,6 +111,11 @@ export function AkunPage({
   const [topUpAmount, setTopUpAmount] = useState<number>(50000);
 
   const [memberBusy, setMemberBusy] = useState(false);
+  // Google OAuth login state
+  const [googleLoginSuccess, setGoogleLoginSuccess] = useState(false);
+  const [googleLoginError, setGoogleLoginError] = useState('');
+  // Cek apakah backend sudah mengaktifkan Google OAuth (berdasarkan respons API)
+  const [isOAuthConfigured, setIsOAuthConfigured] = useState(true);  // default true, akan diverifikasi saat load
   const [userOrders, setUserOrders] = useState<Order[]>(() => {
     if (!currentUser) return [];
     const direct = storage.getMemberOrders();
@@ -119,6 +134,30 @@ export function AkunPage({
       setUserOrders([]);
     }
   }, [currentUser?.id]);
+
+  // Deteksi OAuth callback dari Google: ?login=google di URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const loginMethod = params.get('login');
+    if (loginMethod === 'google') {
+      setGoogleLoginSuccess(true);
+      // Hapus parameter dari URL supaya tidak terulang saat refresh
+      window.history.replaceState({}, document.title, window.location.pathname);
+      // Otomatis hilang setelah 5 detik
+      const t = setTimeout(() => setGoogleLoginSuccess(false), 5000);
+      return () => clearTimeout(t);
+    }
+  }, []);
+
+  // Cek apakah backend Google OAuth sudah dikonfigurasi
+  useEffect(() => {
+    fetch('/api/auth/google', { method: 'HEAD', credentials: 'same-origin' })
+      .then(res => {
+        if (res.status === 503) setIsOAuthConfigured(false);
+        else setIsOAuthConfigured(true);
+      })
+      .catch(() => setIsOAuthConfigured(true));
+  }, []);
 
   useEffect(() => {
     const handleSync = () => {
@@ -141,10 +180,96 @@ export function AkunPage({
     }
   }, [orders, currentUser?.id]);
 
+  // Load CAPTCHA question when showing registration form
+  useEffect(() => {
+    if (authRole === 'REGISTER' && !captchaSessionId) {
+      fetch('/api/captcha')
+        .then(r => r.json())
+        .then(data => {
+          if (data.success && data.data) {
+            setCaptchaQuestion(data.data.question);
+            setCaptchaSessionId(data.data.sessionId);
+            setCaptchaAnswer('');
+            setCaptchaVerified(false);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [authRole, captchaSessionId]);
+
+  // Load reCAPTCHA v2 script dan render widget saat form registrasi ditampilkan
+  useEffect(() => {
+    if (authRole === 'REGISTER' && (import.meta as any).env?.VITE_GOOGLE_RECAPTCHA_SITE_KEY) {
+      // Load script jika belum ada
+      if (!(window as any).grecaptcha) {
+        const script = document.createElement('script');
+        script.src = `https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=${(import.meta as any).env?.VITE_GOOGLE_RECAPTCHA_SITE_KEY}`;
+        script.async = true;
+        script.defer = true;
+        script.onload = () => {
+          setRecaptchaLoaded(true);
+        };
+        document.head.appendChild(script);
+      } else {
+        setRecaptchaLoaded(true);
+      }
+    } else {
+      setRecaptchaLoaded(false);
+    }
+  }, [authRole]);
+
+  // Render reCAPTCHA widget setelah script selesai loading
+  useEffect(() => {
+    if (recaptchaLoaded && authRole === 'REGISTER' && (import.meta as any).env?.VITE_GOOGLE_RECAPTCHA_SITE_KEY && (window as any).grecaptcha?.render) {
+      // Hapus widget lama kalau ada
+      if ((window as any).recaptchaWidgetId) {
+        (window as any).grecaptcha.remove((window as any).recaptchaWidgetId);
+      }
+      (window as any).recaptchaWidgetId = (window as any).grecaptcha.render('recaptcha-wrapper', {
+        sitekey: (import.meta as any).env?.VITE_GOOGLE_RECAPTCHA_SITE_KEY,
+        callback: (response: string) => {
+          setRecaptchaResponse(response);
+          setCaptchaVerified(true);
+        },
+        'expired-callback': () => {
+          setRecaptchaResponse('');
+          setCaptchaVerified(false);
+        },
+        'error-callback': () => {
+          setCaptchaError('Gagal memuat CAPTCHA. Coba lagi.');
+        },
+      });
+      setShowMathCaptcha(false);
+    } else {
+      setShowMathCaptcha(true);
+    }
+  }, [recaptchaLoaded, authRole]);
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault(); if (memberBusy) return; setMemberBusy(true);
     try {
-      const user = await storage.registerMember({ username: regUsername.trim().toLowerCase(), email: regEmail.trim().toLowerCase(), password: regPassword, name: regName.trim(), phone: regPhone.trim() });
+      // Verify CAPTCHA first (math captcha atau reCAPTCHA — keduanya_derivative)
+      if (!captchaVerified && captchaSessionId) {
+        setCaptchaLoading(true);
+        const verifyRes = await fetch('/api/captcha/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: captchaSessionId,
+            answer: Number(captchaAnswer),
+            recaptchaResponse: recaptchaResponse || undefined,
+          }),
+        });
+        const verifyData = await verifyRes.json();
+        setCaptchaLoading(false);
+        if (!verifyData.success) {
+          onShowToast('CAPTCHA Gagal', verifyData.message || 'Jawaban tidak tepat. Coba lagi.', 'error');
+          setCaptchaError(verifyData.message || 'Jawaban tidak tepat.');
+          return;
+        }
+        setCaptchaVerified(true);
+      }
+      const user = await storage.registerMember({ username: regUsername.trim().toLowerCase(), email: regEmail.trim().toLowerCase(), password: regPassword, name: regName.trim(), phone: regPhone.trim(), captchaSessionId, captchaAnswer: Number(captchaAnswer) });
       setRegPassword(''); onUserChange(user);
       setProfileName(user.name); setProfilePhone(user.phone);
       onShowToast('Pendaftaran Berhasil', 'Akun tersimpan di database dan dapat digunakan di perangkat lain. Saldo awal Rp 0.', 'success');
@@ -160,6 +285,21 @@ export function AkunPage({
       onShowToast('Berhasil Masuk', `Selamat datang, ${user.name}.`, 'success');
     } catch (e) { onShowToast('Login Gagal', e instanceof Error ? e.message : 'Silakan coba lagi.', 'error'); }
     finally { setMemberBusy(false); }
+  };
+  // Login dengan Google OAuth — redirect ke halaman consent Google
+  const handleGoogleLogin = async () => {
+    setGoogleLoginError('');
+    try {
+      const res = await fetch('/api/auth/google');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || 'Gagal memulai login Google.');
+      }
+      // Redirect langsung ke Google (backend mengirim redirect)
+      // Browser akan otomatis diarahkan ke Google Consent Screen
+    } catch (e) {
+      setGoogleLoginError(e instanceof Error ? e.message : 'Silakan coba lagi.');
+    }
   };
   const handleLogout = async () => {
     try { await storage.logoutMember(); onUserChange(null); onShowToast('Keluar Akun', 'Sesi server telah berakhir.', 'info'); }
@@ -205,7 +345,7 @@ export function AkunPage({
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 text-[#F8FAFC]">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8 text-gray-900 dark:text-[#F8FAFC]">
       {/* 1. JIKA PENGGUNA BELUM LOGIN: FORM LOGIN GMAIL DENGAN KODE VERIFIKASI */}
       {!currentUser ? (
         <div className="max-w-lg mx-auto space-y-6">
@@ -214,10 +354,10 @@ export function AkunPage({
             <div className="w-14 h-14 rounded-3xl bg-gradient-to-tr from-[#F59E0B]/30 to-[#F59E0B]/10 border-2 border-[#F59E0B] text-[#F59E0B] flex items-center justify-center mx-auto shadow-lg shadow-[#F59E0B]/20">
               <Crown size={28} />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-[#F8FAFC] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black dark:text-[#F8FAFC] text-[#14161F] tracking-tight">
               {authRole === 'REGISTER' ? 'Pendaftaran Member Wayahe' : 'Masuk Akun Member'}
             </h1>
-            <p className="text-xs sm:text-sm text-[#94A3B8]">
+            <p className="text-xs sm:text-sm dark:text-[#B4B8C7] text-[#4B5063]">
               {authRole === 'REGISTER'
                 ? 'Daftar dengan username, email & kata sandi untuk bergabung menjadi member Wayahe Digital.'
                 : 'Masuk dengan Username atau Gmail & kata sandi Anda untuk akses brankas voucher dan riwayat pesanan.'}
@@ -225,24 +365,24 @@ export function AkunPage({
           </div>
 
           {/* Mandatory Buyer Registration Notice */}
-          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2.5">
-            <AlertCircle size={18} className="text-amber-400 shrink-0" />
+          <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 dark:text-amber-200 text-[#7C550E] text-xs flex items-center gap-2.5">
+            <AlertCircle size={18} className="dark:text-amber-400 text-[#A87A1F] shrink-0" />
             <p className="leading-relaxed">
               <strong>Ketentuan Pembeli:</strong> Semua pembeli wajib mendaftar akun member terlebih dahulu sebelum membeli. Setelah mendaftar, Anda otomatis mendapatkan dashboard pribadi dengan <strong>sisa saldo dompet</strong> dan <strong>riwayat transaksi</strong>.
             </p>
           </div>
 
           {/* Main Auth Card (Squircle) */}
-          <div className="bg-gradient-to-b from-[#131927] to-[#0B0F17] border border-[#1E293B] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+          <div className="bg-gradient-to-b from-ink-900 to-ink-950 border border-ink-700/80 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
             {/* Primary Role Switcher: [Masuk / Login] vs [Daftar Akun Baru] */}
-            <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-[#080B12] border border-[#1E293B]/80 text-xs font-bold gap-1">
+            <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-ink-950 border border-ink-700/80 text-xs font-bold gap-1">
               <button
                 type="button"
                 onClick={() => setAuthRole('LOGIN')}
                 className={`py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
                   authRole === 'LOGIN'
-                    ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 <LogIn size={15} />
@@ -254,8 +394,8 @@ export function AkunPage({
                 onClick={() => setAuthRole('REGISTER')}
                 className={`py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
                   authRole === 'REGISTER'
-                    ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                    : 'text-fg-muted hover:text-fg'
                 }`}
               >
                 <UserPlus size={15} />
@@ -270,9 +410,9 @@ export function AkunPage({
                   <form onSubmit={handleRegister} className="space-y-3.5">
                     {/* Input Nama Lengkap */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
                         <span>Nama Lengkap / Panggilan</span>
-                        <span className="text-[10px] text-[#F59E0B]">Untuk sapaan di dashboard</span>
+                        <span className="text-[10px] text-gold-500">Untuk sapaan di dashboard</span>
                       </label>
                       <div className="relative">
                         <input
@@ -281,17 +421,17 @@ export function AkunPage({
                           placeholder="contoh: Joko Prasetyo"
                           value={regName}
                           onChange={(e) => setRegName(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       </div>
                     </div>
 
                     {/* Input Nomor WhatsApp / HP */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
                         <span>Nomor WhatsApp / HP</span>
-                        <span className="text-[10px] text-[#94A3B8]">Bisa digunakan untuk login & notif</span>
+                        <span className="text-[10px] text-fg-subtle">Bisa digunakan untuk login & notif</span>
                       </label>
                       <div className="relative">
                         <input
@@ -300,17 +440,17 @@ export function AkunPage({
                           placeholder="contoh: 081234567890"
                           value={regPhone}
                           onChange={(e) => setRegPhone(e.target.value.replace(/[^0-9]/g, ''))}
-                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <Smartphone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <Smartphone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       </div>
                     </div>
 
                     {/* Input Username */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
                         <span>Username Member</span>
-                        <span className="text-[10px] text-[#94A3B8]">Min. 3 karakter (huruf/angka)</span>
+                        <span className="text-[10px] text-fg-subtle">Min. 3 karakter (huruf/angka)</span>
                       </label>
                       <div className="relative">
                         <input
@@ -319,17 +459,17 @@ export function AkunPage({
                           placeholder="contoh: joko_digital"
                           value={regUsername}
                           onChange={(e) => setRegUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
-                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <AtSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <AtSign size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       </div>
                     </div>
 
                     {/* Input Email (Gmail) */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
                         <span>Alamat Email (Gmail)</span>
-                        <span className="text-[10px] text-[#F59E0B]">Untuk bukti order & invoice</span>
+                        <span className="text-[10px] text-gold-500">Untuk bukti order & invoice</span>
                       </label>
                       <div className="relative">
                         <input
@@ -338,17 +478,17 @@ export function AkunPage({
                           placeholder="nama.anda@gmail.com"
                           value={regEmail}
                           onChange={(e) => setRegEmail(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       </div>
                     </div>
 
                     {/* Input Password */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
                         <span>Kata Sandi (Password)</span>
-                        <span className="text-[10px] text-[#94A3B8]">Min. 8 karakter</span>
+                        <span className="text-[10px] text-fg-subtle">Min. 8 karakter</span>
                       </label>
                       <div className="relative">
                         <input
@@ -357,27 +497,79 @@ export function AkunPage({
                           placeholder="Minimal 8 karakter rahasia"
                           value={regPassword}
                           onChange={(e) => setRegPassword(e.target.value)}
-                          className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                         <button
                           type="button"
                           onClick={() => setShowRegPassword(!showRegPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white cursor-pointer"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
                         >
                           {showRegPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
                     </div>
 
+                    {/* CAPTCHA - reCAPTCHA v2 atau Soal Matematika (fallback) */}
+                    <div>
+                      <label className="block text-xs font-bold text-fg-muted mb-1 flex items-center justify-between">
+                        <span>Verifikasi CAPTCHA</span>
+                        <span className="text-[10px] text-fg-muted">
+                          {showMathCaptcha ? 'Jawaban soal di bawah' : 'Centang kotak di bawah'}
+                        </span>
+                      </label>
+
+                      {/* reCAPTCHA v2 Widget (utama) */}
+                      {!showMathCaptcha && (
+                        <div id="recaptcha-wrapper" className="mt-2"></div>
+                      )}
+
+                      {/* Math Captcha (fallback) */}
+                      {showMathCaptcha && (
+                        <div className="relative mt-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Masukkan jawaban angka"
+                            value={captchaAnswer}
+                            onChange={(e) => setCaptchaAnswer(e.target.value.replace(/[^0-9]/g, ''))}
+                            className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
+                          />
+                          <ShieldCheck size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
+                          {captchaLoading && (
+                            <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                              <div className="w-4 h-4 border-2 border-gold-500 border-t-transparent rounded-full animate-spin" />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <p className="text-[10px] text-gold-500 mt-1 font-bold flex items-center gap-1">
+                        <Zap size={10} />
+                        {showMathCaptcha ? (captchaQuestion || 'Loading soal...') : 'Klik "Saya bukan robot" untuk verifikasi'}
+                        {captchaError && <span className="text-rose-400 ml-2">({captchaError})</span>}
+                      </p>
+                      {!captchaVerified && showMathCaptcha && captchaQuestion && (
+                        <p className="text-[10px] text-fg-muted mt-0.5">
+                          Jawab soal di atas dengan benar sebelum mendaftar.
+                        </p>
+                      )}
+                      {captchaVerified && (
+                        <p className="text-[10px] text-emerald-400 mt-0.5 flex items-center gap-1">
+                          <CheckCircle2 size={10} />
+                          CAPTCHA terverifikasi. Silakan daftar.
+                        </p>
+                      )}
+                    </div>
+
                     {/* Member Welcome Bonus Highlight */}
-                    <div className="p-3 rounded-2xl bg-gradient-to-r from-[#F59E0B]/15 to-emerald-500/10 border border-[#F59E0B]/40 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-[#F59E0B]/20 text-[#F59E0B] flex items-center justify-center shrink-0">
+                    <div className="p-3 rounded-2xl bg-gradient-to-r from-gold-500/15 to-emerald-500/10 border border-gold-500/40 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-xl bg-gold-500/20 text-gold-500 flex items-center justify-center shrink-0">
                         <Gift size={18} />
                       </div>
                       <div className="text-xs">
-                        <p className="font-black text-[#F59E0B]">Akun tersimpan aman di database</p>
-                        <p className="text-[11px] text-[#CBD5E1]">
+                        <p className="font-black text-gold-500">Akun tersimpan aman di database</p>
+                        <p className="text-[11px] text-fg-muted">
                           Gunakan akun yang sama di perangkat lain. Saldo awal Rp 0; tidak ada bonus saldo otomatis.
                         </p>
                       </div>
@@ -392,6 +584,41 @@ export function AkunPage({
                       <UserPlus size={16} />
                       <span>Daftar Akun</span>
                     </button>
+
+                    {/* Daftar dengan Google OAuth */}
+                    {isOAuthConfigured ? (
+                      <button
+                        type="button"
+                        onClick={() => { setGoogleLoginError(''); handleGoogleLogin(); }}
+                        disabled={memberBusy || !!googleLoginError}
+                        className="w-full py-3 px-6 rounded-full font-medium text-sm flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] transition-all border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] focus:outline-none focus:ring-2 focus:ring-[#DADCE0] mt-3"
+                        style={{ color: '#3C4043' }}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                          <path d="M19.64 10.15c0-.73-.09-1.45-.26-2.12l9.14-4.9c.18-.09.27-.29.27-.47 0-.23-.15-.43-.36-.53l-9.9-5.34c-.2-.1-.44-.13-.67-.04-.23.09-.43.29-.53.53l-4.12 9.96c-.12.29-.03.62.22.85l8.46 4.54c.19.1.29.3.29.5 0 .2-.1.38-.28.47L19.64 10.15zM12.58 7.96l-5.94 3.2c-.18.1-.33.28-.38.48l-2.28 7.02c-.07.22-.03.45.1.64l3.9 7.8c.14.28.37.5.67.61l7.44 2.42c.27.09.54.09.8-.02l7.98-3.94c.23-.11.4-.3.48-.52l2.04-7.68c.08-.28.06-.56-.06-.82l-1.74-6.98c-.13-.48-.45-.87-.85-.97l-7.98-1.32z" fill="#4285F4"/>
+                          <path d="M10 15.5c-2.48 0-4.5-2.02-4.5-4.5s2.02-4.5 4.5-4.5 4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5z" fill="#34A853"/>
+                        </svg>
+                        {googleLoginError ? (
+                          <span style={{ color: '#EA4335' }}>{googleLoginError}</span>
+                        ) : (
+                          'Daftar dengan Google'
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => { setGoogleLoginError(''); handleGoogleLogin(); }}
+                        disabled={memberBusy}
+                        className="w-full py-3 px-6 rounded-full font-medium text-sm flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] transition-all border border-[#DADCE0] bg-white opacity-50 cursor-not-allowed mt-3"
+                        style={{ color: '#3C4043' }}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                          <path d="M19.64 10.15c0-.73-.09-1.45-.26-2.12l9.14-4.9c.18-.09.27-.29.27-.47 0-.23-.15-.43-.36-.53l-9.9-5.34c-.2-.1-.44-.13-.67-.04-.23.09-.43.29-.53.53l-4.12 9.96c-.12.29-.03.62.22.85l8.46 4.54c.19.1.29.3.29.5 0 .2-.1.38-.28.47L19.64 10.15zM12.58 7.96l-5.94 3.2c-.18.1-.33.28-.38.48l-2.28 7.02c-.07.22-.03.45.1.64l3.9 7.8c.14.28.37.5.67.61l7.44 2.42c.27.09.54.09.8-.02l7.98-3.94c.23-.11.4-.3.48-.52l2.04-7.68c.08-.28.06-.56-.06-.82l-1.74-6.98c-.13-.48-.45-.87-.85-.97l-7.98-1.32z" fill="#9CA3AF"/>
+                          <path d="M10 15.5c-2.48 0-4.5-2.02-4.5-4.5s2.02-4.5 4.5-4.5 4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5z" fill="#9CA3AF"/>
+                        </svg>
+                        Setup Google OAuth
+                      </button>
+                    )}
                   </form>
                 )}
 
@@ -400,9 +627,9 @@ export function AkunPage({
                   <form onSubmit={handleLogin} className="space-y-4">
                     {/* Input Identifier */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1.5 flex items-center justify-between">
+                      <label className="block text-xs font-bold text-fg-muted mb-1.5 flex items-center justify-between">
                         <span>Username, Gmail, atau No. WhatsApp</span>
-                        <span className="text-[10px] text-[#F59E0B]">Pilih salah satu</span>
+                        <span className="text-[10px] text-gold-500">Pilih salah satu</span>
                       </label>
                       <div className="relative">
                         <input
@@ -411,15 +638,15 @@ export function AkunPage({
                           placeholder="Masukkan username, email@gmail.com, atau 08xxx"
                           value={loginIdentifier}
                           onChange={(e) => setLoginIdentifier(e.target.value)}
-                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <UserIcon size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                       </div>
                     </div>
 
                     {/* Input Password */}
                     <div>
-                      <label className="block text-xs font-bold text-[#CBD5E1] mb-1.5">
+                      <label className="block text-xs font-bold text-fg-muted mb-1.5">
                         Kata Sandi (Password)
                       </label>
                       <div className="relative">
@@ -429,13 +656,13 @@ export function AkunPage({
                           placeholder="Masukkan kata sandi akun Anda"
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
-                          className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] focus:outline-none focus:border-[#F59E0B] focus:ring-2 focus:ring-[#F59E0B]/20"
+                          className="w-full pl-10 pr-10 py-2.5 text-xs sm:text-sm rounded-2xl bg-ink-800 border border-ink-700 text-fg placeholder:text-fg-subtle focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
                         />
-                        <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
+                        <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-muted" />
                         <button
                           type="button"
                           onClick={() => setShowLoginPassword(!showLoginPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-white cursor-pointer"
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-fg-muted hover:text-fg cursor-pointer"
                         >
                           {showLoginPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                         </button>
@@ -451,20 +678,65 @@ export function AkunPage({
                       <LogIn size={16} />
                       <span>Masuk ke Akun Member</span>
                     </button>
+
+                    {/* Login dengan Google OAuth */}
+                    {isOAuthConfigured && (
+                      <div className="relative my-3">
+                        <div className="absolute inset-0 flex items-center">
+                          <div className="w-full border-t border-gray-300 dark:border-ink-700" />
+                        </div>
+                        <div className="relative flex justify-center text-[10px] font-medium text-gray-500 dark:text-fg-muted">
+                          <span className="bg-white dark:bg-ink-900 text-gray-700 dark:text-fg-muted px-3 py-1 rounded-full border border-gray-300 dark:border-ink-700">atau</span>
+                        </div>
+                      </div>
+                    )}
+                    {isOAuthConfigured ? (
+                      <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={memberBusy || !!googleLoginError}
+                        className="w-full py-3 px-6 rounded-full font-medium text-sm flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] transition-all border border-[#DADCE0] bg-white hover:bg-[#F8F9FA] focus:outline-none focus:ring-2 focus:ring-[#DADCE0]"
+                        style={{ color: '#3C4043' }}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                          <path d="M19.64 10.15c0-.73-.09-1.45-.26-2.12l9.14-4.9c.18-.09.27-.29.27-.47 0-.23-.15-.43-.36-.53l-9.9-5.34c-.2-.1-.44-.13-.67-.04-.23.09-.43.29-.53.53l-4.12 9.96c-.12.29-.03.62.22.85l8.46 4.54c.19.1.29.3.29.5 0 .2-.1.38-.28.47L19.64 10.15zM12.58 7.96l-5.94 3.2c-.18.1-.33.28-.38.48l-2.28 7.02c-.07.22-.03.45.1.64l3.9 7.8c.14.28.37.5.67.61l7.44 2.42c.27.09.54.09.8-.02l7.98-3.94c.23-.11.4-.3.48-.52l2.04-7.68c.08-.28.06-.56-.06-.82l-1.74-6.98c-.13-.48-.45-.87-.85-.97l-7.98-1.32z" fill="#4285F4"/>
+                          <path d="M10 15.5c-2.48 0-4.5-2.02-4.5-4.5s2.02-4.5 4.5-4.5 4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5z" fill="#34A853"/>
+                        </svg>
+                        {googleLoginError ? (
+                          <span style={{ color: '#EA4335' }}>{googleLoginError}</span>
+                        ) : (
+                          'Masuk dengan Google'
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={memberBusy}
+                        className="w-full py-3 px-6 rounded-full font-medium text-sm flex items-center justify-center gap-3 cursor-pointer active:scale-[0.99] transition-all border border-[#DADCE0] bg-white opacity-50 cursor-not-allowed"
+                        style={{ color: '#3C4043' }}
+                      >
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                          <path d="M19.64 10.15c0-.73-.09-1.45-.26-2.12l9.14-4.9c.18-.09.27-.29.27-.47 0-.23-.15-.43-.36-.53l-9.9-5.34c-.2-.1-.44-.13-.67-.04-.23.09-.43.29-.53.53l-4.12 9.96c-.12.29-.03.62.22.85l8.46 4.54c.19.1.29.3.29.5 0 .2-.1.38-.28.47L19.64 10.15zM12.58 7.96l-5.94 3.2c-.18.1-.33.28-.38.48l-2.28 7.02c-.07.22-.03.45.1.64l3.9 7.8c.14.28.37.5.67.61l7.44 2.42c.27.09.54.09.8-.02l7.98-3.94c.23-.11.4-.3.48-.52l2.04-7.68c.08-.28.06-.56-.06-.82l-1.74-6.98c-.13-.48-.45-.87-.85-.97l-7.98-1.32z" fill="#9CA3AF"/>
+                          <path d="M10 15.5c-2.48 0-4.5-2.02-4.5-4.5s2.02-4.5 4.5-4.5 4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5z" fill="#9CA3AF"/>
+                        </svg>
+                        Setup Google OAuth
+                      </button>
+                    )}
                   </form>
                 )}
 
 
 
                 {/* Footer Switcher */}
-                <div className="text-center pt-2 text-xs text-[#94A3B8]">
+                <div className="text-center pt-2 text-xs text-fg-muted">
                   {authRole === 'REGISTER' ? (
                     <p>
                       Sudah punya akun member?{' '}
                       <button
                         type="button"
                         onClick={() => setAuthRole('LOGIN')}
-                        className="text-[#F59E0B] font-bold hover:underline cursor-pointer ml-1"
+                        className="text-gold-500 font-bold hover:underline cursor-pointer ml-1"
                       >
                         Masuk di sini
                       </button>
@@ -475,7 +747,7 @@ export function AkunPage({
                       <button
                         type="button"
                         onClick={() => setAuthRole('REGISTER')}
-                        className="text-[#F59E0B] font-bold hover:underline cursor-pointer ml-1"
+                        className="text-gold-500 font-bold hover:underline cursor-pointer ml-1"
                       >
                         Daftar Akun Baru
                       </button>
@@ -489,9 +761,9 @@ export function AkunPage({
         /* 2. JIKA PENGGUNA SUDAH LOGIN: DASHBOARD MEMBER YANG SANGAT BAGUS */
         <div className="space-y-6">
           {/* A. HEADER PROFIL MEMBER UTAMA (CARD SQUIRCLE MEWAH) */}
-          <div className="relative bg-gradient-to-r from-[#1E293B] via-[#131927] to-[#0B0F17] border-2 border-[#F59E0B]/70 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
+          <div className="relative bg-gradient-to-r from-ink-900 via-ink-950 to-ink-950 border-2 border-gold-500/70 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden">
             {/* Background Glows */}
-            <div className="absolute top-0 right-0 w-72 h-72 bg-[#F59E0B]/10 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute top-0 right-0 w-72 h-72 bg-gold-500/10 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-0 left-1/3 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -590,60 +862,60 @@ export function AkunPage({
 
           {/* B. 4 METRIK STATISTIK CEPAT MEMBER */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-[#111827] p-4 rounded-2xl border border-[#1E293B] space-y-1 shadow-sm">
+            <div className="bg-ink-800 p-4 rounded-2xl border border-ink-700 space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#94A3B8]">Total Pesanan</span>
+                <span className="text-[11px] font-bold text-fg-muted">Total Pesanan</span>
                 <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center">
                   <ReceiptText size={14} />
                 </div>
               </div>
-              <div className="text-xl font-black text-[#F8FAFC]">{userOrders.length}</div>
-              <p className="text-[10px] text-[#10B981]">Transaksi tersimpan</p>
+              <div className="text-xl font-black text-fg">{userOrders.length}</div>
+              <p className="text-[10px] text-emerald-500">Transaksi tersimpan</p>
             </div>
 
-            <div className="bg-[#111827] p-4 rounded-2xl border border-[#1E293B] space-y-1 shadow-sm">
+            <div className="bg-ink-800 p-4 rounded-2xl border border-ink-700 space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#94A3B8]">Voucher Aktif</span>
-                <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/15 text-[#F59E0B] flex items-center justify-center">
+                <span className="text-[11px] font-bold text-fg-muted">Voucher Aktif</span>
+                <div className="w-7 h-7 rounded-lg bg-gold-500/15 text-gold-500 flex items-center justify-center">
                   <Ticket size={14} />
                 </div>
               </div>
-              <div className="text-xl font-black text-[#F8FAFC]">{userVouchers.length}</div>
-              <p className="text-[10px] text-[#F59E0B]">Siap digunakan</p>
+              <div className="text-xl font-black text-fg">{userVouchers.length}</div>
+              <p className="text-[10px] text-gold-500">Siap digunakan</p>
             </div>
 
-            <div className="bg-[#111827] p-4 rounded-2xl border border-[#1E293B] space-y-1 shadow-sm">
+            <div className="bg-ink-800 p-4 rounded-2xl border border-ink-700 space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#94A3B8]">Kupon Promo</span>
+                <span className="text-[11px] font-bold text-fg-muted">Kupon Promo</span>
                 <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
                   <Tag size={14} />
                 </div>
               </div>
-              <div className="text-xl font-black text-[#F8FAFC]">2 Kupon</div>
-              <p className="text-[10px] text-[#10B981]">Hemat s.d Rp 10.000</p>
+              <div className="text-xl font-black text-fg">2 Kupon</div>
+              <p className="text-[10px] text-emerald-500">Hemat s.d Rp 10.000</p>
             </div>
 
-            <div className="bg-[#111827] p-4 rounded-2xl border border-[#1E293B] space-y-1 shadow-sm">
+            <div className="bg-ink-800 p-4 rounded-2xl border border-ink-700 space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#94A3B8]">Keamanan Akun</span>
-                <div className="w-7 h-7 rounded-lg bg-[#10B981]/15 text-[#10B981] flex items-center justify-center">
+                <span className="text-[11px] font-bold text-fg-muted">Keamanan Akun</span>
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
                   <ShieldCheck size={14} />
                 </div>
               </div>
-              <div className="text-xl font-black text-[#10B981]">100% Aman</div>
-              <p className="text-[10px] text-[#94A3B8]">Data tersimpan di server</p>
+              <div className="text-xl font-black text-emerald-500">100% Aman</div>
+              <p className="text-[10px] text-fg-muted">Data tersimpan di server</p>
             </div>
           </div>
 
           {/* C. SUB-TAB NAVIGASI DASHBOARD */}
-          <div className="flex items-center gap-2 border-b border-[#1E293B] pb-2 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-2 border-b border-ink-700 pb-2 overflow-x-auto scrollbar-none">
             <button
               type="button"
               onClick={() => setMemberTab('SUMMARY')}
               className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                 memberTab === 'SUMMARY'
-                  ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                  : 'bg-[#0B0F17] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#1E293B]'
+                  ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                  : 'bg-ink-950 text-fg-muted hover:text-fg border border-ink-700'
               }`}
             >
               <Zap size={14} />
@@ -655,8 +927,8 @@ export function AkunPage({
               onClick={() => setMemberTab('VOUCHERS')}
               className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                 memberTab === 'VOUCHERS'
-                  ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                  : 'bg-[#0B0F17] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#1E293B]'
+                  ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                  : 'bg-ink-950 text-fg-muted hover:text-fg border border-ink-700'
               }`}
             >
               <Ticket size={14} />
@@ -668,8 +940,8 @@ export function AkunPage({
               onClick={() => setMemberTab('PROMOS')}
               className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                 memberTab === 'PROMOS'
-                  ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                  : 'bg-[#0B0F17] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#1E293B]'
+                  ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                  : 'bg-ink-950 text-fg-muted hover:text-fg border border-ink-700'
               }`}
             >
               <Gift size={14} />
@@ -681,8 +953,8 @@ export function AkunPage({
               onClick={() => setMemberTab('SETTINGS')}
               className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
                 memberTab === 'SETTINGS'
-                  ? 'bg-[#F59E0B] text-[#0B0F17] shadow-md font-black'
-                  : 'bg-[#0B0F17] text-[#94A3B8] hover:text-[#F8FAFC] border border-[#1E293B]'
+                  ? 'bg-gold-500 text-ink-950 shadow-md font-black'
+                  : 'bg-ink-950 text-fg-muted hover:text-fg border border-ink-700'
               }`}
             >
               <Shield size={14} />
@@ -695,22 +967,22 @@ export function AkunPage({
           {memberTab === 'SUMMARY' && (
             <div className="space-y-6">
               {/* Banner Promo Spesial Member Baru */}
-              <div className="p-5 rounded-3xl bg-gradient-to-r from-[#1E293B] via-[#131927] to-[#0B0F17] border border-[#F59E0B]/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
+              <div className="p-5 rounded-3xl bg-gradient-to-r from-ink-900 via-ink-950 to-ink-950 border border-gold-500/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-12 h-12 rounded-2xl bg-[#F59E0B]/20 text-[#F59E0B] flex items-center justify-center shrink-0 border border-[#F59E0B]/40">
+                  <div className="w-12 h-12 rounded-2xl bg-gold-500/20 text-gold-500 flex items-center justify-center shrink-0 border border-gold-500/40">
                     <Gift size={24} />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F59E0B] text-[#0B0F17] uppercase font-mono">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold-500 text-ink-950 uppercase font-mono">
                         MEMBERBARU
                       </span>
-                      <span className="text-xs font-bold text-[#10B981]">Hemat Rp 5.000</span>
+                      <span className="text-xs font-bold text-emerald-500">Hemat Rp 5.000</span>
                     </div>
-                    <h3 className="text-sm sm:text-base font-bold text-[#F8FAFC] mt-0.5">
+                    <h3 className="text-sm sm:text-base font-bold text-fg mt-0.5">
                       Kupon Diskon Sambutan Member Baru Anda Siap Dipakai!
                     </h3>
-                    <p className="text-[11px] text-[#94A3B8]">
+                    <p className="text-[11px] text-fg-muted">
                       Gunakan kode kupon di atas saat checkout untuk mendapatkan potongan langsung Rp 5.000.
                     </p>
                   </div>
@@ -719,7 +991,7 @@ export function AkunPage({
                 <button
                   type="button"
                   onClick={() => onCopyText('MEMBERBARU', 'Kode Promo MEMBERBARU')}
-                  className="px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] font-black text-xs transition-all shadow-md shrink-0 cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-ink-950 font-black text-xs transition-all shadow-md shrink-0 cursor-pointer flex items-center gap-1.5"
                 >
                   <Copy size={13} />
                   <span>Salin Kupon</span>
@@ -727,29 +999,29 @@ export function AkunPage({
               </div>
 
               {/* Riwayat Transaksi Member */}
-              <div className="bg-[#0E131F] p-5 sm:p-6 rounded-3xl border border-[#1E293B] space-y-4">
-                <div className="flex items-center justify-between border-b border-[#1E293B]/80 pb-3">
+              <div className="bg-ink-950 p-5 sm:p-6 rounded-3xl border border-ink-700 space-y-4">
+                <div className="flex items-center justify-between border-b border-ink-700/80 pb-3">
                   <div>
-                    <h3 className="font-bold text-base text-[#F8FAFC]">Riwayat Transaksi Terbaru</h3>
-                    <p className="text-xs text-[#94A3B8]">Daftar pembelian produk dan voucher digital Anda</p>
+                    <h3 className="font-bold text-base text-fg">Riwayat Transaksi Terbaru</h3>
+                    <p className="text-xs text-fg-muted">Daftar pembelian produk dan voucher digital Anda</p>
                   </div>
-                  <span className="text-xs font-bold text-[#F59E0B]">
+                  <span className="text-xs font-bold text-gold-500">
                     {userOrders.length} Transaksi
                   </span>
                 </div>
 
                 {userOrders.length === 0 ? (
                   <div className="text-center py-10 space-y-2">
-                    <ReceiptText size={36} className="mx-auto text-[#94A3B8]/50" />
-                    <p className="text-sm font-bold text-[#CBD5E1]">Belum ada transaksi di akun Anda</p>
-                    <p className="text-xs text-[#94A3B8]">Mulai belanja pulsa, kuota, voucher WiFi atau akun streaming sekarang.</p>
+                    <ReceiptText size={36} className="mx-auto text-fg-muted/50" />
+                    <p className="text-sm font-bold text-fg-muted">Belum ada transaksi di akun Anda</p>
+                    <p className="text-xs text-fg-muted">Mulai belanja pulsa, kuota, voucher WiFi atau akun streaming sekarang.</p>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {userOrders.map((ord) => (
                       <div
                         key={ord.id}
-                        className="p-4 rounded-2xl bg-[#080B12] border border-[#1E293B]/70 hover:border-[#F59E0B]/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        className="p-4 rounded-2xl bg-ink-900 border border-ink-700/70 hover:border-gold-500/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3">
                           <ProductLogo
@@ -759,17 +1031,17 @@ export function AkunPage({
                           />
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-[#F59E0B]">
+                              <span className="font-mono text-xs font-bold text-gold-500">
                                 {ord.invoiceNumber}
                               </span>
-                              <span className="text-[10px] text-[#94A3B8]">
+                              <span className="text-[10px] text-fg-muted">
                                 {formatDateWIB(ord.createdAt)}
                               </span>
                             </div>
-                            <div className="font-bold text-xs sm:text-sm text-[#F8FAFC]">
+                            <div className="font-bold text-xs sm:text-sm text-fg">
                               {ord.items[0]?.productName || 'Produk Digital'}
                             </div>
-                            <div className="text-[10px] text-[#94A3B8]">
+                            <div className="text-[10px] text-fg-muted">
                               Tujuan: {ord.targetDestination} • Via {ord.paymentMethod || 'QRIS'}
                             </div>
                           </div>
@@ -777,7 +1049,7 @@ export function AkunPage({
 
                         <div className="flex items-center gap-3 self-end sm:self-center">
                           <div className="text-right">
-                            <div className="font-black text-sm text-[#F8FAFC]">
+                            <div className="font-black text-sm text-fg">
                               {formatRupiah(ord.totalAmount)}
                             </div>
                             <div className="flex items-center gap-1.5 mt-0.5 justify-end">
@@ -788,7 +1060,7 @@ export function AkunPage({
                           <button
                             type="button"
                             onClick={() => onOpenInvoice(ord)}
-                            className="px-3 py-1.5 rounded-xl bg-[#131927] hover:bg-[#F59E0B] text-[#CBD5E1] hover:text-[#0B0F17] border border-[#1E293B] font-bold text-xs transition-colors cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl bg-ink-900 hover:bg-gold-500 text-fg-muted hover:text-ink-950 border border-ink-700 font-bold text-xs transition-colors cursor-pointer"
                           >
                             Invoice
                           </button>
@@ -803,22 +1075,22 @@ export function AkunPage({
 
           {/* TAB 2: BRANKAS VOUCHER SAYA */}
           {memberTab === 'VOUCHERS' && (
-            <div className="bg-[#0E131F] p-5 sm:p-7 rounded-3xl border border-[#1E293B] space-y-5">
-              <div className="border-b border-[#1E293B]/80 pb-3">
-                <h3 className="font-bold text-base text-[#F8FAFC] flex items-center gap-2">
-                  <Ticket size={18} className="text-[#F59E0B]" />
+            <div className="bg-ink-950 p-5 sm:p-7 rounded-3xl border border-ink-700 space-y-5">
+              <div className="border-b border-ink-700/80 pb-3">
+                <h3 className="font-bold text-base text-fg flex items-center gap-2">
+                  <Ticket size={18} className="text-gold-500" />
                   <span>Koleksi Voucher Digital Anda</span>
                 </h3>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-fg-muted">
                   Kode voucher WiFi dan lisensi akun premium Anda tersimpan aman dan dapat disalin kapan saja.
                 </p>
               </div>
 
               {userVouchers.length === 0 ? (
                 <div className="text-center py-12 space-y-2">
-                  <Ticket size={40} className="mx-auto text-[#94A3B8]/50" />
-                  <h4 className="font-bold text-sm text-[#F8FAFC]">Belum Ada Voucher yang Dibeli</h4>
-                  <p className="text-xs text-[#94A3B8] max-w-sm mx-auto">
+                  <Ticket size={40} className="mx-auto text-fg-muted/50" />
+                  <h4 className="font-bold text-sm text-fg">Belum Ada Voucher yang Dibeli</h4>
+                  <p className="text-xs text-fg-muted max-w-sm mx-auto">
                     Beli voucher WiFi Hotspot RT/RW Net atau akun premium streaming untuk melihat kode aksesnya di sini.
                   </p>
                 </div>
@@ -832,7 +1104,7 @@ export function AkunPage({
                     return (
                       <div
                         key={ord.id}
-                        className="p-4.5 rounded-3xl bg-gradient-to-br from-[#0E131F] to-[#080B12] border-2 border-dashed border-[#F59E0B]/60 space-y-3 relative shadow-md"
+                        className="p-4.5 rounded-3xl bg-gradient-to-br from-ink-950 to-ink-900 border-2 border-dashed border-gold-500/60 space-y-3 relative shadow-md"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
@@ -842,25 +1114,25 @@ export function AkunPage({
                               size="sm"
                             />
                             <div>
-                              <span className="text-[10px] font-extrabold uppercase text-[#F59E0B] block">
+                              <span className="text-[10px] font-extrabold uppercase text-gold-500 block">
                                 {ord.category === 'wifi' ? 'HOTSPOT RT/RW NET' : 'AKUN PREMIUM'}
                               </span>
-                              <span className="font-bold text-xs text-[#F8FAFC] block">
+                              <span className="font-bold text-xs text-fg block">
                                 {ord.items[0]?.productName}
                               </span>
                             </div>
                           </div>
 
-                          <span className="text-[9px] font-black uppercase bg-[#10B981]/20 text-[#10B981] border border-[#10B981]/40 px-2 py-0.5 rounded-full">
+                          <span className="text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 px-2 py-0.5 rounded-full">
                             AKTIF
                           </span>
                         </div>
 
                         {/* Voucher Code Box */}
-                        <div className="p-3 rounded-2xl bg-[#06080D] border border-[#1E293B] flex items-center justify-between">
+                        <div className="p-3 rounded-2xl bg-ink-900 border border-ink-700 flex items-center justify-between">
                           <div>
-                            <div className="text-[9px] font-semibold text-[#94A3B8] uppercase">Kode Voucher:</div>
-                            <div className="font-mono font-black text-sm sm:text-base text-[#F59E0B] tracking-wider">
+                            <div className="text-[9px] font-semibold text-fg-muted uppercase">Kode Voucher:</div>
+                            <div className="font-mono font-black text-sm sm:text-base text-gold-500 tracking-wider">
                               {code}
                             </div>
                           </div>
@@ -874,8 +1146,8 @@ export function AkunPage({
                             }}
                             className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all flex items-center gap-1 cursor-pointer ${
                               isCopied
-                                ? 'bg-[#10B981] text-[#080B12]'
-                                : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17]'
+                                ? 'bg-emerald-500 text-ink-900'
+                                : 'bg-gold-500 hover:bg-gold-600 text-ink-950'
                             }`}
                           >
                             {isCopied ? <Check size={12} /> : <Copy size={12} />}
@@ -883,7 +1155,7 @@ export function AkunPage({
                           </button>
                         </div>
 
-                        <div className="text-[10px] text-[#94A3B8] flex items-center justify-between pt-1">
+                        <div className="text-[10px] text-fg-muted flex items-center justify-between pt-1">
                           <span>Lokasi: {ord.targetDestination || 'Hotspot Desa'}</span>
                           <span>{formatDateWIB(ord.createdAt)}</span>
                         </div>
@@ -897,13 +1169,13 @@ export function AkunPage({
 
           {/* TAB 3: KUPON DISKON MEMBER */}
           {memberTab === 'PROMOS' && (
-            <div className="bg-[#0E131F] p-5 sm:p-7 rounded-3xl border border-[#1E293B] space-y-5">
-              <div className="border-b border-[#1E293B]/80 pb-3">
-                <h3 className="font-bold text-base text-[#F8FAFC] flex items-center gap-2">
-                  <Gift size={18} className="text-[#F59E0B]" />
+            <div className="bg-ink-950 p-5 sm:p-7 rounded-3xl border border-ink-700 space-y-5">
+              <div className="border-b border-ink-700/80 pb-3">
+                <h3 className="font-bold text-base text-fg flex items-center gap-2">
+                  <Gift size={18} className="text-gold-500" />
                   <span>Kupon & Voucher Diskon Eksklusif</span>
                 </h3>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-fg-muted">
                   Kupon spesial untuk member terdaftar. Gunakan saat checkout untuk menikmati potongan langsung.
                 </p>
               </div>
@@ -912,26 +1184,26 @@ export function AkunPage({
                 {activePromos.map((promo, idx) => (
                   <div
                     key={idx}
-                    className="p-5 rounded-3xl bg-gradient-to-br from-[#131927] to-[#0B0F17] border border-[#F59E0B]/60 space-y-3 relative shadow-md"
+                    className="p-5 rounded-3xl bg-gradient-to-br from-ink-900 to-ink-950 border border-gold-500/60 space-y-3 relative shadow-md"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase text-[#F59E0B] bg-[#F59E0B]/15 border border-[#F59E0B]/30 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-black uppercase text-gold-500 bg-gold-500/15 border border-gold-500/30 px-2 py-0.5 rounded-full">
                         {promo.tag}
                       </span>
-                      <span className="text-xs font-black text-[#10B981]">
+                      <span className="text-xs font-black text-emerald-500">
                         Diskon {promo.discount}
                       </span>
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-bold text-[#F8FAFC]">{promo.title}</h4>
-                      <p className="text-xs text-[#94A3B8] mt-1">{promo.desc}</p>
+                      <h4 className="text-sm font-bold text-fg">{promo.title}</h4>
+                      <p className="text-xs text-fg-muted mt-1">{promo.desc}</p>
                     </div>
 
-                    <div className="p-2.5 rounded-xl bg-[#080B12] border border-dashed border-[#F59E0B]/50 flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-ink-900 border border-dashed border-gold-500/50 flex items-center justify-between">
                       <div>
-                        <div className="text-[9px] uppercase font-semibold text-[#94A3B8]">Kode Kupon:</div>
-                        <div className="font-mono font-black text-xs sm:text-sm text-[#F59E0B] tracking-wider">
+                        <div className="text-[9px] uppercase font-semibold text-fg-muted">Kode Kupon:</div>
+                        <div className="font-mono font-black text-xs sm:text-sm text-gold-500 tracking-wider">
                           {promo.code}
                         </div>
                       </div>
@@ -939,7 +1211,7 @@ export function AkunPage({
                       <button
                         type="button"
                         onClick={() => onCopyText(promo.code, `Kupon ${promo.code}`)}
-                        className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] font-bold text-xs transition-colors cursor-pointer flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-600 text-ink-950 font-bold text-xs transition-colors cursor-pointer flex items-center gap-1"
                       >
                         <Copy size={12} />
                         <span>Salin</span>
@@ -953,20 +1225,20 @@ export function AkunPage({
 
           {/* TAB 4: PENGATURAN PROFIL & KEAMANAN */}
           {memberTab === 'SETTINGS' && (
-            <div className="bg-[#0E131F] p-5 sm:p-7 rounded-3xl border border-[#1E293B] space-y-5">
-              <div className="border-b border-[#1E293B]/80 pb-3">
-                <h3 className="font-bold text-base text-[#F8FAFC] flex items-center gap-2">
-                  <Shield size={18} className="text-[#F59E0B]" />
+            <div className="bg-ink-950 p-5 sm:p-7 rounded-3xl border border-ink-700 space-y-5">
+              <div className="border-b border-ink-700/80 pb-3">
+                <h3 className="font-bold text-base text-fg flex items-center gap-2">
+                  <Shield size={18} className="text-gold-500" />
                   <span>Profil & Keamanan Akun Member</span>
                 </h3>
-                <p className="text-xs text-[#94A3B8]">
+                <p className="text-xs text-fg-muted">
                   Kelola data kontak WhatsApp, nama pengguna, dan status autentikasi akun Anda.
                 </p>
               </div>
 
               <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-lg">
                 <div>
-                  <label className="block text-xs font-bold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-bold text-fg-muted mb-1">
                     Nama Lengkap
                   </label>
                   <input
@@ -974,12 +1246,12 @@ export function AkunPage({
                     required
                     value={profileName}
                     onChange={(e) => setProfileName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] text-xs sm:text-sm focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-ink-800 border border-ink-700 text-fg text-xs sm:text-sm focus:outline-none focus:border-gold-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-bold text-fg-muted mb-1">
                     Alamat Email Akun
                   </label>
                   <div className="relative">
@@ -987,35 +1259,35 @@ export function AkunPage({
                       type="email"
                       readOnly
                       value={currentUser.email}
-                      className="w-full pl-4 pr-24 py-2.5 rounded-2xl bg-[#080B12]/60 border border-[#1E293B] text-[#94A3B8] text-xs sm:text-sm cursor-not-allowed font-mono"
+                      className="w-full pl-4 pr-24 py-2.5 rounded-2xl bg-ink-800/60 border border-ink-700 text-fg-muted text-xs sm:text-sm cursor-not-allowed font-mono"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#10B981] flex items-center gap-1">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-500 flex items-center gap-1">
                       <CheckCircle2 size={12} />
                       <span>Verified</span>
                     </span>
                   </div>
-                  <p className="text-[10px] text-[#94A3B8] mt-1">Email identitas login tersimpan di server. Perubahan email atau nomor HP memerlukan bantuan admin.</p>
+                  <p className="text-[10px] text-fg-muted mt-1">Email identitas login tersimpan di server. Perubahan email atau nomor HP memerlukan bantuan admin.</p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-bold text-fg-muted mb-1">
                     Nomor WhatsApp / HP
                   </label>
                   <input
                     type="tel"
                     required
+                    disabled
                     value={profilePhone}
-                      disabled
                     onChange={(e) => setProfilePhone(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-2xl bg-[#080B12] border border-[#1E293B] text-[#F8FAFC] text-xs sm:text-sm focus:outline-none focus:border-[#F59E0B]"
+                    className="w-full px-4 py-2.5 rounded-2xl bg-ink-800 border border-ink-700 text-fg text-xs sm:text-sm focus:outline-none focus:border-gold-500"
                   />
                 </div>
 
                 <div className="pt-2">
                   <button
                     type="submit"
-                      disabled={memberBusy}
-                    className="px-5 py-2.5 rounded-2xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] font-bold text-xs transition-all shadow-md cursor-pointer flex items-center gap-1.5"
+                    disabled={memberBusy}
+                    className="px-5 py-2.5 rounded-2xl bg-gold-500 hover:bg-gold-600 text-ink-950 font-bold text-xs transition-all shadow-md cursor-pointer flex items-center gap-1.5"
                   >
                     <Check size={14} />
                     <span>Simpan Perubahan Profil</span>
@@ -1028,23 +1300,23 @@ export function AkunPage({
           {/* E. SIMULASI MODAL TOP UP SALDO */}
           {showTopUpModal && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-              <div className="bg-[#0E131F] border border-[#1E293B] rounded-3xl p-6 max-w-sm w-full space-y-5 shadow-2xl text-[#F8FAFC]">
-                <div className="flex items-center justify-between border-b border-[#1E293B]/80 pb-3">
+              <div className="bg-ink-950 border border-ink-700 rounded-3xl p-6 max-w-sm w-full space-y-5 shadow-2xl text-fg">
+                <div className="flex items-center justify-between border-b border-ink-700/80 pb-3">
                   <div className="flex items-center gap-2">
-                    <Wallet size={18} className="text-[#F59E0B]" />
-                    <h3 className="font-bold text-sm text-[#F8FAFC]">Top Up Saldo Member</h3>
+                    <Wallet size={18} className="text-gold-500" />
+                    <h3 className="font-bold text-sm text-fg">Top Up Saldo Member</h3>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowTopUpModal(false)}
-                    className="text-[#94A3B8] hover:text-white cursor-pointer"
+                    className="text-fg-muted hover:text-fg cursor-pointer"
                   >
                     ✕
                   </button>
                 </div>
 
                 <div className="space-y-3">
-                  <label className="block text-xs font-semibold text-[#94A3B8]">
+                  <label className="block text-xs font-semibold text-fg-muted">
                     Pilih Nominal Top Up Saldo:
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1055,8 +1327,8 @@ export function AkunPage({
                         onClick={() => setTopUpAmount(amt)}
                         className={`p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                           topUpAmount === amt
-                            ? 'bg-[#F59E0B] text-[#0B0F17] border-[#F59E0B]'
-                            : 'bg-[#080B12] border-[#1E293B] text-[#F8FAFC]'
+                            ? 'bg-gold-500 text-ink-950 border-gold-500'
+                            : 'bg-ink-900 border-ink-700 text-fg'
                         }`}
                       >
                         {formatRupiah(amt)}
@@ -1069,14 +1341,14 @@ export function AkunPage({
                   <button
                     type="button"
                     onClick={() => setShowTopUpModal(false)}
-                    className="px-3 py-2 rounded-xl text-xs font-semibold text-[#94A3B8] hover:text-white cursor-pointer"
+                    className="px-3 py-2 rounded-xl text-xs font-semibold text-fg-muted hover:text-fg cursor-pointer"
                   >
                     Batal
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmTopUp}
-                    className="px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0F17] text-xs font-black transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-ink-950 text-xs font-black transition-all cursor-pointer"
                   >
                     Konfirmasi Top Up
                   </button>

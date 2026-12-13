@@ -346,7 +346,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
       <div className="bg-gradient-to-br from-[#121626] to-[#0b0e1b] border border-cyan-500/30 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800">
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center border shadow-inner ${
               systemStatus === 'RUNNING'
@@ -357,7 +357,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                <h3 className="text-base sm:text-lg font-black text-fg tracking-tight">
                   Status Operasional Sistem Toko
                 </h3>
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider border ${
@@ -368,21 +368,21 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                   {systemStatus === 'RUNNING' ? '● RUNNING (AKTIF)' : '■ STOPPED (JEDA)'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Tombol kendali ON/OFF untuk menjalankan atau menghentikan transaksi sistem sesuai kebutuhan
               </p>
             </div>
           </div>
 
           {/* Interactive ON / OFF Big Switch */}
-          <div className="flex items-center gap-2 bg-[#060913] p-1.5 rounded-2xl border border-slate-800 shadow-inner">
+          <div className="flex items-center gap-2 bg-[#060913] p-1.5 rounded-2xl border border-ink-800 shadow-inner">
             <button
               type="button"
               onClick={() => handleToggleSystemStatus('RUNNING')}
               className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer ${
                 systemStatus === 'RUNNING'
-                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/25 scale-[1.02]'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-fg shadow-lg shadow-emerald-500/25 scale-[1.02]'
+                  : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
               }`}
             >
               <CheckCircle2 size={16} />
@@ -394,8 +394,8 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
               onClick={() => handleToggleSystemStatus('STOPPED')}
               className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 transition-all cursor-pointer ${
                 systemStatus === 'STOPPED'
-                  ? 'bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-lg shadow-rose-500/25 scale-[1.02]'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                  ? 'bg-gradient-to-r from-rose-600 to-red-600 text-fg shadow-lg shadow-rose-500/25 scale-[1.02]'
+                  : 'text-fg-muted hover:text-fg hover:bg-ink-800/50'
               }`}
             >
               <Ban size={16} />
@@ -416,12 +416,12 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                 onChange={(e) => setMaintenanceMessage(e.target.value)}
                 rows={2}
                 placeholder="Tuliskan pesan yang dilihat pengunjung saat transaksi sedang dihentikan..."
-                className="flex-1 px-3.5 py-2.5 bg-[#060913] border border-slate-800 focus:border-cyan-500 rounded-xl text-xs text-slate-200 outline-none resize-none leading-relaxed"
+                className="flex-1 px-3.5 py-2.5 bg-[#060913] border border-ink-800 focus:border-cyan-500 rounded-xl text-xs text-slate-200 outline-none resize-none leading-relaxed"
               />
               <button
                 type="button"
                 onClick={handleSaveMaintenanceMessage}
-                className="px-4 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-xl text-xs transition-all cursor-pointer self-stretch shrink-0 flex items-center justify-center"
+                className="px-4 bg-cyan-600 hover:bg-cyan-500 text-fg font-bold rounded-xl text-xs transition-all cursor-pointer self-stretch shrink-0 flex items-center justify-center"
               >
                 Simpan Pesan
               </button>
@@ -450,14 +450,14 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
           2. DETEKSI PEMBOBOLAN & KEAMANAN WEBSITE (WAF / IDS)
       ───────────────────────────────────────────────────────────── */}
       <div className="bg-gradient-to-br from-[#121626] to-[#0b0e1b] border border-cyan-500/30 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 flex items-center justify-center shadow-inner">
               <ShieldAlert size={24} className="animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                <h3 className="text-base sm:text-lg font-black text-fg tracking-tight">
                   Deteksi Pembobolan & Keamanan Website (WAF & IDS)
                 </h3>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center gap-1">
@@ -465,7 +465,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                   <span>Proteksi Aktif 24/7</span>
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Monitoring realtime terhadap serangan SQL Injection, Cross-Site Scripting (XSS), Brute Force, & Akses Ilegal
               </p>
             </div>
@@ -486,7 +486,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
             <button
               type="button"
               onClick={handleClearLogs}
-              className="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer border border-slate-800"
+              className="p-2 text-fg-muted hover:text-rose-400 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer border border-ink-800"
               title="Bersihkan log keamanan"
             >
               <Trash2 size={15} />
@@ -497,13 +497,13 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
         {/* 3 Core Toggles: WAF, Anti Brute Force, Auto Block */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-4">
           {/* Toggle 1: Web Application Firewall (WAF) */}
-          <div className="bg-[#060913] border border-slate-800/90 rounded-xl p-3.5 flex items-center justify-between">
+          <div className="bg-[#060913] border border-ink-800/90 rounded-xl p-3.5 flex items-center justify-between">
             <div className="space-y-0.5 pr-2">
-              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-fg flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-cyan-400" />
                 <span>Firewall WAF Aplikasi</span>
               </span>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-fg-muted">
                 Filter payload SQL Injection, XSS, & Directory Traversal
               </p>
             </div>
@@ -519,13 +519,13 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
           </div>
 
           {/* Toggle 2: Anti Brute Force */}
-          <div className="bg-[#060913] border border-slate-800/90 rounded-xl p-3.5 flex items-center justify-between">
+          <div className="bg-[#060913] border border-ink-800/90 rounded-xl p-3.5 flex items-center justify-between">
             <div className="space-y-0.5 pr-2">
-              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-fg flex items-center gap-1.5">
                 <Lock size={14} className="text-emerald-400" />
                 <span>Proteksi Anti Brute-Force</span>
               </span>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-fg-muted">
                 Kunci otomatis jika 5x gagal login password admin berturut-turut
               </p>
             </div>
@@ -541,13 +541,13 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
           </div>
 
           {/* Toggle 3: Auto-Block Suspicious IP */}
-          <div className="bg-[#060913] border border-slate-800/90 rounded-xl p-3.5 flex items-center justify-between">
+          <div className="bg-[#060913] border border-ink-800/90 rounded-xl p-3.5 flex items-center justify-between">
             <div className="space-y-0.5 pr-2">
-              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span className="text-xs font-bold text-fg flex items-center gap-1.5">
                 <Ban size={14} className="text-rose-400" />
                 <span>Blokir Otomatis IP Penyerang</span>
               </span>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-fg-muted">
                 Tolak langsung request dari IP yang melakukan aktivitas mencurigakan
               </p>
             </div>
@@ -564,7 +564,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
         </div>
 
         {/* Security Incident Logs Table */}
-        <div className="mt-4 pt-4 border-t border-slate-800">
+        <div className="mt-4 pt-4 border-t border-ink-800">
           <div className="flex items-center justify-between pb-2.5">
             <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
               <Terminal size={14} className="text-cyan-400" />
@@ -575,9 +575,9 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
             </span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#04060d]">
+          <div className="overflow-x-auto rounded-xl border border-ink-800 bg-[#04060d]">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#090e1c] text-slate-400 font-semibold border-b border-slate-800 text-[11px]">
+              <thead className="bg-[#090e1c] text-fg-muted font-semibold border-b border-ink-800 text-[11px]">
                 <tr>
                   <th className="py-2.5 px-3">Waktu</th>
                   <th className="py-2.5 px-3">IP Penyerang</th>
@@ -595,8 +595,8 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                   </tr>
                 ) : (
                   securityLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-slate-900/40 transition-colors">
-                      <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">
+                    <tr key={log.id} className="hover:bg-ink-900/40 transition-colors">
+                      <td className="py-2.5 px-3 text-fg-muted whitespace-nowrap">
                         {new Date(log.timestamp).toLocaleTimeString('id-ID', {
                           hour: '2-digit',
                           minute: '2-digit',
@@ -640,14 +640,14 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
           3. GOOGLE AUTHENTICATOR (2FA / TOTP)
       ───────────────────────────────────────────────────────────── */}
       <div className="bg-gradient-to-br from-[#121626] to-[#0b0e1b] border border-cyan-500/30 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink-800">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600/20 to-cyan-600/20 border border-cyan-500/40 text-cyan-400 flex items-center justify-center shadow-inner">
               <KeyRound size={24} className="animate-pulse" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
+                <h3 className="text-base sm:text-lg font-black text-fg tracking-tight">
                   Google Authenticator (2FA / Dua Langkah)
                 </h3>
                 {googleAuthEnabled ? (
@@ -656,12 +656,12 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                     <span>2FA Aktif</span>
                   </span>
                 ) : (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-fg-muted border border-ink-700">
                     Nonaktif
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Wajibkan verifikasi kode 6-digit dari aplikasi Google Authenticator setiap kali Admin login
               </p>
             </div>
@@ -694,7 +694,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
         {(googleAuthSecret || googleAuthEnabled) && (
           <div className="pt-5 grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
             {/* Column 1: QR Code */}
-            <div className="bg-[#050814] border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center">
+            <div className="bg-[#050814] border border-ink-800 rounded-2xl p-4 flex flex-col items-center text-center">
               <div className="w-48 h-48 bg-white p-2.5 rounded-xl shadow-lg flex items-center justify-center">
                 {qrCodeDataUrl ? (
                   <img
@@ -703,7 +703,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                     className="w-full h-full object-contain rounded-lg"
                   />
                 ) : (
-                  <div className="text-slate-400 flex flex-col items-center gap-2">
+                  <div className="text-fg-muted flex flex-col items-center gap-2">
                     <QrCode size={36} className="text-slate-300 animate-pulse" />
                     <span className="text-[11px]">Membuat QR Code...</span>
                   </div>
@@ -721,13 +721,13 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
             {/* Column 2 & 3: Secret Key & Verification Form */}
             <div className="md:col-span-2 space-y-4">
               {/* Secret Key Box */}
-              <div className="bg-[#050814] border border-slate-800 rounded-2xl p-4 space-y-2">
+              <div className="bg-[#050814] border border-ink-800 rounded-2xl p-4 space-y-2">
                 <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
                   <span>Kunci Rahasia Manual (Secret Key RFC 6238)</span>
                   <button
                     type="button"
                     onClick={() => setShowSecretKey(!showSecretKey)}
-                    className="text-slate-400 hover:text-white flex items-center gap-1 text-[11px] cursor-pointer"
+                    className="text-fg-muted hover:text-fg flex items-center gap-1 text-[11px] cursor-pointer"
                   >
                     {showSecretKey ? <EyeOff size={13} /> : <Eye size={13} />}
                     <span>{showSecretKey ? 'Sembunyikan' : 'Tampilkan'}</span>
@@ -739,12 +739,12 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                     type={showSecretKey ? 'text' : 'password'}
                     readOnly
                     value={googleAuthSecret}
-                    className="flex-1 px-3.5 py-2.5 bg-[#030610] border border-slate-800 rounded-xl text-xs font-mono font-bold text-cyan-300 tracking-wider outline-none"
+                    className="flex-1 px-3.5 py-2.5 bg-[#030610] border border-ink-800 rounded-xl text-xs font-mono font-bold text-cyan-300 tracking-wider outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleCopySecret}
-                    className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                    className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-fg border border-ink-700 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
                   >
                     {copiedSecret ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
                     <span>{copiedSecret ? 'Tersalin' : 'Salin'}</span>
@@ -758,11 +758,11 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
               {/* Verification & Test Step */}
               <div className="bg-[#050814] border border-cyan-500/30 rounded-2xl p-4 space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <h4 className="text-xs font-bold text-fg flex items-center gap-1.5">
                     <CheckCircle2 size={14} className="text-cyan-400" />
                     <span>Konfirmasi Verifikasi 6-Digit Token</span>
                   </h4>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-fg-muted mt-0.5">
                     Ketik 6 angka yang muncul di Google Authenticator untuk memverifikasi dan mengaktifkan proteksi
                   </p>
                 </div>
@@ -781,7 +781,7 @@ export const AdminSecurityCard: React.FC<AdminSecurityCardProps> = ({
                     type="button"
                     onClick={handleVerifyAndEnableGoogleAuth}
                     disabled={isVerifyingOtp || testOtpInput.length < 6}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-fg font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md cursor-pointer transition-all disabled:opacity-50"
                   >
                     <CheckCircle2 size={14} />
                     <span>{isVerifyingOtp ? 'Memverifikasi...' : 'Verifikasi & Kunci 2FA'}</span>

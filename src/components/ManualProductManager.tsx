@@ -565,7 +565,7 @@ export function ManualProductManager({
     <div className="space-y-5 animate-fadeInUp">
       {/* HEADER: EXACT TITLE "Stocks" */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <h1 className="text-2xl font-bold text-white tracking-tight">Stocks</h1>
+        <h1 className="text-2xl font-bold text-fg tracking-tight">Stocks</h1>
 
         <div className="flex items-center gap-2">
           <button
@@ -580,7 +580,7 @@ export function ManualProductManager({
           <button
             type="button"
             onClick={() => setReloadKey(prev => prev + 1)}
-            className="p-1.5 bg-[#0e1626] hover:bg-[#152037] border border-[#1e2a3f] text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 bg-[#0e1626] hover:bg-[#152037] border border-[#1e2a3f] text-fg-muted hover:text-fg rounded-lg transition-colors cursor-pointer"
             title="Refresh Data"
           >
             <RefreshCw size={14} />
@@ -590,7 +590,7 @@ export function ManualProductManager({
 
       {/* OPTIONAL TOGGLE: TAMBAH PRODUK BARU & VARIANT BARU */}
       {showProductForms && (
-        <div className="space-y-4 pb-2 border-b border-slate-800/80">
+        <div className="space-y-4 pb-2 border-b border-ink-800/80">
           {/* SECTION: TAMBAH PRODUK BARU */}
           <div className="bg-[#0e1626] border border-[#1e293b] rounded-xl shadow-lg overflow-hidden transition-all">
             <button
@@ -602,7 +602,7 @@ export function ManualProductManager({
                 <Box size={16} className="text-blue-400" />
                 <span>TAMBAH PRODUK BARU</span>
               </div>
-              <span className="text-slate-400">
+              <span className="text-fg-muted">
                 {isAddProductOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </span>
             </button>
@@ -654,7 +654,7 @@ export function ManualProductManager({
                 <div>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#2563eb] hover:bg-blue-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                    className="px-4 py-2 bg-[#2563eb] hover:bg-blue-600 text-fg rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
                   >
                     <Save size={14} />
                     <span>Simpan Produk</span>
@@ -675,7 +675,7 @@ export function ManualProductManager({
                 <Layers size={16} className="text-blue-400" />
                 <span>TAMBAH VARIANT BARU</span>
               </div>
-              <span className="text-slate-400">
+              <span className="text-fg-muted">
                 {isAddVariantOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </span>
             </button>
@@ -763,7 +763,7 @@ export function ManualProductManager({
                 <div>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#2563eb] hover:bg-blue-600 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
+                    className="px-4 py-2 bg-[#2563eb] hover:bg-blue-600 text-fg rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-sm transition-colors"
                   >
                     <Save size={14} />
                     <span>Simpan Variant</span>
@@ -861,7 +861,7 @@ export function ManualProductManager({
             <div>
               <button
                 type="submit"
-                className="w-full bg-[#2563eb] hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg text-xs transition-colors cursor-pointer"
+                className="w-full bg-[#2563eb] hover:bg-blue-600 text-fg font-semibold py-2 px-4 rounded-lg text-xs transition-colors cursor-pointer"
               >
                 Add
               </button>
@@ -956,7 +956,7 @@ export function ManualProductManager({
           <div>
             <button
               type="submit"
-              className="bg-[#009b72] hover:bg-[#00b383] text-white font-semibold py-2.5 px-5 rounded-lg text-xs transition-colors cursor-pointer"
+              className="bg-[#009b72] hover:bg-[#00b383] text-fg font-semibold py-2.5 px-5 rounded-lg text-xs transition-colors cursor-pointer"
             >
               Upload Massal
             </button>
@@ -970,11 +970,11 @@ export function ManualProductManager({
       <div className="bg-[#0e1626] border border-[#1e293b] rounded-xl p-5 shadow-lg space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-[#1c273e]">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold text-fg flex items-center gap-2">
               <Database size={16} className="text-blue-400" />
               <span>Daftar Stok Tersimpan ({totalStockCount} Unit Ready)</span>
             </h3>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-fg-muted">
               Voucher & akun yang siap dialokasikan otomatis ke pelanggan saat pembelian.
             </p>
           </div>
@@ -1001,8 +1001,8 @@ export function ManualProductManager({
                         <Box size={16} />
                       </span>
                       <div>
-                        <span className="font-bold text-white text-xs">{prod.name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono ml-2">ID: {prod.id}</span>
+                        <span className="font-bold text-fg text-xs">{prod.name}</span>
+                        <span className="text-[10px] text-fg-muted font-mono ml-2">ID: {prod.id}</span>
                       </div>
                     </div>
 
@@ -1064,7 +1064,7 @@ export function ManualProductManager({
                                     supplierPrice: variant.supplierPrice || 0,
                                     expiredDays: variant.expiredDays || 7,
                                   })}
-                                  className="text-slate-400 hover:text-blue-400 p-1 rounded hover:bg-blue-950/30 transition-colors cursor-pointer"
+                                  className="text-fg-muted hover:text-blue-400 p-1 rounded hover:bg-blue-950/30 transition-colors cursor-pointer"
                                   title="Edit Variant"
                                 >
                                   <Edit3 size={13} />
@@ -1109,20 +1109,20 @@ export function ManualProductManager({
       {/* MODAL: LIHAT / KELOLA ISI STOK AKUN */}
       {inspectingVariant && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0e1626] border border-slate-700 rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[85dvh] flex flex-col text-xs font-mono">
-            <div className="flex items-start justify-between pb-3 border-b border-slate-800 shrink-0">
+          <div className="bg-[#0e1626] border border-ink-700 rounded-2xl max-w-xl w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[85dvh] flex flex-col text-xs font-mono">
+            <div className="flex items-start justify-between pb-3 border-b border-ink-800 shrink-0">
               <div>
-                <h4 className="text-sm font-bold text-white">
+                <h4 className="text-sm font-bold text-fg">
                   Stok: {inspectingVariant.product.name}
                 </h4>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-fg-muted">
                   Varian: <strong className="text-blue-400">{inspectingVariant.variant.name}</strong> • Total {inspectingVariant.variant.voucherCodes?.length || 0} unit
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectingVariant(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
+                className="text-fg-muted hover:text-fg p-1 rounded-lg hover:bg-slate-800 cursor-pointer"
               >
                 ✕
               </button>
@@ -1141,7 +1141,7 @@ export function ManualProductManager({
                   return (
                     <div
                       key={idx}
-                      className="bg-[#080d19] border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs"
+                      className="bg-[#080d19] border border-ink-800 rounded-xl p-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-[10px] text-slate-500 font-bold w-5">{idx + 1}.</span>
@@ -1154,7 +1154,7 @@ export function ManualProductManager({
                         <button
                           type="button"
                           onClick={() => setRevealedIndex(isRevealed ? null : idx)}
-                          className="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 cursor-pointer"
+                          className="p-1 text-fg-muted hover:text-fg rounded hover:bg-slate-800 cursor-pointer"
                           title={isRevealed ? 'Sembunyikan' : 'Lihat'}
                         >
                           {isRevealed ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -1162,7 +1162,7 @@ export function ManualProductManager({
                         <button
                           type="button"
                           onClick={() => handleCopyStock(codeItem, idx)}
-                          className="p-1 text-slate-400 hover:text-blue-400 rounded hover:bg-slate-800 cursor-pointer"
+                          className="p-1 text-fg-muted hover:text-blue-400 rounded hover:bg-slate-800 cursor-pointer"
                           title="Salin Data"
                         >
                           {isCopied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
@@ -1170,7 +1170,7 @@ export function ManualProductManager({
                         <button
                           type="button"
                           onClick={() => handleDeleteStockItem(idx)}
-                          className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-slate-800 cursor-pointer"
+                          className="p-1 text-fg-muted hover:text-rose-400 rounded hover:bg-slate-800 cursor-pointer"
                           title="Hapus Item"
                         >
                           <Trash2 size={14} />
@@ -1182,11 +1182,11 @@ export function ManualProductManager({
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex justify-end shrink-0">
+            <div className="pt-3 border-t border-ink-800 flex justify-end shrink-0">
               <button
                 type="button"
                 onClick={() => setInspectingVariant(null)}
-                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold cursor-pointer"
+                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-fg rounded-lg text-xs font-bold cursor-pointer"
               >
                 Tutup
               </button>
@@ -1198,16 +1198,16 @@ export function ManualProductManager({
       {/* MODAL: EDIT PRODUK */}
       {editingProduct && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0e1626] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="bg-[#0e1626] border border-ink-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-ink-800">
+              <h4 className="text-sm font-bold text-fg flex items-center gap-2">
                 <Edit3 size={15} className="text-blue-400" />
                 <span>Edit Produk</span>
               </h4>
               <button
                 type="button"
                 onClick={() => setEditingProduct(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer text-xs"
+                className="text-fg-muted hover:text-fg p-1 rounded-lg hover:bg-slate-800 cursor-pointer text-xs"
               >
                 ✕
               </button>
@@ -1239,7 +1239,7 @@ export function ManualProductManager({
                 />
               </div>
 
-              <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+              <div className="pt-2 border-t border-ink-800 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
@@ -1249,7 +1249,7 @@ export function ManualProductManager({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-fg rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-sm"
                 >
                   <Save size={13} />
                   <span>Simpan Perubahan</span>
@@ -1263,16 +1263,16 @@ export function ManualProductManager({
       {/* MODAL: EDIT VARIANT */}
       {editingVariant && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0e1626] border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2">
+          <div className="bg-[#0e1626] border border-ink-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-ink-800">
+              <h4 className="text-sm font-bold text-fg flex items-center gap-2">
                 <Edit3 size={15} className="text-blue-400" />
                 <span>Edit Varian Produk</span>
               </h4>
               <button
                 type="button"
                 onClick={() => setEditingVariant(null)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer text-xs"
+                className="text-fg-muted hover:text-fg p-1 rounded-lg hover:bg-slate-800 cursor-pointer text-xs"
               >
                 ✕
               </button>
@@ -1322,7 +1322,7 @@ export function ManualProductManager({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
+              <div className="pt-2 border-t border-ink-800 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingVariant(null)}
@@ -1332,7 +1332,7 @@ export function ManualProductManager({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-fg rounded-lg text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-sm"
                 >
                   <Save size={13} />
                   <span>Simpan Perubahan</span>

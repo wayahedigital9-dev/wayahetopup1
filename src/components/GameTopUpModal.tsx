@@ -417,18 +417,18 @@ export function GameTopUpModal({
                         const next = allGames.find(g => g.id === e.target.value);
                         if (next) onSelectGame(next);
                       }}
-                      className="font-space font-extrabold text-xs sm:text-sm text-white tracking-tight bg-[#0B0F17] hover:bg-slate-900 border border-white/20 rounded-lg px-2 py-0.5 cursor-pointer focus:outline-none focus:border-amber-400 pr-5 appearance-none"
+                      className="font-space font-extrabold text-xs sm:text-sm text-fg tracking-tight bg-ink-950 hover:bg-ink-900 border border-white/20 rounded-lg px-2 py-0.5 cursor-pointer focus:outline-none focus:border-amber-400 pr-5 appearance-none"
                     >
                       {allGames.map(g => (
-                        <option key={g.id} value={g.id} className="bg-slate-900 text-white text-xs">
+                        <option key={g.id} value={g.id} className="bg-ink-900 text-fg text-xs">
                           {g.title}
                         </option>
                       ))}
                     </select>
-                    <ChevronDown size={13} className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <ChevronDown size={13} className="absolute right-1 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
                   </div>
                 ) : (
-                  <h3 className="font-space font-extrabold text-sm sm:text-base text-white tracking-tight truncate">
+                  <h3 className="font-space font-extrabold text-sm sm:text-base text-fg tracking-tight truncate">
                     {game.title}
                   </h3>
                 )}
@@ -437,7 +437,7 @@ export function GameTopUpModal({
                   <span>INSTAN 24/7</span>
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5 flex items-center gap-1.5">
+              <p className="text-[11px] text-fg-muted truncate mt-0.5 flex items-center gap-1.5">
                 <span>{game.publisher}</span>
                 <span>•</span>
                 <span className="text-amber-400 font-bold">★ {game.rating || '4.9'}</span>
@@ -451,7 +451,7 @@ export function GameTopUpModal({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-fg-muted hover:text-fg flex items-center justify-center transition-colors cursor-pointer shrink-0"
             aria-label="Tutup modal"
           >
             <X size={18} />
@@ -484,7 +484,7 @@ export function GameTopUpModal({
                       value={userId}
                       onChange={(e) => setUserId(e.target.value.replace(/[^0-9]/g, ''))}
                       placeholder="User ID (cth: 12345678)"
-                      className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
+                      className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-fg font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
                     />
                   </div>
 
@@ -495,12 +495,12 @@ export function GameTopUpModal({
                       value={zoneId}
                       onChange={(e) => setZoneId(e.target.value.replace(/[^0-9]/g, ''))}
                       placeholder="Zone ID (2020)"
-                      className="w-full bg-[#080B12] border border-white/10 rounded-xl px-2 py-2 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner text-center"
+                      className="w-full bg-[#080B12] border border-white/10 rounded-xl px-2 py-2 text-fg font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner text-center"
                     />
                   </div>
                 </div>
 
-                <p className="text-[9.5px] text-slate-400 flex items-center gap-1">
+                <p className="text-[9.5px] text-fg-muted flex items-center gap-1">
                   <Info size={11} className="text-amber-400 shrink-0" />
                   <span>Contoh: User ID <strong>12345678</strong> dan Zone ID <strong>(2020)</strong> di Profil game.</span>
                 </p>
@@ -514,7 +514,7 @@ export function GameTopUpModal({
                     value={userId}
                     onChange={(e) => setUserId(e.target.value.replace(/[^0-9]/g, ''))}
                     placeholder="UID Akun (cth: 812345678)"
-                    className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
+                    className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-fg font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
                   />
                 </div>
 
@@ -522,7 +522,7 @@ export function GameTopUpModal({
                   <select
                     value={server}
                     onChange={(e) => setServer(e.target.value)}
-                    className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-white text-xs font-bold focus:outline-none focus:border-amber-400"
+                    className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-fg text-xs font-bold focus:outline-none focus:border-amber-400"
                   >
                     <option value="os_asia">Server Asia</option>
                     <option value="os_usa">America</option>
@@ -546,7 +546,7 @@ export function GameTopUpModal({
                       ? 'Username Akun Roblox'
                       : 'Masukkan ID Akun Game tujuan...'
                   }
-                  className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-white font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
+                  className="w-full bg-[#080B12] border border-white/10 rounded-xl px-3 py-2 text-fg font-mono font-bold text-xs sm:text-sm focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
                 />
               </div>
             )}
@@ -575,7 +575,7 @@ export function GameTopUpModal({
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-space font-semibold transition-all cursor-pointer whitespace-nowrap ${
                       packageFilterTab === tab.id
                         ? 'bg-amber-500 text-slate-950 font-black shadow-xs'
-                        : 'bg-[#0E131F] text-slate-400 hover:text-white border border-white/10'
+                        : 'bg-[#0E131F] text-fg-muted hover:text-fg border border-white/10'
                     }`}
                   >
                     {tab.label}
@@ -629,13 +629,13 @@ export function GameTopUpModal({
                     )}
 
                     <div className="pr-4">
-                      <div className="flex items-center gap-1 text-xs font-space font-bold text-white tracking-tight">
+                      <div className="flex items-center gap-1 text-xs font-space font-bold text-fg tracking-tight">
                         <span className="text-amber-400 text-xs shrink-0">
                           {p.name.toLowerCase().includes('pass') ? '🎟️' : '💎'}
                         </span>
                         <span className="truncate">{displayName}</span>
                       </div>
-                      <p className="text-[9.5px] text-slate-400 mt-0.5 truncate font-mono">
+                      <p className="text-[9.5px] text-fg-muted mt-0.5 truncate font-mono">
                         {p.duration || 'Proses 1-3 Detik'}
                       </p>
                     </div>
@@ -659,7 +659,7 @@ export function GameTopUpModal({
           </div>
 
           {/* Security & Trust Strip */}
-          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+          <div className="p-2.5 rounded-xl bg-[#080B12] border border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[10px] text-fg-muted">
             <span className="flex items-center gap-1 text-emerald-400 font-medium">
               <ShieldCheck size={12} /> 100% Legal & Bergaransi Anti-Banned
             </span>
@@ -672,12 +672,12 @@ export function GameTopUpModal({
         {/* 3. Sticky Action Footer (Always Visible & Responsive) */}
         <div className="shrink-0 p-3 sm:p-4 border-t border-white/10 bg-[#0A0D14]/95 backdrop-blur-md flex items-center justify-between gap-3 relative z-10">
           <div className="min-w-0 pr-2">
-            <span className="text-[9px] text-slate-400 uppercase font-mono tracking-wider block">Total Tagihan</span>
+            <span className="text-[9px] text-fg-muted uppercase font-mono tracking-wider block">Total Tagihan</span>
             <div className="text-base sm:text-xl font-extrabold font-space text-amber-400 truncate font-mono">
               {selectedProduct ? formatRupiah(selectedProduct.sellingPrice) : 'Rp 0'}
             </div>
             {selectedProduct && (
-              <span className="text-[10px] text-slate-400 truncate block max-w-[170px] sm:max-w-[260px]">
+              <span className="text-[10px] text-fg-muted truncate block max-w-[170px] sm:max-w-[260px]">
                 {cleanItemName(selectedProduct.name, game.title)}
                 {!isGameProductAvailable(selectedProduct) && (
                   <span className="text-rose-400 font-bold ml-1">({selectedProduct.statusNote || 'Stok Kosong'})</span>
@@ -689,7 +689,7 @@ export function GameTopUpModal({
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={onClose}
-              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-fg-muted hover:text-fg transition-colors cursor-pointer"
             >
               Batal
             </button>
@@ -700,7 +700,7 @@ export function GameTopUpModal({
               className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-6 py-2 sm:py-2.5 rounded-xl font-space font-extrabold text-xs sm:text-sm tracking-wide shadow-md transition-all ${
                 selectedProduct && isGameProductAvailable(selectedProduct)
                   ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 shadow-amber-glow cursor-pointer active:scale-98'
-                  : 'bg-slate-800 text-slate-400 border border-white/10 cursor-not-allowed opacity-60'
+                  : 'bg-slate-800 text-fg-muted border border-white/10 cursor-not-allowed opacity-60'
               }`}
             >
               {selectedProduct && isGameProductAvailable(selectedProduct) ? (

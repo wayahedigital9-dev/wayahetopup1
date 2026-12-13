@@ -1446,7 +1446,7 @@ export const storage = {
     return confirmedMember;
   },
 
-  async registerMember(input: { username: string; email: string; password: string; name: string; phone: string }): Promise<User> {
+  async registerMember(input: { username: string; email: string; password: string; name: string; phone: string; captchaSessionId?: string; captchaAnswer?: number; recaptchaResponse?: string }): Promise<User> {
     memberGeneration++;
     await this.memberRequest('register', input);
     const user = await this.hydrateMemberFromBackend();

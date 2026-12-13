@@ -150,7 +150,7 @@ export function FulfillmentStatusBadge({ status, size = 'md' }: FulfillmentBadge
           id={`fulfillment-badge-${status}`}
           className={`inline-flex items-center gap-1.5 rounded-full font-semibold bg-slate-100 text-slate-600 border border-slate-200 ${sizeClass}`}
         >
-          <Clock size={iconSize} className="text-slate-400 shrink-0" aria-hidden="true" />
+          <Clock size={iconSize} className="text-fg-muted shrink-0" aria-hidden="true" />
           <span>Belum Dimulai</span>
         </span>
       );
