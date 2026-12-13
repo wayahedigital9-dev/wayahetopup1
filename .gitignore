@@ -26,3 +26,4 @@ build/
 # Backups
 *.backup
 *.tar.gz
+data/db.json
