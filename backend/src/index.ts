@@ -24,6 +24,8 @@ import {
 import { FulfillmentService } from './services/fulfillment.js';
 import { klikqrisService } from './services/klikqris.js';
 import { kipayService } from './services/kipay.js';
+import { verifyGatewayPayment, GatewayStatusSnapshot } from './services/paymentVerification.js';
+import { mergeAdminOrderSync } from './security/orderSyncGuard.js';
 import { ngrokService } from './services/ngrok.js';
 import { mongoDbService } from './services/mongodbService.js';
 import { supabaseService, sanitizeSupabaseUrl } from './services/supabaseService.js';
@@ -542,21 +544,25 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
     if (order.paymentStatus === 'PAID') {
       return res.json({ success: true, paymentStatus: 'PAID', fulfillmentStatus: order.fulfillmentStatus, order, diagnosticCode: 'VERIFIED' });
     }
-    const settings = await mongoDbService.getSettingsFromDatabase();
-    const orderGateway = String(order.paymentGatewayProvider || settings.paymentGatewayProvider || '').toUpperCase();
+    const orderGateway = String(order.paymentGatewayProvider || '').trim().toUpperCase();
 
-    if (orderGateway === 'KLIKQRIS' || (settings.paymentGatewayProvider === 'KLIKQRIS' && klikqrisService.isConfigured())) {
-      const lookupId = String(order.invoiceNumber || order.gatewayRefId || order.id).trim();
+    if (orderGateway === 'KLIKQRIS' && klikqrisService.isConfigured()) {
+      const lookupId = String(order.paymentToken || order.invoiceNumber || '').trim();
+      if (!lookupId) {
+        return res.json({ success: true, paymentStatus: order.paymentStatus || 'UNPAID', fulfillmentStatus: order.fulfillmentStatus, order, diagnosticCode: 'MISSING_TOKEN' });
+      }
       const statusRes = await klikqrisService.getOrderStatus(lookupId);
       if (statusRes.paid) {
-        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KLIKQRIS');
-        return res.json({
-          success: true,
-          paymentStatus: 'PAID',
-          fulfillmentStatus: reconciled?.fulfillmentStatus || order.fulfillmentStatus,
-          order: reconciled || order,
-          diagnosticCode: 'VERIFIED_KLIKQRIS',
-        });
+        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KLIKQRIS', undefined, undefined, statusRes);
+        if (reconciled && reconciled.paymentStatus === 'PAID') {
+          return res.json({
+            success: true,
+            paymentStatus: 'PAID',
+            fulfillmentStatus: reconciled.fulfillmentStatus || order.fulfillmentStatus,
+            order: reconciled,
+            diagnosticCode: 'VERIFIED_KLIKQRIS',
+          });
+        }
       }
       return res.json({
         success: true,
@@ -567,18 +573,23 @@ const handleOrderStatusCheck = async (req: Request, res: Response) => {
       });
     }
 
-    if (orderGateway === 'KIPAY' || (settings.paymentGatewayProvider === 'KIPAY' && kipayService.isConfigured())) {
-      const lookupId = String(order.paymentToken || order.klikqrisRefid || order.id).trim();
+    if (orderGateway === 'KIPAY' && kipayService.isConfigured()) {
+      const lookupId = String(order.paymentToken || '').trim();
+      if (!lookupId) {
+        return res.json({ success: true, paymentStatus: order.paymentStatus || 'UNPAID', fulfillmentStatus: order.fulfillmentStatus, order, diagnosticCode: 'MISSING_TOKEN' });
+      }
       const statusRes = await kipayService.getOrderStatus(lookupId);
       if (statusRes.paid) {
-        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KIPAY');
-        return res.json({
-          success: true,
-          paymentStatus: 'PAID',
-          fulfillmentStatus: reconciled?.fulfillmentStatus || order.fulfillmentStatus,
-          order: reconciled || order,
-          diagnosticCode: 'VERIFIED_KIPAY',
-        });
+        const reconciled = await reconcileExternalGatewayPaidOrder(order.id, 'KIPAY', undefined, lookupId, statusRes);
+        if (reconciled && reconciled.paymentStatus === 'PAID') {
+          return res.json({
+            success: true,
+            paymentStatus: 'PAID',
+            fulfillmentStatus: reconciled.fulfillmentStatus || order.fulfillmentStatus,
+            order: reconciled,
+            diagnosticCode: 'VERIFIED_KIPAY',
+          });
+        }
       }
       return res.json({
         success: true,
@@ -792,8 +803,14 @@ app.all('/api/digiflazz/balance', requireAdmin, async (req: Request, res: Respon
   }
 });
 
-// Transaksi Digiflazz dengan dukungan multi-webhook parameter cb_url
+// Transaksi Digiflazz langsung (dinonaktifkan by default demi keamanan saldo; aktifkan hanya via env)
 app.post('/api/digiflazz/transaction', requireAdmin, async (req: Request, res: Response) => {
+  if (process.env.DIGIFLAZZ_ALLOW_RAW_TRANSACTION !== 'true') {
+    return res.status(403).json({
+      success: false,
+      message: 'Endpoint transaksi langsung Digiflazz dinonaktifkan. Gunakan alur order resmi yang terverifikasi.',
+    });
+  }
   try {
     const { buyerSkuCode, customerNo, refId, maxPrice, callbackUrl, allowDot, testing } = req.body;
     if (!buyerSkuCode || !customerNo || !refId) {
@@ -1015,49 +1032,11 @@ app.post('/api/digiflazz/test-ip', requireAdmin, async (req: Request, res: Respo
 
 app.post(['/api/orders/:id/fulfill', '/api/fulfillment/fulfill'], requireAdmin, async (req: Request, res: Response) => {
   try {
-    const orderId = req.params.id || req.body.orderId || req.body.id || req.body.order?.id;
-    if (!orderId && !req.body.invoiceNumber && !req.body.order?.invoiceNumber) {
+    const orderId = req.params.id || req.body.orderId || req.body.id;
+    if (!orderId && !req.body.invoiceNumber) {
       return res.status(400).json({ success: false, message: 'Order ID atau invoiceNumber diperlukan.' });
     }
-
-    // Jika frontend mengirim data order lengkap, simpan/update ke database dulu
-    if (req.body.order && typeof req.body.order === 'object') {
-      const orderData = req.body.order;
-      await mongoDbService.saveOrder(orderData).catch(() => {});
-      try {
-        await prisma.order.upsert({
-          where: { id: orderData.id },
-          create: {
-            id: orderData.id,
-            invoiceNumber: orderData.invoiceNumber,
-            guestAccessToken: orderData.guestAccessToken || '',
-            targetDestination: orderData.targetDestination || '',
-            customerName: orderData.customerName || 'Pelanggan',
-            customerPhone: orderData.customerPhone || '',
-            customerEmail: orderData.customerEmail || '',
-            category: orderData.category || 'PULSA',
-            subtotal: orderData.subtotal || 0,
-            adminFee: orderData.adminFee || 0,
-            discount: orderData.discount || 0,
-            promoCode: orderData.promoCode || '',
-            totalAmount: orderData.totalAmount || 0,
-            paymentStatus: orderData.paymentStatus || 'PAID',
-            fulfillmentStatus: orderData.fulfillmentStatus || 'PROCESSING',
-            paymentMethod: orderData.paymentMethod || 'QRIS',
-            deliveryMethod: orderData.deliveryMethod || 'AUTOMATIC',
-            buyerSkuCode: orderData.buyerSkuCode || orderData.supplierSku || orderData.sku || '',
-            supplierSku: orderData.supplierSku || orderData.sku || '',
-            sku: orderData.sku || '',
-          },
-          update: {
-            paymentStatus: orderData.paymentStatus || 'PAID',
-            fulfillmentStatus: 'PROCESSING',
-            buyerSkuCode: orderData.buyerSkuCode || orderData.supplierSku || orderData.sku || undefined,
-            supplierSku: orderData.supplierSku || orderData.sku || undefined,
-          },
-        });
-      } catch (_) {}
-    }
+    // Jangan pernah menyimpan/menimpa order dari req.body.order browser; gunakan order kanonis server.
 
     const targetId = orderId || req.body.order?.id;
     console.log(`⚡ [FULFILL API] Memproses pemenuhan pesanan ${targetId}...`);
@@ -1644,28 +1623,39 @@ async function reconcileExternalGatewayPaidOrder(
   orderIdentifier: string,
   gatewayProvider: 'KLIKQRIS' | 'KIPAY',
   paidAtInput?: string,
-  gatewayRefId?: string
+  gatewayRefId?: string,
+  prefetchedStatus?: GatewayStatusSnapshot | null
 ): Promise<any | null> {
   const cleanId = String(orderIdentifier || '').trim();
   if (!cleanId) return null;
 
   const state = await mongoDbService.getAllState();
   const orders = Array.isArray(state?.orders) ? state.orders : Object.values(state?.orders || {});
-  const targetOrder: any = orders.find(
-    (o: any) =>
-      o.id === cleanId ||
-      o.invoiceNumber === cleanId ||
-      o.paymentToken === cleanId ||
-      o.klikqrisRefid === cleanId
-  );
+  const targetOrder: any =
+    orders.find(
+      (o: any) =>
+        o.id === cleanId ||
+        o.paymentToken === cleanId ||
+        o.gatewayRefId === cleanId ||
+        o.klikqrisRefid === cleanId
+    ) ||
+    orders.find((o: any) => o.invoiceNumber === cleanId);
+
   if (!targetOrder) return null;
 
   if (targetOrder.paymentStatus === 'PAID') {
     return targetOrder;
   }
 
+  const verification = await verifyGatewayPayment(targetOrder, gatewayProvider, prefetchedStatus);
+  if (!verification.ok) {
+    console.warn(`🛑 RECONCILE DITOLAK [${gatewayProvider}] untuk ${targetOrder.invoiceNumber || targetOrder.id}: ${verification.reason}`);
+    return null;
+  }
+
   const nowIso = new Date().toISOString();
   const paidAt = paidAtInput || nowIso;
+  const resolvedRef = verification.gatewayRefId || gatewayRefId;
   const paymentPatch: Record<string, any> = {
     id: targetOrder.id,
     invoiceNumber: targetOrder.invoiceNumber,
@@ -1677,8 +1667,8 @@ async function reconcileExternalGatewayPaidOrder(
     klikqrisPaidAt: paidAt,
     updatedAt: nowIso,
   };
-  if (gatewayRefId) {
-    paymentPatch.klikqrisRefid = gatewayRefId;
+  if (resolvedRef) {
+    paymentPatch.klikqrisRefid = resolvedRef;
   }
 
   let updatedOrder = { ...targetOrder, ...paymentPatch };
@@ -1730,20 +1720,23 @@ async function autoSyncKlikqrisPendingOrders() {
       o && o.paymentStatus !== 'PAID' && !o.refundedAt &&
       ['UNPAID', 'PENDING', 'EXPIRED', undefined, null, ''].includes(o.paymentStatus) &&
       ['KLIKQRIS', 'KIPAY'].includes(String(o.paymentGatewayProvider || '').toUpperCase()) &&
+      Boolean(String(o.paymentToken || '').trim()) &&
       new Date(o.createdAt || 0).getTime() > cutoff
     ).sort((a: any, b: any) => (a.paymentStatus === 'EXPIRED' ? 1 : 0) - (b.paymentStatus === 'EXPIRED' ? 1 : 0)).slice(0, 40);
     for (const o of pending) {
       const gw = String(o.paymentGatewayProvider || '').toUpperCase() as 'KLIKQRIS' | 'KIPAY';
       const lookupId = gw === 'KIPAY'
-        ? String(o.paymentToken || o.gatewayRefId || '').trim()
-        : String(o.invoiceNumber || o.gatewayRefId || o.id).trim();
+        ? String(o.paymentToken || '').trim()
+        : String(o.paymentToken || o.invoiceNumber || '').trim();
       if (!lookupId) continue;
       const st = gw === 'KIPAY'
         ? (kipayService.isConfigured() ? await kipayService.getOrderStatus(lookupId).catch(() => null) : null)
-        : await klikqrisService.getOrderStatus(lookupId).catch(() => null);
+        : (klikqrisService.isConfigured() ? await klikqrisService.getOrderStatus(lookupId).catch(() => null) : null);
       if (st?.paid) {
-        await reconcileExternalGatewayPaidOrder(o.id, gw);
-        console.log(`⚡ [${gw} AutoSync] ${lookupId} terverifikasi PAID`);
+        const reconciled = await reconcileExternalGatewayPaidOrder(o.id, gw, undefined, undefined, st);
+        if (reconciled && reconciled.paymentStatus === 'PAID') {
+          console.log(`⚡ [${gw} AutoSync] ${lookupId} terverifikasi PAID`);
+        }
         continue;
       }
       // Lewat batas bayar (default 15 menit) & gateway tidak menyatakan lunas → kedaluwarsa.
@@ -1787,7 +1780,7 @@ const handleKlikqrisWebhook = async (req: Request, res: Response) => {
         console.warn('[KLIKQRIS WEBHOOK] Callback PAID tidak terverifikasi, diabaikan:', orderId, verified?.status || 'NO_VERIFY');
         return res.status(200).json({ status: false, message: 'Pembayaran belum terverifikasi di KlikQRIS' });
       }
-      await reconcileExternalGatewayPaidOrder(orderId, 'KLIKQRIS', paidAt);
+      await reconcileExternalGatewayPaidOrder(orderId, 'KLIKQRIS', paidAt, undefined, verified);
     }
 
     return res.status(200).json({ status: true, message: 'Webhook KlikQRIS diterima' });
@@ -1840,10 +1833,12 @@ const handleKipayWebhook = async (req: Request, res: Response) => {
     console.log('[KIPAY WEBHOOK]', { eventName, trxId, noteOrderId, status });
 
     if (eventName === 'transaction.paid' || status === 'PAID' || status === 'SUCCESS') {
-      const targetKey = noteOrderId || trxId;
-      if (targetKey) {
-        await reconcileExternalGatewayPaidOrder(targetKey, 'KIPAY', payload.matched_at || undefined, trxId || undefined);
+      if (!trxId) {
+        console.warn('⚠️ [KIPAY WEBHOOK] Payload PAID tanpa trx_id, diabaikan.');
+        return res.status(200).json({ success: true, message: 'Ignored without trx_id' });
       }
+      // Wajib verifikasi ulang ke API KIPAY (tanpa prefetchedStatus) dan hanya cocokkan via trx_id
+      await reconcileExternalGatewayPaidOrder(trxId, 'KIPAY', payload.matched_at || undefined, trxId);
     }
 
     return res.status(200).json({ success: true, message: 'Webhook KiPay diterima' });
@@ -2484,8 +2479,12 @@ app.get('/api/sync/state', async (req: Request, res: Response) => {
 
 app.post('/api/sync/state', requireAdmin, async (req: Request, res: Response) => {
   try {
-    const fullState = req.body;
+    const fullState = { ...(req.body || {}) };
     if (fullState?.users) return res.status(400).json({ success: false, message: 'Member accounts must use authenticated member endpoints.' });
+    // Lindungi order kanonis server agar tidak pernah tertimpa salinan basi dari browser admin
+    if (fullState.orders !== undefined) {
+      delete fullState.orders;
+    }
     if (fullState?.settings?.mongodbUri) {
       delete fullState.settings.mongodbUri;
     }
@@ -2547,6 +2546,15 @@ app.post('/api/sync/entity', requireAdmin, async (req: Request, res: Response) =
     // Sanitasi jika entity adalah settings
     if (entity === 'settings' && payloadData?.mongodbUri) {
       delete payloadData.mongodbUri;
+    }
+
+    if (entity === 'orders' && Array.isArray(payloadData)) {
+      const currentState = await mongoDbService.getAllState();
+      const patches = mergeAdminOrderSync(currentState.orders || [], payloadData);
+      for (const patch of patches) {
+        await mongoDbService.saveOrder(patch);
+      }
+      return res.json({ success: true, patched: patches.length });
     }
 
     // Lindungi produk resmi Digiflazz agar tidak terhapus jika frontend hanya mengirim wifi voucher
@@ -3035,18 +3043,18 @@ app.listen(PORT, '127.0.0.1', () => {
       for (const o of pendingOrders) {
         const ageMs = now - new Date(o.createdAt || 0).getTime();
         if (ageMs > 30 * 60 * 1000) continue; // Lewati order yang sudah >30 menit
-        const gw = String(o.paymentGatewayProvider || state?.settings?.paymentGatewayProvider || detectActiveGateway()).toUpperCase();
+        const gw = String(o.paymentGatewayProvider || '').trim().toUpperCase();
+        const token = String(o.paymentToken || '').trim();
+        if (!token) continue; // Wajib punya paymentToken dan gateway eksplisit pada order
         if (gw === 'KLIKQRIS' && klikqrisService.isConfigured()) {
-          const lookupId = String(o.invoiceNumber || o.gatewayRefId || o.id).trim();
-          const statusRes = await klikqrisService.getOrderStatus(lookupId).catch(() => null);
+          const statusRes = await klikqrisService.getOrderStatus(token).catch(() => null);
           if (statusRes?.paid) {
-            await reconcileExternalGatewayPaidOrder(o.id, 'KLIKQRIS').catch(() => {});
+            await reconcileExternalGatewayPaidOrder(o.id, 'KLIKQRIS', undefined, undefined, statusRes).catch(() => {});
           }
         } else if (gw === 'KIPAY' && kipayService.isConfigured()) {
-          const lookupId = String(o.paymentToken || o.gatewayRefId || o.klikqrisRefid || o.id).trim();
-          const statusRes = await kipayService.getOrderStatus(lookupId).catch(() => null);
+          const statusRes = await kipayService.getOrderStatus(token).catch(() => null);
           if (statusRes?.paid) {
-            await reconcileExternalGatewayPaidOrder(o.id, 'KIPAY').catch(() => {});
+            await reconcileExternalGatewayPaidOrder(o.id, 'KIPAY', undefined, token, statusRes).catch(() => {});
           }
         }
       }

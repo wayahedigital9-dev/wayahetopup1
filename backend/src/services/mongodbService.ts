@@ -274,6 +274,8 @@ export class MongoDbService {
    * Sync all state to MongoDB & local file
    */
   async syncAllState(state: any): Promise<boolean> {
+    const localCache = this.loadLocalFile();
+    state = { ...localCache, ...state };
     if (state.settings) {
       if (!await this.syncEntity('settings', state.settings)) return false;
       state = { ...state, settings: await this.getSettingsFromDatabase() };

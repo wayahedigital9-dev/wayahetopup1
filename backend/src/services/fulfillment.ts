@@ -140,18 +140,22 @@ export class FulfillmentService {
       Boolean(product?.sku && String(product.sku).startsWith('DF-'))
     );
 
+    // Retry MANUAL_REVIEW / NEEDS_REVIEW harus memakai supplierRefId lama agar tidak memotong saldo ganda.
+    // Hanya buat ref_id baru jika transaksi sebelumnya pasti FAILED di Digiflazz.
+    const forceNewRef = order.fulfillmentStatus === 'FAILED';
+
     try {
       if (isXaviera) {
         await this.fulfillXaviera(order, product);
       } else if (isDigiflazz) {
-        await this.fulfillDigiflazz(order, product, customCallbackUrl, isRetryOfFailed);
+        await this.fulfillDigiflazz(order, product, customCallbackUrl, forceNewRef);
       } else if (rawCat === 'WIFI') {
         await this.fulfillWifiVoucher(order, product);
       } else if (rawCat === 'PREMIUM') {
         await this.fulfillPremium(order, product);
       } else {
         // Fallback: If not explicitly wifi or premium, route to Digiflazz
-        await this.fulfillDigiflazz(order, product, customCallbackUrl, isRetryOfFailed);
+        await this.fulfillDigiflazz(order, product, customCallbackUrl, forceNewRef);
       }
     } catch (error: any) {
       // Never downgrade a committed allocation or publish success on failed canonical persistence.
