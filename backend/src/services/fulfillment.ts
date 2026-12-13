@@ -93,6 +93,11 @@ export class FulfillmentService {
     const isRetryOfFailed = ['FAILED', 'MANUAL_REVIEW', 'NEEDS_REVIEW'].includes(order.fulfillmentStatus);
     if (isRetryOfFailed && !options.force) return;
 
+    // Tangkap status awal sebelum dimutasi in-place menjadi PROCESSING.
+    // Retry MANUAL_REVIEW / NEEDS_REVIEW harus memakai supplierRefId lama agar tidak memotong saldo ganda.
+    // Hanya buat ref_id baru jika transaksi sebelumnya pasti FAILED di Digiflazz.
+    const forceNewRef = order.fulfillmentStatus === 'FAILED';
+
     // Set status ke PROCESSING
     await this.persistOrderState(order.id, { fulfillmentStatus: 'PROCESSING' });
 
@@ -139,10 +144,6 @@ export class FulfillmentService {
       Boolean(orderAny.buyerSkuCode) ||
       Boolean(product?.sku && String(product.sku).startsWith('DF-'))
     );
-
-    // Retry MANUAL_REVIEW / NEEDS_REVIEW harus memakai supplierRefId lama agar tidak memotong saldo ganda.
-    // Hanya buat ref_id baru jika transaksi sebelumnya pasti FAILED di Digiflazz.
-    const forceNewRef = order.fulfillmentStatus === 'FAILED';
 
     try {
       if (isXaviera) {

@@ -40,16 +40,38 @@ export interface TelegramBotConfig {
 }
 
 interface UserShoppingSession {
-  step: 'IDLE' | 'AWAITING_TARGET' | 'AWAITING_STATUS_INVOICE';
+  step: 'IDLE' | 'AWAITING_TARGET' | 'AWAITING_CONFIRMATION' | 'AWAITING_STATUS_INVOICE';
   category?: string;
   provider?: string;
   productId?: string;
   variantId?: string;
   productName?: string;
   price?: number;
+  pendingTarget?: string;
+  pendingConfirmToken?: string;
   lastInvoice?: string;
   pendingStartParam?: string;
   updatedAt: number;
+}
+
+export const TELEGRAM_SESSION_TTL_MS = 10 * 60 * 1000;
+
+export function isAllowedTelegramOrderMessage(message: any): boolean {
+  if (!message || typeof message !== 'object') return false;
+  if (message.chat?.type !== 'private') return false;
+  if (message.from?.is_bot) return false;
+  if (message.forward_date || message.forward_from || message.forward_origin) return false;
+  return true;
+}
+
+export function isTelegramSessionActive(
+  session: { updatedAt?: number } | undefined,
+  nowMs = Date.now()
+): boolean {
+  if (!session || typeof session !== 'object') return false;
+  const updatedAt = Number(session.updatedAt || 0);
+  if (!Number.isFinite(updatedAt) || updatedAt <= 0) return false;
+  return nowMs - updatedAt <= TELEGRAM_SESSION_TTL_MS;
 }
 
 const formatRupiah = (amount: number): string => {
@@ -408,6 +430,9 @@ export class TelegramBotService {
   private async processMessage(message: any) {
     const chatId = message.chat?.id;
     if (!chatId) return;
+    if (message.chat?.type && message.chat.type !== 'private') return;
+    if (message.from?.is_bot) return;
+    if (message.forward_date || message.forward_from || message.forward_origin) return;
 
     const text = (message.text || '').trim();
     const from = message.from || {};
@@ -443,7 +468,15 @@ export class TelegramBotService {
     }
 
     await this.sendChatAction(chatId, 'typing');
-    const session = await this.getSession(chatId);
+    let session = await this.getSession(chatId);
+    if (
+      session &&
+      (session.step === 'AWAITING_TARGET' || session.step === 'AWAITING_CONFIRMATION') &&
+      !isTelegramSessionActive(session)
+    ) {
+      session = { step: 'IDLE', updatedAt: Date.now() };
+      this.sessions.set(String(chatId), session);
+    }
 
     // 1. COMMAND /start (+ optional link_<token> or inv_<invoice>)
     if (text.startsWith('/start')) {
@@ -557,6 +590,14 @@ export class TelegramBotService {
 
     // 6. SEDANG MENUNGGU TARGET TRANSAKSI (AWAITING_TARGET)
     if (session?.step === 'AWAITING_TARGET' && session.productId) {
+      if (!text || text.includes('\n') || text.startsWith('/') || text.length > 40) {
+        await this.sendMessage(
+          chatId,
+          '⚠️ Format tujuan tidak valid. Kirim satu baris nomor tujuan / ID akun (maks. 40 karakter) atau tekan Batalkan.',
+          { reply_markup: { inline_keyboard: [[{ text: '❌ Batalkan', callback_data: 'cancel_buy' }]] } }
+        );
+        return;
+      }
       await this.handleTargetInput(chatId, text, session, from);
       return;
     }
@@ -592,6 +633,8 @@ export class TelegramBotService {
     const data = cq.data || '';
 
     if (!chatId) return;
+    if (cq.message?.chat?.type && cq.message.chat.type !== 'private') return;
+    if (cq.from?.is_bot) return;
 
     // Acknowledge callback immediately
     await this.answerCallbackQuery(callbackId);
@@ -740,6 +783,31 @@ export class TelegramBotService {
     if (data.startsWith('p|') || data.startsWith('prod_')) {
       const productId = data.startsWith('p|') ? data.slice(2) : data.replace('prod_', '');
       await this.handleProductSelection(chatId, productId);
+      return;
+    }
+
+    // Konfirmasi Eksplisit Sebelum Pembuatan Order & QRIS (anti phantom order)
+    if (data.startsWith('confirm_buy_')) {
+      const reqToken = data.slice('confirm_buy_'.length);
+      const sess = await this.getSession(chatId);
+      if (
+        !sess ||
+        sess.step !== 'AWAITING_CONFIRMATION' ||
+        !isTelegramSessionActive(sess) ||
+        !sess.pendingConfirmToken ||
+        sess.pendingConfirmToken !== reqToken ||
+        !sess.pendingTarget ||
+        !sess.productId
+      ) {
+        this.sessions.set(String(chatId), { step: 'IDLE', updatedAt: Date.now() });
+        await this.sendMessage(chatId, '⚠️ Sesi konfirmasi sudah kedaluwarsa atau tidak valid. Silakan pilih produk kembali.', {
+          reply_markup: { inline_keyboard: [[{ text: '🛍️ Menu Utama', callback_data: 'nav_home' }]] },
+        });
+        return;
+      }
+      // Reset ke IDLE sebelum membuat order agar klik ganda tidak menggandakan order
+      this.sessions.set(String(chatId), { step: 'IDLE', updatedAt: Date.now() });
+      await this.executeConfirmedOrder(chatId, sess.pendingTarget, sess, cq.from || {});
       return;
     }
 
@@ -1465,9 +1533,70 @@ export class TelegramBotService {
   }
 
   // ─────────────────────────────────────────────────────────────
-  // PEMBUATAN AUTO ORDER DARI CHAT TELEGRAM
+  // KONFIRMASI & PEMBUATAN ORDER DARI CHAT TELEGRAM
   // ─────────────────────────────────────────────────────────────
-  private async handleTargetInput(chatId: string | number, targetText: string, session: UserShoppingSession, from: any) {
+  private async handleTargetInput(chatId: string | number, targetText: string, session: UserShoppingSession, _from: any) {
+    const cleanTarget = String(targetText || '').trim();
+    if (!cleanTarget || cleanTarget.length < 3 || cleanTarget.includes('\n') || cleanTarget.startsWith('/') || cleanTarget.length > 40) {
+      await this.sendMessage(chatId, '⚠️ Data tujuan tidak valid. Silakan masukkan nomor/ID tujuan yang benar.');
+      return;
+    }
+
+    const products = await this.getWebsiteProducts();
+    const product = products.find((p: any) => p.id === session.productId);
+
+    if (!product) {
+      this.sessions.delete(String(chatId));
+      await this.sendMessage(chatId, '❌ Produk tidak ditemukan. Silakan pilih kembali dari menu.', {
+        reply_markup: { inline_keyboard: [[{ text: '🛍️ Menu Utama', callback_data: 'nav_home' }]] },
+      });
+      return;
+    }
+
+    let productName = product.name;
+    let totalAmount = Number(product.sellingPrice || 0);
+    if (this.isManualStockProduct(product)) {
+      try {
+        const resolved = resolveManualCheckout(product, session.variantId);
+        productName = resolved.product.name;
+        totalAmount = Number(resolved.product.sellingPrice);
+      } catch (e: any) {
+        this.sessions.delete(String(chatId));
+        await this.sendMessage(chatId, `⚠️ ${e?.message || 'Produk tidak tersedia.'}`);
+        return;
+      }
+    }
+
+    const token = crypto.randomBytes(4).toString('hex');
+    await this.saveSession(chatId, {
+      ...session,
+      step: 'AWAITING_CONFIRMATION',
+      pendingTarget: cleanTarget,
+      pendingConfirmToken: token,
+      updatedAt: Date.now(),
+    });
+
+    await this.sendMessage(
+      chatId,
+      `🧾 <b>KONFIRMASI DATA PESANAN</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━\n` +
+      `📦 Produk: <b>${productName}</b>\n` +
+      `🎯 Tujuan: <code>${cleanTarget}</code>\n` +
+      `💰 Total: <b>${formatRupiah(totalAmount)}</b>\n` +
+      `━━━━━━━━━━━━━━━━━━━━━\n\n` +
+      `Tekan tombol <b>Ya, Buat Pesanan</b> untuk menerbitkan QRIS pembayaran.`,
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: '✅ Ya, Buat Pesanan', callback_data: `confirm_buy_${token}` }],
+            [{ text: '❌ Batalkan', callback_data: 'cancel_buy' }],
+          ],
+        },
+      }
+    );
+  }
+
+  private async executeConfirmedOrder(chatId: string | number, targetText: string, session: UserShoppingSession, from: any) {
     if (!targetText || targetText.length < 3) {
       await this.sendMessage(chatId, '⚠️ Data tujuan terlalu pendek. Silakan masukkan data tujuan yang benar.');
       return;
